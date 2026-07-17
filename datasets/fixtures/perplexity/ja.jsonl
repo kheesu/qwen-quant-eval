@@ -1,0 +1,4 @@
+{"id": "ja-001", "text": "日本の首都は東京であり、伝統と最新技術が共存する巨大都市である。", "metadata": {"slice": "ja", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "ja-002", "text": "モデルの量子化はメモリ使用量を削減するが、精度に影響を与えることがある。", "metadata": {"slice": "ja", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "ja-003", "text": "彼は毎朝早く起きてコーヒーを飲みながら一日の予定を整理した。", "metadata": {"slice": "ja", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "ja-004", "text": "この文書は実験の再現性を確保するための設定と手順を説明している。", "metadata": {"slice": "ja", "source": "repository-authored", "license": "repository-test-fixture"}}

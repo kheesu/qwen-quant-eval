@@ -58,6 +58,8 @@ sweep_app = typer.Typer(help="Plan (and, eventually, run) parameter sweeps.")
 export_app = typer.Typer(help="Export normalized analysis tables from run directories.")
 benchmark_app = typer.Typer(help="Prepare, verify, and smoke-test benchmark definitions.")
 divergence_app = typer.Typer(help="Compare responses for teacher-forced/free-running divergence.")
+teacher_forced_app = typer.Typer(help="Teacher-forced logprob traces and comparisons.")
+fidelity_app = typer.Typer(help="Fidelity metrics: perplexity and logprob scoring.")
 app.add_typer(config_app, name="config")
 app.add_typer(model_app, name="model")
 app.add_typer(engine_app, name="engine")
@@ -69,6 +71,8 @@ app.add_typer(sweep_app, name="sweep")
 app.add_typer(export_app, name="export")
 app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(divergence_app, name="divergence")
+divergence_app.add_typer(teacher_forced_app, name="teacher-forced")
+app.add_typer(fidelity_app, name="fidelity")
 
 
 def _load_dotenv(path: Path = Path(".env")) -> None:
@@ -1563,19 +1567,180 @@ def divergence_free_running(
     )
 
 
-@divergence_app.command("teacher-forced")
-def divergence_teacher_forced() -> None:
-    """Not implemented: no LogitProvider backend has been validated against
-    a real llama.cpp or vLLM instance (spec section 13.1 explicitly defers
-    this until runtime/storage requirements are validated on real hardware).
-    The Protocol this would implement is documented but has no concrete
-    adapter in this repository yet."""
+_FIDELITY_WARNING = (
+    "[yellow]logprob scoring is implemented and mock-tested but has NOT been validated on real "
+    "llama.cpp/vLLM hardware (validated_on_hardware=false); treat results as unvalidated.[/yellow]"
+)
+
+
+def _hashlib_sha256(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _build_logit_provider(engine_config: Path, top_k: int) -> tuple[Any, dict[str, Any]]:
+    """Build a LogitProvider from an engine config (vllm|llama_cpp only),
+    health/capability-checked, with the unvalidated-on-hardware warning printed.
+    Returns (provider, engine_inspection_dict)."""
+    from qeval.engines.openai_http import OpenAIHTTPTransport
+    from qeval.fidelity.providers import LlamaCppLogitProvider, VLLMLogitProvider
+
+    section = _load_engine_section_from_config(engine_config)
+    adapter = build_engine_adapter(section)
+    caps = adapter.capabilities()
+    if not caps.log_probabilities:
+        err_console.print(
+            f"[red]engine '{section.engine_kind}' does not declare log_probabilities support; "
+            "cannot score logprobs.[/red]"
+        )
+        raise typer.Exit(code=1)
+    if not adapter.healthcheck().healthy:
+        err_console.print(f"[red]engine at {section.endpoint} is not healthy.[/red]")
+        raise typer.Exit(code=1)
+    console.print(_FIDELITY_WARNING)
+    inspection = adapter.inspect().model_dump()
+
+    if section.engine_kind == "vllm":
+        transport = OpenAIHTTPTransport(
+            base_url=section.endpoint, timeout_seconds=section.request_timeout_seconds
+        )
+        return VLLMLogitProvider(transport, api_model=section.api_model, top_k=top_k), inspection
+    if section.engine_kind == "llama_cpp":
+        # llama.cpp native endpoints (/completion, /tokenize) live at the root,
+        # not under /v1.
+        transport = OpenAIHTTPTransport(
+            base_url=section.endpoint, timeout_seconds=section.request_timeout_seconds
+        )
+        return LlamaCppLogitProvider(transport, top_k=top_k), inspection
     err_console.print(
-        "[red]`qeval divergence teacher-forced` is not implemented — no LogitProvider backend "
-        "exists yet (needs a validated direct-logit path against llama.cpp or vLLM). See "
-        "AGENTS.md.[/red]"
+        f"[red]logprob scoring supports engine_kind vllm|llama_cpp, "
+        f"not '{section.engine_kind}'.[/red]"
     )
     raise typer.Exit(code=1)
+
+
+@teacher_forced_app.command("trace")
+def teacher_forced_trace(
+    engine_config: Path = typer.Option(..., "--engine-config", exists=True),
+    text_file: Path = typer.Option(..., "--text-file", exists=True),
+    output: Path = typer.Option(..., "--output"),
+    positions: str = typer.Option("", "--positions", help="Comma-separated token positions."),
+    top_k: int = typer.Option(8, "--top-k"),
+) -> None:
+    """Score a text's tokens against a serving engine and write a TraceArtifact
+    (per-position top-k logprobs). Requires an explicit engine config; nothing
+    is defaulted."""
+    from qeval.divergence.teacher_forced import TraceArtifact
+
+    text = text_file.read_text(encoding="utf-8")
+    provider, inspection = _build_logit_provider(engine_config, top_k)
+    try:
+        token_ids = provider.tokenize(text)
+        if positions.strip():
+            pos = [int(p) for p in positions.split(",") if p.strip()]
+        else:
+            pos = list(range(1, len(token_ids)))
+        bad = [p for p in pos if not (0 <= p < len(token_ids))]
+        if bad:
+            err_console.print(
+                f"[red]positions out of range {bad}; text tokenizes to {len(token_ids)} tokens "
+                f"(max valid position {len(token_ids) - 1}).[/red]"
+            )
+            raise typer.Exit(code=1)
+        trace = provider.score_tokens(token_ids, pos)
+    except QEvalError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    artifact = TraceArtifact(
+        created_at=utc_now_iso(),
+        engine=inspection,
+        text_sha256=_hashlib_sha256(text),
+        top_k=top_k,
+        trace=trace,
+    )
+    output.write_text(yaml.safe_dump(artifact.model_dump(), sort_keys=False))
+    console.print(f"[green]wrote trace to {output} ({len(trace.positions)} positions)[/green]")
+
+
+@teacher_forced_app.command("compare")
+def teacher_forced_compare(
+    candidate: Path = typer.Option(..., "--candidate", exists=True),
+    reference: Path = typer.Option(..., "--reference", exists=True),
+    output: Path | None = typer.Option(None, "--output"),
+) -> None:
+    """Compare a candidate trace artifact against a reference (BF16) one:
+    top-1 agreement, top-k overlap, and top-k-truncated KL per position."""
+    from qeval.divergence.teacher_forced import LogitTrace, TraceArtifact, compare_traces
+
+    def _load(path: Path) -> LogitTrace:
+        doc = config_mod.load_yaml(path)
+        return TraceArtifact.model_validate(doc).trace
+
+    try:
+        comparison = compare_traces(_load(candidate), _load(reference))
+    except (ConfigError, QEvalError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    payload = comparison.model_dump()
+    if output:
+        output.write_text(yaml.safe_dump(payload, sort_keys=False))
+        console.print(f"[green]wrote comparison to {output}[/green]")
+    else:
+        console.print(payload)
+
+
+@fidelity_app.command("perplexity")
+def fidelity_perplexity(
+    engine_config: Path = typer.Option(..., "--engine-config", exists=True),
+    corpus: Path = typer.Option(..., "--corpus", exists=True),
+    output: Path = typer.Option(..., "--output"),
+    slice_name: str = typer.Option("", "--slice"),
+    top_k: int = typer.Option(8, "--top-k"),
+    max_examples: int | None = typer.Option(None, "--max-examples"),
+    min_coverage: float = typer.Option(1.0, "--min-coverage"),
+) -> None:
+    """Teacher-forced perplexity over a corpus slice (JSONL of {id, text}).
+    Fails closed if any example's scored-token coverage is below --min-coverage."""
+    from qeval.fidelity.perplexity import PerplexityExample, compute_slice_perplexity
+
+    rows = list(read_jsonl(corpus))
+    if max_examples is not None:
+        rows = rows[:max_examples]
+    examples = [PerplexityExample(id=r["id"], text=r["text"]) for r in rows]
+    if not examples:
+        err_console.print("[red]no examples in corpus[/red]")
+        raise typer.Exit(code=1)
+
+    provider, inspection = _build_logit_provider(engine_config, top_k)
+    try:
+        report = compute_slice_perplexity(
+            provider,
+            examples,
+            slice_id=slice_name or corpus.stem,
+            corpus_path=str(corpus),
+            corpus_sha256=_hashlib_sha256(corpus.read_text(encoding="utf-8")),
+            engine=inspection,
+            top_k=top_k,
+        )
+    except QEvalError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    output.write_text(yaml.safe_dump(report.model_dump(), sort_keys=False))
+    low = [e for e in report.examples if e.coverage < min_coverage]
+    console.print(
+        f"aggregate perplexity: {report.aggregate_perplexity} "
+        f"over {len(report.examples)} example(s)"
+    )
+    console.print(f"[green]wrote perplexity report to {output}[/green]")
+    if low:
+        err_console.print(
+            f"[red]{len(low)} example(s) below --min-coverage={min_coverage} "
+            f"(e.g. {low[0].example_id} at {low[0].coverage:.2f}).[/red]"
+        )
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

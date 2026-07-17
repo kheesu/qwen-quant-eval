@@ -1,0 +1,4 @@
+{"id": "zh-001", "text": "中国的首都是北京，这是一座历史悠久且高度现代化的城市。", "metadata": {"slice": "zh", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "zh-002", "text": "模型量化可以减少内存占用，但可能会影响推理的准确性。", "metadata": {"slice": "zh", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "zh-003", "text": "他每天清晨早起，一边喝咖啡一边慢慢整理一天的计划。", "metadata": {"slice": "zh", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "zh-004", "text": "本文档说明了为确保实验可复现性所需的配置和步骤。", "metadata": {"slice": "zh", "source": "repository-authored", "license": "repository-test-fixture"}}

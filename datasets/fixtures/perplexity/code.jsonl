@@ -1,0 +1,4 @@
+{"id": "code-001", "text": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a", "metadata": {"slice": "code", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "code-002", "text": "import json\nwith open('data.json') as f:\n    payload = json.load(f)\nprint(len(payload))", "metadata": {"slice": "code", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "code-003", "text": "class Stack:\n    def __init__(self):\n        self._items = []\n    def push(self, x):\n        self._items.append(x)", "metadata": {"slice": "code", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "code-004", "text": "SELECT name, COUNT(*) AS n FROM orders GROUP BY name HAVING n > 5 ORDER BY n DESC;", "metadata": {"slice": "code", "source": "repository-authored", "license": "repository-test-fixture"}}

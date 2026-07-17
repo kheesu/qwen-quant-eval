@@ -17,6 +17,11 @@ class Script:
     def __init__(self) -> None:
         self.behaviors: list[dict[str, Any]] = []
         self.received_bodies: list[dict[str, Any]] = []
+        self.received: list[tuple[str, dict[str, Any]]] = []
+        # Fixed per-path responses (path -> JSON body). Checked before the
+        # default queue, so fidelity endpoints can be scripted independently.
+        self.post_routes: dict[str, dict[str, Any]] = {}
+        self.get_routes: dict[str, dict[str, Any]] = {}
         self.lock = threading.Lock()
 
     def push(self, **behavior: Any) -> None:
@@ -48,6 +53,12 @@ def make_handler(script: Script) -> type[BaseHTTPRequestHandler]:
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(b"ok")
+            elif self.path in script.get_routes:
+                payload = script.get_routes[self.path]
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(payload).encode("utf-8"))
             else:
                 self.send_response(404)
                 self.end_headers()
@@ -56,9 +67,22 @@ def make_handler(script: Script) -> type[BaseHTTPRequestHandler]:
             length = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(length)
             try:
-                script.received_bodies.append(json.loads(body))
+                parsed = json.loads(body)
             except json.JSONDecodeError:
-                script.received_bodies.append({"_raw": body.decode("utf-8", "replace")})
+                parsed = {"_raw": body.decode("utf-8", "replace")}
+            script.received_bodies.append(parsed)
+            script.received.append((self.path, parsed))
+
+            # Per-path routing takes precedence over the default script queue,
+            # so /v1/completions, /completion and /tokenize can be scripted
+            # independently of /chat/completions.
+            if self.path in script.post_routes:
+                payload = script.post_routes[self.path]
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(payload).encode("utf-8"))
+                return
 
             behavior = script.next_behavior()
             if behavior.get("sleep"):

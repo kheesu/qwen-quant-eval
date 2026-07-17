@@ -69,7 +69,17 @@ def test_divergence_free_running_reports_first_divergence() -> None:
     assert "'first_divergent_token_index': 2" in result.output
 
 
-def test_divergence_teacher_forced_is_honestly_not_implemented() -> None:
+def test_divergence_teacher_forced_is_now_a_subgroup() -> None:
+    # Bare `teacher-forced` with no subcommand is a usage error (it now has
+    # trace/compare subcommands); it is no longer a not-implemented stub.
     result = runner.invoke(app, ["divergence", "teacher-forced"])
     assert result.exit_code != 0
-    assert "not implemented" in result.output
+    result_trace_help = runner.invoke(app, ["divergence", "teacher-forced", "trace", "--help"])
+    assert result_trace_help.exit_code == 0
+    assert "--engine-config" in result_trace_help.output
+
+
+def test_teacher_forced_trace_requires_engine_config() -> None:
+    # No default engine — the required --engine-config must be enforced.
+    result = runner.invoke(app, ["divergence", "teacher-forced", "trace"])
+    assert result.exit_code != 0

@@ -1,0 +1,4 @@
+{"id": "math-001", "text": "The derivative of x squared is two x, and the integral of two x is x squared plus a constant.", "metadata": {"slice": "math", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "math-002", "text": "For a right triangle, the square of the hypotenuse equals the sum of the squares of the legs.", "metadata": {"slice": "math", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "math-003", "text": "A prime number greater than two is always odd, since any even number is divisible by two.", "metadata": {"slice": "math", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "math-004", "text": "The sum of the first n positive integers equals n times n plus one divided by two.", "metadata": {"slice": "math", "source": "repository-authored", "license": "repository-test-fixture"}}

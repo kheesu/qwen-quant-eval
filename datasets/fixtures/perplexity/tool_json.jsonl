@@ -1,0 +1,4 @@
+{"id": "tool_json-001", "text": "{\"tool\":\"search\",\"arguments\":{\"query\":\"weather in Tokyo\",\"limit\":5}}", "metadata": {"slice": "tool_json", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "tool_json-002", "text": "{\"name\":\"get_user\",\"parameters\":{\"id\":42,\"include_email\":true}}", "metadata": {"slice": "tool_json", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "tool_json-003", "text": "{\"function\":\"calculate\",\"args\":{\"expression\":\"3 * (4 + 5)\"}}", "metadata": {"slice": "tool_json", "source": "repository-authored", "license": "repository-test-fixture"}}
+{"id": "tool_json-004", "text": "{\"action\":\"create_file\",\"path\":\"/tmp/out.txt\",\"contents\":\"hello\"}", "metadata": {"slice": "tool_json", "source": "repository-authored", "license": "repository-test-fixture"}}

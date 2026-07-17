@@ -49,6 +49,87 @@ class OpenAIHTTPTransport:
     def get(self, path: str) -> httpx.Response:
         return self._client.get(f"{self.base_url}{path}", headers=self._headers())
 
+    def _post_with_retry(
+        self, path: str, payload: dict[str, Any]
+    ) -> tuple[httpx.Response | None, ResponseError | None]:
+        """POST with the same bounded-retry policy chat_completion uses:
+        retry connection-level failures only; never retry once any HTTP
+        response (or a read timeout) has occurred."""
+        attempt = 0
+        while attempt < MAX_RETRIES:
+            attempt += 1
+            try:
+                return (
+                    self._client.post(
+                        f"{self.base_url}{path}", json=payload, headers=self._headers()
+                    ),
+                    None,
+                )
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                if attempt >= MAX_RETRIES:
+                    return None, ResponseError(
+                        type="connection_error", message=str(exc), retryable=True
+                    )
+                time.sleep(BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
+            except httpx.TimeoutException as exc:
+                return None, ResponseError(type="timeout", message=str(exc), retryable=False)
+        return None, ResponseError(
+            type="connection_error", message="retries exhausted", retryable=True
+        )
+
+    def post_json(
+        self, path: str, payload: dict[str, Any]
+    ) -> tuple[dict[str, Any], ResponseError | None]:
+        """Generic JSON POST for engine-native endpoints (e.g. llama.cpp
+        /completion, /tokenize). Returns the parsed body and an error, never
+        raising — the caller (a fidelity provider) decides how to handle it."""
+        response, error = self._post_with_retry(path, payload)
+        if error is not None or response is None:
+            return {}, error
+        if response.status_code >= 400:
+            return {}, ResponseError(
+                type="http_error",
+                message=f"HTTP {response.status_code}: {response.text[:500]}",
+                retryable=False,
+            )
+        try:
+            body: dict[str, Any] = response.json()
+        except ValueError as exc:
+            return {}, ResponseError(type="malformed_response", message=str(exc), retryable=False)
+        return body, None
+
+    def completion(
+        self,
+        *,
+        model: str,
+        prompt: str | list[int],
+        max_tokens: int,
+        temperature: float = 0.0,
+        seed: int | None = None,
+        logprobs: int | None = None,
+        echo: bool = False,
+        extra: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any], ResponseError | None]:
+        """Non-chat /completions call for teacher-forced scoring. Returns the raw
+        body + error (not a GenerationResponse — this is not a benchmark
+        generation). ``extra`` carries engine-specific keys such as vLLM's
+        ``prompt_logprops``/``prompt_logprobs``."""
+        payload: dict[str, Any] = {
+            "model": model,
+            "prompt": prompt,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+        }
+        if seed is not None:
+            payload["seed"] = seed
+        if logprobs is not None:
+            payload["logprobs"] = logprobs
+        if echo:
+            payload["echo"] = True
+        if extra:
+            payload.update(extra)
+        return self.post_json("/completions", payload)
+
     def chat_completion(self, request: GenerationRequest, model: str) -> GenerationResponse:
         engine_request_id = str(uuid.uuid4())
         payload: dict[str, Any] = {
