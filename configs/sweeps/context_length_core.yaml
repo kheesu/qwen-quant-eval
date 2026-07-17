@@ -1,10 +1,13 @@
-# Long-context length sweep (spec sections 12.1, 15.1). Uses the RULER
-# lengths as the reference points even where the RULER wrapper itself isn't
-# installed yet (see manifests/benchmark_sources.yaml id=ruler); the custom
-# context-retention suite can run against a subset of these today.
-schema_version: 1
+# Long-context length sweep (project map 7.6, 11.A7). schema_version 2 with
+# dimension_bindings so `qeval sweep run` can translate it. NOT runnable on a
+# dev host: it targets a bf16 model on llama-cpp-cuda (DGX Spark) — resolving a
+# cell succeeds (schema-valid), but execution fails closed until the model is
+# downloaded/registered and the engine is validated. The bindings document the
+# convention; the RULER/LongBench datasets must also be prepared first.
+schema_version: 2
 id: context-length-core
-description: Context-length sweep against long-context benchmarks.
+description: Context-length sweep against long-context benchmarks (DGX, bf16, llama.cpp).
+base_experiment: configs/experiments/smoke.yaml
 dimensions:
   context_length: [4096, 16384, 32768, 65536, 131072, 262144]
 fixed:
@@ -16,3 +19,32 @@ benchmarks:
   - configs/benchmarks/custom_context_retention.yaml
   - configs/benchmarks/ruler.yaml
   - configs/benchmarks/longbench_v2.yaml
+dimension_bindings:
+  context_length:
+    kind: overrides
+    condition_dimension: context_length
+    overrides:
+      - "generation.context_length={value}"
+  weight_quant:
+    kind: override_map
+    condition_dimension: weight_quant
+    values:
+      bf16:
+        - "model.manifest_id=qwen36-27b-bf16"
+        - "model.quantization=bf16"
+        - "model.format=safetensors"
+  engine:
+    kind: engine_include
+    condition_dimension: engine
+    engine_configs:
+      llama-cpp-cuda: configs/engines/llama_cpp_cuda.yaml
+  kv_cache:
+    kind: overrides
+    condition_dimension: kv_format
+    overrides:
+      - "generation.kv_cache_precision={value}"
+  mtp_depth:
+    kind: overrides
+    condition_dimension: mtp_depth
+    overrides:
+      - "generation.mtp_num_speculative_tokens={value}"

@@ -23,13 +23,40 @@ from qeval.schemas import Strict
 MAX_SWEEP_CONDITIONS = 10_000  # backstop against a config-authoring mistake, not a design limit
 
 
+class HostMatcher(Strict):
+    system: str  # platform.system(), e.g. "Linux" / "Darwin"
+    machine: str  # platform.machine(), e.g. "aarch64" / "arm64"
+
+
+class DimensionBinding(Strict):
+    """How a sweep dimension maps onto experiment-config overrides. This is the
+    per-dimension convention that makes `sweep run` possible: every override it
+    produces is a plain `section.field=value` string, so a swept cell is
+    byte-identical to what a human could run by hand with `--set`."""
+
+    kind: Literal["overrides", "override_map", "engine_include", "assert_host", "reject"]
+    # Canonical CONDITION_DIMENSIONS name if the sweep key differs (e.g. sweep
+    # key "kv_cache" -> condition dimension "kv_format"). Defaults to the key.
+    condition_dimension: str | None = None
+    overrides: list[str] = Field(default_factory=list)  # kind=overrides: "{value}" templates
+    values: dict[str, list[str]] = Field(default_factory=dict)  # kind=override_map
+    engine_configs: dict[str, str] = Field(default_factory=dict)  # kind=engine_include
+    hosts: dict[str, HostMatcher] = Field(default_factory=dict)  # kind=assert_host
+    reason: str = ""  # kind=reject
+
+
 class SweepConfig(Strict):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 1
     id: str
     description: str = ""
     dimensions: dict[str, list[Any]]
     fixed: dict[str, Any] = Field(default_factory=dict)
     benchmarks: list[str] = Field(default_factory=list)
+    # schema_version 2: a runnable sweep declares a base experiment and a
+    # binding for every dimension so `sweep run` can translate it. Version-1
+    # sweeps (plan-only) leave these empty and still load.
+    base_experiment: str | None = None
+    dimension_bindings: dict[str, DimensionBinding] = Field(default_factory=dict)
 
 
 def load_sweep_config(path: Path) -> SweepConfig:

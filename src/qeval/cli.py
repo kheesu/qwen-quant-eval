@@ -1165,20 +1165,191 @@ def sweep_plan(
         console.print(output_yaml)
 
 
+def _run_sweep_plan(
+    plan: Any,
+    *,
+    base_set: list[str],
+    sweep_manifest: Path | None,
+    stop_on_failure: bool,
+    skip_unmatched_hardware: bool,
+    max_conditions: int | None,
+    only_incomplete: dict[str, dict[str, str]] | None = None,
+) -> bool:
+    """Execute a SweepRunPlan sequentially, one immutable run dir per condition.
+    Returns True if anything failed. Rewrites the manifest after each condition."""
+    manifest: dict[str, Any] = {
+        "sweep_id": plan.sweep_id,
+        "base_experiment": plan.base_experiment,
+        "overrides": base_set,
+        "plan_hash": plan.plan_hash,
+        "conditions": dict(only_incomplete or {}),
+    }
+    any_failed = False
+    count = 0
+    for cell in plan.conditions:
+        if max_conditions is not None and count >= max_conditions:
+            break
+        prior = (only_incomplete or {}).get(cell.condition_id)
+        if prior and prior.get("state") == "COMPLETED":
+            continue
+        count += 1
+        if not cell.host_ok:
+            if skip_unmatched_hardware:
+                manifest["conditions"][cell.condition_id] = {
+                    "state": "SKIPPED_HARDWARE",
+                    "benchmark_id": cell.benchmark_id or "",
+                    "run_id": "",
+                }
+                console.print(f"[yellow]skip {cell.condition_id[:8]}: host mismatch[/yellow]")
+                if sweep_manifest:
+                    atomic_write_json(sweep_manifest, manifest)
+                continue
+            err_console.print(
+                f"[red]condition {cell.condition_id[:8]} requires a different host; "
+                "pass --skip-unmatched-hardware to skip it instead of failing.[/red]"
+            )
+            raise typer.Exit(code=1)
+        overrides = [
+            *base_set,
+            *cell.overrides,
+            f"experiment.name={plan.sweep_id}-{cell.condition_id[:8]}",
+        ]
+        try:
+            resolved = config_mod.resolve_experiment_config(Path(plan.base_experiment), overrides)
+            run = execute_resolved_run(
+                resolved, previous_run_id=(prior or {}).get("run_id") or None
+            )
+            manifest["conditions"][cell.condition_id] = {
+                "state": run.state.value,
+                "benchmark_id": cell.benchmark_id or "",
+                "run_id": run.run_id,
+                "overrides": cell.overrides,
+            }
+        except (ConfigError, typer.Exit) as exc:
+            any_failed = True
+            manifest["conditions"][cell.condition_id] = {
+                "state": "FAILED",
+                "benchmark_id": cell.benchmark_id or "",
+                "run_id": "",
+                "overrides": cell.overrides,
+            }
+            err_console.print(f"[red]condition {cell.condition_id[:8]} failed: {exc}[/red]")
+            if sweep_manifest:
+                atomic_write_json(sweep_manifest, manifest)
+            if stop_on_failure:
+                break
+            continue
+        if sweep_manifest:
+            atomic_write_json(sweep_manifest, manifest)
+    return any_failed
+
+
 @sweep_app.command("run")
-def sweep_run_command(config: Path = typer.Option(..., "--config", exists=True)) -> None:
-    """Not yet implemented as an automatic orchestrator: mapping arbitrary
-    sweep dimensions (weight_quant, kv_cache, mtp_depth, engine, hardware,
-    harness, ...) onto the right experiment-config overrides needs a
-    per-dimension convention this repository hasn't defined yet. Use
-    `qeval sweep plan` to see the expanded conditions, then drive
-    `qeval run`/`qeval suite run`/`qeval agent run` per condition by hand
-    with explicit `--set` overrides."""
-    err_console.print(
-        "[red]`qeval sweep run` is not implemented yet — see `qeval sweep plan` and "
-        "run each condition explicitly via `qeval run`/`qeval suite run`/`qeval agent run`.[/red]"
+def sweep_run_command(
+    config: Path = typer.Option(..., "--config", exists=True),
+    experiment: Path | None = typer.Option(None, "--experiment"),
+    set_: list[str] = typer.Option([], "--set"),
+    sweep_manifest: Path | None = typer.Option(None, "--sweep-manifest"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    output: Path | None = typer.Option(None, "--output", help="With --dry-run: write the plan."),
+    stop_on_failure: bool = typer.Option(False, "--stop-on-failure"),
+    skip_unmatched_hardware: bool = typer.Option(False, "--skip-unmatched-hardware"),
+    max_conditions: int | None = typer.Option(None, "--max-conditions"),
+) -> None:
+    """Run every condition of a bindings-bearing sweep, one immutable run dir
+    each, via the same machinery as `qeval run`. Requires a schema_version-2
+    sweep whose dimension_bindings translate each dimension to explicit
+    experiment overrides (see `qeval sweep plan` for the expanded conditions)."""
+    from qeval.suites.matrix import load_sweep_config
+    from qeval.suites.orchestrator import build_sweep_run_plan
+
+    try:
+        sweep = load_sweep_config(config)
+        if experiment is not None:
+            sweep = sweep.model_copy(update={"base_experiment": str(experiment)})
+        plan = build_sweep_run_plan(sweep, base_dir=Path.cwd())
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    if dry_run:
+        # Resolve every cell so binding typos / cross-field violations surface
+        # before any run happens; touch no engine.
+        for cell in plan.conditions:
+            overrides = [
+                *set_,
+                *cell.overrides,
+                f"experiment.name={plan.sweep_id}-{cell.condition_id[:8]}",
+            ]
+            try:
+                config_mod.resolve_experiment_config(Path(plan.base_experiment), overrides)
+            except ConfigError as exc:
+                err_console.print(
+                    f"[red]condition {cell.condition_id[:8]} does not resolve: {exc}[/red]"
+                )
+                raise typer.Exit(code=1) from exc
+        payload = plan.model_dump()
+        if output:
+            output.write_text(yaml.safe_dump(payload, sort_keys=False))
+            console.print(f"wrote sweep plan ({len(plan.conditions)} conditions) to {output}")
+        else:
+            for cell in plan.conditions:
+                console.print(
+                    f"{cell.condition_id[:8]}  benchmark={cell.benchmark_id or '(base)'}  "
+                    f"overrides={cell.overrides}"
+                )
+        return
+
+    any_failed = _run_sweep_plan(
+        plan,
+        base_set=set_,
+        sweep_manifest=sweep_manifest,
+        stop_on_failure=stop_on_failure,
+        skip_unmatched_hardware=skip_unmatched_hardware,
+        max_conditions=max_conditions,
     )
-    raise typer.Exit(code=1)
+    if any_failed:
+        raise typer.Exit(code=1)
+
+
+@sweep_app.command("resume")
+def sweep_resume_command(
+    sweep_manifest: Path = typer.Option(..., "--sweep-manifest", exists=True),
+    config: Path = typer.Option(..., "--config", exists=True),
+    skip_unmatched_hardware: bool = typer.Option(False, "--skip-unmatched-hardware"),
+) -> None:
+    """Re-run only the conditions that didn't reach COMPLETED. Fails closed if
+    the sweep changed since the manifest was written (plan_hash mismatch)."""
+    import orjson
+
+    from qeval.suites.matrix import load_sweep_config
+    from qeval.suites.orchestrator import build_sweep_run_plan
+
+    manifest = orjson.loads(sweep_manifest.read_bytes())
+    try:
+        sweep = load_sweep_config(config)
+        plan = build_sweep_run_plan(sweep, base_dir=Path.cwd())
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if manifest.get("plan_hash") != plan.plan_hash:
+        err_console.print(
+            "[red]plan_hash mismatch: the sweep config changed since this manifest was written; "
+            "refusing to resume against a different plan.[/red]"
+        )
+        raise typer.Exit(code=1)
+
+    any_failed = _run_sweep_plan(
+        plan,
+        base_set=manifest.get("overrides", []),
+        sweep_manifest=sweep_manifest,
+        stop_on_failure=False,
+        skip_unmatched_hardware=skip_unmatched_hardware,
+        max_conditions=None,
+        only_incomplete=manifest.get("conditions", {}),
+    )
+    if any_failed:
+        raise typer.Exit(code=1)
 
 
 # --------------------------------------------------------------------------- #

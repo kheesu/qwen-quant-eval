@@ -1,0 +1,19 @@
+# Runnable smoke sweep (schema_version 2) — exercises `qeval sweep run` against
+# the in-process mock engine with no GPU/model/network. Varies the sampling
+# seed over the base smoke experiment's benchmark; each seed is its own
+# condition_id and its own immutable run directory.
+schema_version: 2
+id: smoke-matrix
+description: Seed sweep over the smoke benchmark on the mock engine.
+base_experiment: configs/experiments/smoke.yaml
+dimensions:
+  sampling_seed: [1, 2, 3]
+fixed: {}
+benchmarks: []
+dimension_bindings:
+  sampling_seed:
+    kind: overrides
+    condition_dimension: sampling_seed
+    overrides:
+      - "generation.seed={value}"
+      - "experiment.seed={value}"
