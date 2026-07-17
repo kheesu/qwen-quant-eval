@@ -60,6 +60,7 @@ benchmark_app = typer.Typer(help="Prepare, verify, and smoke-test benchmark defi
 divergence_app = typer.Typer(help="Compare responses for teacher-forced/free-running divergence.")
 teacher_forced_app = typer.Typer(help="Teacher-forced logprob traces and comparisons.")
 fidelity_app = typer.Typer(help="Fidelity metrics: perplexity and logprob scoring.")
+analyze_app = typer.Typer(help="Statistics over exported long-format tables.")
 app.add_typer(config_app, name="config")
 app.add_typer(model_app, name="model")
 app.add_typer(engine_app, name="engine")
@@ -73,6 +74,7 @@ app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(divergence_app, name="divergence")
 divergence_app.add_typer(teacher_forced_app, name="teacher-forced")
 app.add_typer(fidelity_app, name="fidelity")
+app.add_typer(analyze_app, name="analyze")
 
 
 def _load_dotenv(path: Path = Path(".env")) -> None:
@@ -1741,6 +1743,80 @@ def fidelity_perplexity(
             f"(e.g. {low[0].example_id} at {low[0].coverage:.2f}).[/red]"
         )
         raise typer.Exit(code=1)
+
+
+@analyze_app.command("compare")
+def analyze_compare(
+    input_path: Path = typer.Option(..., "--input", exists=True, help="long-format JSONL."),
+    metric: str = typer.Option(..., "--metric"),
+    dimension: str = typer.Option(..., "--dimension", help="e.g. weight_quant, engine, kv_format"),
+    reference: str = typer.Option(
+        ..., "--reference", help="the dimension value to compare against"
+    ),
+    output: Path | None = typer.Option(None, "--output"),
+    seed: int = typer.Option(0, "--seed"),
+    n_resamples: int = typer.Option(2000, "--n-resamples"),
+    alpha: float = typer.Option(0.05, "--alpha"),
+) -> None:
+    """Paired comparison of a metric across one dimension: mean delta + bootstrap
+    CI + effect size, plus McNemar (Holm-corrected) for binary metrics."""
+    from qeval.analysis.compare import compare_metric
+
+    rows = list(read_jsonl(input_path))
+    try:
+        report = compare_metric(
+            rows,
+            metric=metric,
+            dimension=dimension,
+            reference_value=reference,
+            seed=seed,
+            n_resamples=n_resamples,
+            alpha=alpha,
+        )
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if not report.comparisons:
+        err_console.print(
+            f"[red]no paired data for metric '{metric}' dimension '{dimension}' "
+            f"vs reference '{reference}'[/red]"
+        )
+        raise typer.Exit(code=1)
+    payload = report.model_dump()
+    if output:
+        output.write_text(yaml.safe_dump(payload, sort_keys=False))
+        console.print(f"[green]wrote comparison to {output}[/green]")
+    else:
+        console.print(payload)
+
+
+@analyze_app.command("variance")
+def analyze_variance(
+    input_path: Path = typer.Option(..., "--input", exists=True, help="long-format JSONL."),
+    metric: str = typer.Option(..., "--metric"),
+    output: Path | None = typer.Option(None, "--output"),
+) -> None:
+    """Seed-level variance of a metric: per-seed means and their variance."""
+    from collections import defaultdict
+
+    from qeval.analysis.variance import seed_variance
+
+    rows = list(read_jsonl(input_path))
+    by_seed: dict[str, list[float]] = defaultdict(list)
+    for r in rows:
+        if r.get("metric") != metric or r.get("value") is None:
+            continue
+        by_seed[str(r.get("sampling_seed"))].append(float(r["value"]))
+    if not by_seed:
+        err_console.print(f"[red]no values for metric '{metric}'[/red]")
+        raise typer.Exit(code=1)
+    report = seed_variance(by_seed)
+    payload = report.model_dump()
+    if output:
+        output.write_text(yaml.safe_dump(payload, sort_keys=False))
+        console.print(f"[green]wrote variance report to {output}[/green]")
+    else:
+        console.print(payload)
 
 
 if __name__ == "__main__":
