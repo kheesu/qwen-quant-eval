@@ -1,0 +1,15 @@
+# Repository-owned math smoke tasks (spec section 8.3 family). Not AIME 2025
+# — see aime_2025.yaml (not yet prepared). Scored by
+# src/qeval/evaluators/math_answer.py (boxed/final-answer/plain-integer
+# extraction, spec 8.3).
+schema_version: 1
+id: custom-math-v1
+family: math
+description: Repository-owned math tasks with boxed/final-answer-line/plain-integer answers.
+revision: v1
+dataset_path: datasets/fixtures/custom_math.jsonl
+evaluator: math_answer
+subsets:
+  full: {}
+  smoke:
+    max_samples: 2

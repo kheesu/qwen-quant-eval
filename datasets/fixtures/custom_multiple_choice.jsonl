@@ -1,0 +1,4 @@
+{"id": "mc-001-geography", "messages": [{"role": "user", "content": "Which of these is the capital of Japan?"}], "choices": ["Osaka", "Tokyo", "Kyoto", "Nagoya"], "expected": {"choice_index": 1}, "metadata": {"category": "geography"}}
+{"id": "mc-002-arithmetic", "messages": [{"role": "user", "content": "What is 7 * 8?"}], "choices": ["54", "56", "58", "64"], "expected": {"choice_index": 1}, "metadata": {"category": "arithmetic"}}
+{"id": "mc-003-science", "messages": [{"role": "user", "content": "Which gas do plants primarily absorb for photosynthesis?"}], "choices": ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], "expected": {"choice_index": 2}, "metadata": {"category": "science"}}
+{"id": "mc-004-history", "messages": [{"role": "user", "content": "In which century did the printing press become widespread in Europe?"}], "choices": ["12th", "15th", "18th", "20th"], "expected": {"choice_index": 1}, "metadata": {"category": "history"}}

@@ -1,0 +1,11 @@
+# NOT YET RUNNABLE (spec section 21.1). "Harness-Bench" is not a benchmark
+# this session could identify/resolve a canonical upstream source for.
+id: harness-bench
+status: documented_blocker
+blocker: >
+  Could not identify a specific, resolvable "Harness-Bench" upstream to pin
+  in manifests/benchmark_sources.yaml. Per spec section 34 acceptance
+  criteria ("...or a documented blocker if its integration contract cannot be
+  satisfied"), this file records that blocker rather than guessing at a
+  fabricated source. If a specific repository is intended, add it to
+  manifests/benchmark_sources.yaml and replace this file's `status`.

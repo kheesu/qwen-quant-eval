@@ -1,0 +1,17 @@
+# Fully implemented and tested — see src/qeval/agents/reference_loop.py,
+# tests/unit/test_reference_loop.py, tests/integration/test_agent_run_cli.py.
+schema_version: 1
+harness_id: reference-tool-loop
+adapter: "qeval.agents.reference_loop:ReferenceToolLoopHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 300
+  max_model_calls: 20
+  max_generated_tokens: 20000
+  max_tool_calls: 30
+  max_subagents: 0
+  network_access: false
+validated: true
+notes: >
+  Deterministic, in-tree, no external dependency. Works against the mock
+  engine and, unchanged, against llama.cpp/vLLM once those are validated.

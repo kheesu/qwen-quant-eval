@@ -1,0 +1,24 @@
+# Sandbox environments used for code execution and agent-task validators.
+# No image digests are pinned yet — none of these have been built or pulled.
+# See src/qeval/agents/sandbox.py for the Sandbox protocol and
+# src/qeval/scoring/code_execution.py for the code-execution sandbox contract.
+sandboxes:
+  - id: python-restricted
+    kind: subprocess
+    description: >
+      CPU/memory/wall-time-limited subprocess with no network access, used by
+      scoring/code_execution.py for HumanEval+/MBPP+-style code execution.
+      Does not require a container — uses `resource` limits + a fresh temp dir.
+    image: null
+    validated: true
+    notes: This is the one sandbox actually exercised by tests in this repository.
+
+  - id: agent-task-container
+    kind: docker
+    description: >
+      Container used by agent-benchmark task environments (Claw-SWE-Bench Lite,
+      Terminal-Bench dev subset, Harness-Bench). Each task defines its own image
+      per manifests/benchmark_sources.yaml entries for those benchmarks.
+    image: REPLACE_WITH_PINNED_DIGEST_PER_TASK
+    validated: false
+    notes: Not built or pulled. See configs/agent_benchmarks/*.yaml.

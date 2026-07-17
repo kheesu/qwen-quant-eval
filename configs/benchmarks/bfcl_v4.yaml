@@ -1,0 +1,15 @@
+# NOT YET RUNNABLE — Berkeley Function Calling Leaderboard v4 (spec 10.1). Not yet prepared.
+# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
+# datasets/prepared/bfcl-v4/ is populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: bfcl-v4
+family: tool_calling
+description: Berkeley Function Calling Leaderboard v4 (spec 10.1). Not yet prepared.
+revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+dataset_path: datasets/prepared/bfcl-v4/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: bfcl
+  revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+subsets:
+  full: {}

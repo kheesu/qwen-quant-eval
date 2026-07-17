@@ -1,0 +1,15 @@
+# NOT VALIDATED. See configs/harnesses/reference_tool_loop.yaml for the one
+# harness that is. Spec section 20.3 ("OpenCode normalized" profile).
+schema_version: 1
+harness_id: opencode
+adapter: "qeval.agents.external_stub:OpenCodeHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 1800
+  max_model_calls: 100
+  max_generated_tokens: 100000
+  max_tool_calls: 200
+  max_subagents: 0
+  network_access: false
+validated: false
+notes: Not installed. See manifests/harness_sources.yaml id=opencode.

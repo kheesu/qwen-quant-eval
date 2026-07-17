@@ -1,0 +1,25 @@
+# External sources this repository depends on but does not vendor: upstream
+# repositories, container registries, and model hubs. Each entry should be
+# concrete enough that "what exactly are we depending on" is answerable
+# without searching git history.
+sources:
+  - id: llama-cpp-upstream
+    kind: git-repository
+    url: https://github.com/ggml-org/llama.cpp.git
+    pinned_by: infra/llama_cpp/source.lock.yaml
+
+  - id: vllm-package
+    kind: pypi-package
+    registry: https://pypi.org/simple
+    package: vllm
+    pinned_by: infra/vllm/uv.lock
+
+  - id: qwen36-weights
+    kind: model-hub
+    hub: huggingface
+    repository: REPLACE_WITH_EXACT_QWEN36_REPOSITORY
+    notes: >
+      Not yet registered. Once a concrete Qwen3.6 revision is chosen, add a
+      configs/models/*.yaml manifest (see example_model.yaml) and an entry in
+      manifests/models.yaml pointing at it. Weights are never downloaded
+      implicitly by this harness (spec section 2.5).

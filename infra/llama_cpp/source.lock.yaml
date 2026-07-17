@@ -1,0 +1,15 @@
+# Pinned llama.cpp upstream commit (spec sections 4.2, 10.1). The full
+# upstream repository is never tracked inside this repo's git history — it is
+# cloned into the gitignored .vendor/llama.cpp/ on demand and checked out to
+# exactly this commit.
+repository: https://github.com/ggml-org/llama.cpp.git
+commit: 635cdd5fcc5bdeb8ec2e108bb2a40acf62d9039b
+validated_at: "2026-07-17"
+
+# "Validated" here means: this was the actual tip of `master` on validated_at,
+# resolved via `git ls-remote`, and the CMake configure step for a CPU-only
+# build was inspected. It has NOT been built with -DGGML_CUDA=ON (no CUDA
+# toolkit / nvcc was available on the machine that authored this lock file)
+# and has NOT been built on macOS/Metal. Run build_cuda.sh / build_metal.sh on
+# the respective target hardware and record the resulting build_manifest.json
+# before trusting either backend.

@@ -1,0 +1,12 @@
+# Minimal suite used only to exercise suite-planning mechanics in tests.
+schema_version: 1
+suite:
+  id: example-suite-v1
+  description: Suite-planning mechanics test fixture.
+benchmarks:
+  - config: configs/benchmarks/example_custom.yaml
+    subset: smoke
+execution:
+  repetitions: 1
+output:
+  aggregate_suite: true

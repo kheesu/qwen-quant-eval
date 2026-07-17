@@ -1,0 +1,27 @@
+# Registry of judge model configurations known to this repository. Mirrors
+# manifests/models.yaml's pattern but for API judge models rather than local
+# weights — judges are optional and never a dependency of ordinary runs
+# (spec section 17).
+judges:
+  - id: trace-pointwise-v1
+    config: configs/judges/trace_pointwise.yaml
+    rubric_version: v1
+    calibrated_against: processbench
+    calibration_status: not_yet_calibrated
+    notes: >
+      Must be run through `qeval judge calibrate` against ProcessBench before
+      being marked "production" (spec section 14.2). Currently not calibrated.
+
+  - id: trace-pairwise-v1
+    config: configs/judges/trace_pairwise.yaml
+    rubric_version: v1
+    calibrated_against: null
+    calibration_status: not_applicable
+    notes: Pairwise preference judging has no ProcessBench-style calibration target.
+
+  - id: agent-trajectory-v1
+    config: configs/judges/agent_trajectory.yaml
+    rubric_version: v1
+    calibrated_against: null
+    calibration_status: not_yet_calibrated
+    notes: No agreement study has been run against human-labeled trajectories yet.

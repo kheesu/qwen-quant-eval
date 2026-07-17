@@ -1,0 +1,16 @@
+# NOT YET RUNNABLE (spec section 21.3). Terminal-Bench upstream is pinned in
+# manifests/harness_sources.yaml-style form... actually not yet — add a
+# manifests/benchmark_sources.yaml entry for laude-institute/terminal-bench
+# (real repo, HEAD resolved during this session:
+# d28711d0da2675d0bb1d56de45ae5df6082438a3) before running `qeval benchmark prepare`.
+id: terminal-bench-dev
+status: not_implemented
+blocker: >
+  Task subset (manifests/benchmark_subsets.yaml id=terminal-bench-dev-25) has
+  not been generated — its examples_path does not exist yet. No sandbox image
+  pinned.
+target_subset_size: 25
+stratification: [software_engineering, system_configuration, data_processing, research_workflow]
+notes: >
+  Use the full Terminal-Bench only after this dev subset is validated (spec
+  21.3): "Use complete Terminal-Bench only after validating the subset."

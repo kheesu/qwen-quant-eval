@@ -1,0 +1,16 @@
+# Repository-owned structured-output smoke tasks (spec section 11.2). Fully
+# implemented and runnable: `uv run qeval run --config configs/experiments/smoke.yaml
+# --set benchmark.id=custom-structured-v1 --set benchmark.dataset_path=...`
+# or via a suite. See src/qeval/benchmarks/exact_match.py (ExactMatchBenchmark)
+# and src/qeval/evaluators/json_schema.py.
+schema_version: 1
+id: custom-structured-v1
+family: structured_output
+description: Repository-owned structured-output tasks (extract fields, nested metadata, tool plans, multilingual).
+revision: v1
+dataset_path: datasets/fixtures/custom_structured_tasks.jsonl
+evaluator: json_schema_validity
+subsets:
+  full: {}
+  smoke:
+    max_samples: 4

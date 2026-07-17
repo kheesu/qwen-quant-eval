@@ -1,0 +1,10 @@
+# vLLM OpenAI-compatible server on the DGX Spark, started via
+# `./infra/vllm/run_server.sh` (a pinned `uv` environment, not a container —
+# see infra/vllm/README.md). engine_version_pin must match infra/vllm/env.lock.yaml.
+manifest_id: vllm-dgx
+engine_kind: vllm
+endpoint: http://127.0.0.1:8000/v1
+launch_managed: false
+request_timeout_seconds: 300
+api_model: qwen3.6-27b
+engine_version_pin: vllm==0.25.1

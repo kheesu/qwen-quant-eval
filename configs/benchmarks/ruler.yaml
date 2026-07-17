@@ -1,0 +1,15 @@
+# NOT YET RUNNABLE — RULER long-context suite (spec 12.1). Not yet prepared.
+# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
+# datasets/prepared/ruler/ is populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: ruler
+family: long_context
+description: RULER long-context suite (spec 12.1). Not yet prepared.
+revision: 38da79d79519ef87aa46ae804f838e1eab7f86d7
+dataset_path: datasets/prepared/ruler/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: ruler
+  revision: 38da79d79519ef87aa46ae804f838e1eab7f86d7
+subsets:
+  full: {}

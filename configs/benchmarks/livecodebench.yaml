@@ -1,0 +1,15 @@
+# NOT YET RUNNABLE — LiveCodeBench, fixed 150-250 task subset (spec 8.5). Not yet prepared.
+# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
+# datasets/prepared/livecodebench/ is populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: livecodebench
+family: code
+description: LiveCodeBench, fixed 150-250 task subset (spec 8.5). Not yet prepared.
+revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
+dataset_path: datasets/prepared/livecodebench/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: livecodebench
+  revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
+subsets:
+  full: {}

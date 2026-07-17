@@ -1,0 +1,135 @@
+"""Benchmark-definition and benchmark-suite configuration schemas and loading.
+
+A "benchmark definition" (``configs/benchmarks/*.yaml``) describes one
+benchmark: which family it belongs to, where its prepared dataset lives, which
+evaluator scores it, and which named subsets it supports. A "suite"
+(``configs/benchmark_suites/*.yaml``) combines benchmark definitions by
+reference — it never duplicates benchmark content (evaluation suite spec
+section 7).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import Field, ValidationError
+
+from qeval.errors import ConfigError
+from qeval.schemas import Strict
+
+BenchmarkFamily = Literal[
+    "multiple_choice",
+    "math",
+    "code",
+    "instruction_following",
+    "tool_calling",
+    "long_context",
+    "structured_output",
+    "process",
+    "custom_generation",
+]
+
+
+class BenchmarkSubset(Strict):
+    max_samples: int | None = None
+    filter: dict[str, Any] = Field(default_factory=dict)
+
+
+class ExternalSourceRef(Strict):
+    """Points at a manifests/benchmark_sources.yaml entry. None for
+    repository-owned benchmarks with no external dependency."""
+
+    manifest_id: str
+    revision: str
+
+
+class BenchmarkDefinition(Strict):
+    schema_version: Literal[1] = 1
+    id: str
+    family: BenchmarkFamily
+    description: str = ""
+    revision: str
+    dataset_path: str
+    evaluator: str
+    external_source: ExternalSourceRef | None = None
+    required_capabilities: list[str] = Field(default_factory=list)
+    required_sandboxes: list[str] = Field(default_factory=list)
+    required_credentials: list[str] = Field(default_factory=list)
+    subsets: dict[str, BenchmarkSubset] = Field(default_factory=lambda: {"full": BenchmarkSubset()})
+    generation_overrides: dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class SuiteBenchmarkRef(Strict):
+    config: str
+    subset: str = "full"
+
+
+class SuiteExecutionConfig(Strict):
+    stop_on_benchmark_failure: bool = False
+    stop_on_example_failure: bool = False
+    repetitions: int = 1
+
+
+class SuiteOutputConfig(Strict):
+    aggregate_suite: bool = True
+
+
+class SuiteMeta(Strict):
+    id: str
+    description: str = ""
+
+
+class BenchmarkSuiteConfig(Strict):
+    schema_version: Literal[1] = 1
+    suite: SuiteMeta
+    benchmarks: list[SuiteBenchmarkRef]
+    execution: SuiteExecutionConfig = Field(default_factory=SuiteExecutionConfig)
+    output: SuiteOutputConfig = Field(default_factory=SuiteOutputConfig)
+
+
+def _load_yaml(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        raise ConfigError(f"config file not found: {path}")
+    with path.open("r", encoding="utf-8") as fh:
+        data = yaml.safe_load(fh) or {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"config file must contain a mapping at the top level: {path}")
+    return data
+
+
+def load_benchmark_definition(path: Path) -> BenchmarkDefinition:
+    doc = _load_yaml(path)
+    try:
+        return BenchmarkDefinition.model_validate(doc)
+    except ValidationError as exc:
+        raise ConfigError(f"benchmark definition validation failed for {path}:\n{exc}") from exc
+
+
+def load_suite_config(path: Path) -> BenchmarkSuiteConfig:
+    doc = _load_yaml(path)
+    try:
+        return BenchmarkSuiteConfig.model_validate(doc)
+    except ValidationError as exc:
+        raise ConfigError(f"suite config validation failed for {path}:\n{exc}") from exc
+
+
+def load_suite_benchmarks(
+    suite: BenchmarkSuiteConfig, base_dir: Path
+) -> list[tuple[BenchmarkDefinition, str]]:
+    """Resolve every ``benchmarks[].config`` reference into its
+    BenchmarkDefinition, paired with the requested subset name. Fails closed
+    if a referenced subset doesn't exist on that benchmark."""
+    resolved = []
+    for ref in suite.benchmarks:
+        definition = load_benchmark_definition(base_dir / ref.config)
+        if ref.subset not in definition.subsets:
+            raise ConfigError(
+                f"suite '{suite.suite.id}' references subset '{ref.subset}' on benchmark "
+                f"'{definition.id}', but that benchmark only defines subsets "
+                f"{sorted(definition.subsets)}"
+            )
+        resolved.append((definition, ref.subset))
+    return resolved

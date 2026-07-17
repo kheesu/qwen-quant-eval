@@ -1,0 +1,15 @@
+# NOT YET RUNNABLE — LongBench v2, fixed ~150-example subset (spec 12.2). Not yet prepared.
+# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
+# datasets/prepared/longbench-v2/ is populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: longbench-v2
+family: long_context
+description: LongBench v2, fixed ~150-example subset (spec 12.2). Not yet prepared.
+revision: 2e00731f8d0bff23dc4325161044d0ed8af94c1e
+dataset_path: datasets/prepared/longbench-v2/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: longbench-v2
+  revision: 2e00731f8d0bff23dc4325161044d0ed8af94c1e
+subsets:
+  full: {}

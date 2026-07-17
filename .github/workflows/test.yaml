@@ -1,0 +1,42 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Sync (fails if uv.lock is out of date with pyproject.toml)
+        run: uv sync --locked --all-groups
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src
+
+      - name: Unit + integration + golden tests
+        run: uv run pytest -m "not requires_cuda and not requires_metal and not requires_vllm and not requires_llama_cpp"
+
+      - name: Mock-engine smoke experiment
+        run: |
+          uv run qeval run --config configs/experiments/smoke.yaml
+          run_dir=$(ls -dt runs/*/ | head -1)
+          uv run qeval run validate --run-dir "$run_dir"
+          uv run qeval summarize --run-dir "$run_dir"

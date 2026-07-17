@@ -1,0 +1,11 @@
+# Example LLM-as-a-judge configuration (spec section 17). Not wired into the
+# smoke experiment — ordinary runs never depend on this. The API key is read
+# from the environment variable named below at run time; it is never read
+# from this file and never logged (spec section 2.6).
+provider_id: openai_compatible
+api_model: REPLACE_WITH_JUDGE_MODEL_ID
+api_key_env_var: JUDGE_API_KEY
+base_url: https://api.openai.com/v1
+temperature: 0.0
+rubric_version: "v1"
+output_schema_path: src/qeval/judges/schemas.py

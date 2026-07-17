@@ -1,0 +1,65 @@
+# Deterministic infrastructure smoke test (spec sections 6.3, 23).
+#
+# Run it with:
+#   uv run qeval run --config configs/experiments/smoke.yaml
+#
+# Uses the in-process mock engine by default so it requires no GPU, no real
+# model, and no network. Switch `includes.engine` to a real engine config
+# (e.g. configs/engines/llama_cpp_cuda.yaml) to run the identical benchmark
+# against real hardware.
+
+schema_version: 1
+
+includes:
+  engine: configs/engines/mock_http.yaml
+  benchmark: configs/benchmarks/smoke_exact_match.yaml
+
+experiment:
+  name: smoke-qwen36
+  description: Deterministic harness validation
+  seed: 42
+  tags:
+    - smoke
+    - deterministic
+
+# `model:` is inlined (not `includes:`) because configs/models/*.yaml files are
+# ModelManifest *registrations* (spec section 7 — see example_model.yaml), a
+# different, richer shape than this experiment-facing reference. manifest_id
+# below must match an entry in manifests/models.yaml.
+model:
+  manifest_id: qeval-mock-smoke-model
+  local_path: tests/fixtures/mock_model_placeholder.bin
+  expected_sha256: af5390df5ee3020f79199dca8fbebad4dacf4e20212270f3e260d5a9280fc00d
+  format: mock
+  quantization: none
+  tokenizer_source: embedded
+  revision: v1
+
+generation:
+  mode: chat
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_output_tokens: 128
+  stop: []
+  context_length: 4096
+  concurrency: 1
+
+evaluation:
+  evaluators:
+    - exact_match
+    - normalized_exact_match
+    - json_schema_validity
+    - latency
+    - token_count_consistency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

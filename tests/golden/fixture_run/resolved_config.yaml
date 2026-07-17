@@ -1,0 +1,61 @@
+benchmark:
+  dataset_path: datasets/fixtures/smoke.jsonl
+  id: smoke-exact-match
+  max_samples: 10
+  split: test
+engine:
+  api_model: local
+  endpoint: mock://local
+  engine_kind: mock
+  engine_version_pin: null
+  launch_args: []
+  launch_managed: false
+  manifest_id: mock-engine
+  request_timeout_seconds: 30.0
+  source_commit: null
+evaluation:
+  evaluators:
+  - exact_match
+  - normalized_exact_match
+  - json_schema_validity
+  - latency
+  - token_count_consistency
+  retain_logprobs: false
+experiment:
+  description: Deterministic harness validation
+  name: smoke-qwen36
+  seed: 42
+  tags:
+  - smoke
+  - deterministic
+generation:
+  concurrency: 1
+  context_length: 4096
+  kv_cache_precision: null
+  max_output_tokens: 128
+  mode: chat
+  mtp_enabled: false
+  mtp_num_speculative_tokens: null
+  seed: 42
+  stop: []
+  temperature: 0.0
+  top_p: 1.0
+judge: null
+metadata: {}
+model:
+  expected_sha256: af5390df5ee3020f79199dca8fbebad4dacf4e20212270f3e260d5a9280fc00d
+  format: mock
+  local_path: tests/fixtures/mock_model_placeholder.bin
+  manifest_id: qeval-mock-smoke-model
+  quantization: none
+  revision: v1
+  tokenizer_source: embedded
+output:
+  root: runs
+performance: null
+repetitions:
+  count: 1
+schema_version: 1
+telemetry:
+  enabled: true
+  interval_seconds: 1.0

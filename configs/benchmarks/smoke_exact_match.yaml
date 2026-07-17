@@ -1,0 +1,7 @@
+# Infrastructure smoke benchmark (spec section 8.3) — not a scientific
+# benchmark. Exercises the full request/response/evaluation pipeline against
+# ten deterministic examples.
+id: smoke-exact-match
+dataset_path: datasets/fixtures/smoke.jsonl
+split: test
+max_samples: 10

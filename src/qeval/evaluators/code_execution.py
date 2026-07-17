@@ -1,0 +1,56 @@
+"""Code-execution evaluator (evaluation suite spec section 8.4). Expects
+``example.expected["program_tests"]``: a list of assert-style statements run
+against the candidate code in a resource-limited subprocess (spec section
+2.7: infrastructure failures — sandbox errors, timeouts — must never be
+scored as an incorrect answer; they get their own failure_category instead).
+"""
+
+from __future__ import annotations
+
+from qeval.evaluators.base import EvaluatorOutput
+from qeval.schemas import Example, GenerationResponse
+from qeval.scoring.code_execution import run_python_tests
+
+
+class CodeExecutionEvaluator:
+    evaluator_id = "code_execution"
+    version = "1"
+
+    def evaluate(self, example: Example, response: GenerationResponse) -> list[EvaluatorOutput]:
+        if response.error is not None:
+            return [
+                EvaluatorOutput(
+                    metric="tests_passed_ratio",
+                    value=None,
+                    unit="proportion",
+                    metadata={"reason": "response_error", "error_type": response.error.type},
+                )
+            ]
+        program_tests = example.expected.get("program_tests")
+        if not program_tests:
+            return [
+                EvaluatorOutput(
+                    metric="tests_passed_ratio",
+                    value=None,
+                    unit="proportion",
+                    metadata={"reason": "no_program_tests"},
+                )
+            ]
+        result = run_python_tests(response.text, program_tests)
+        value = (result.tests_passed / result.tests_total) if result.tests_total else None
+        return [
+            EvaluatorOutput(
+                metric="tests_passed_ratio",
+                value=value,
+                unit="proportion",
+                metadata={
+                    "compile_status": result.compile_status,
+                    "runtime_status": result.runtime_status,
+                    "tests_passed": result.tests_passed,
+                    "tests_total": result.tests_total,
+                    "timeout": result.timeout,
+                    "failure_category": result.failure_category,
+                    "stderr": result.stderr[:500],
+                },
+            )
+        ]

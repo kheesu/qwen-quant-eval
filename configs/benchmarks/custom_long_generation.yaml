@@ -1,0 +1,15 @@
+# Repository-owned long-generation smoke tasks (spec section 13.3):
+# deterministic counting sequences and per-word transformations, scored by
+# earliest-divergence prefix matching (src/qeval/evaluators/checkpoints.py),
+# which reuses src/qeval/divergence/free_running.py.
+schema_version: 1
+id: custom-long-generation-v1
+family: custom_generation
+description: Repository-owned deterministic long-generation tasks with checkpoint scoring.
+revision: v1
+dataset_path: datasets/fixtures/custom_long_generation.jsonl
+evaluator: prefix_checkpoint
+subsets:
+  full: {}
+  smoke:
+    max_samples: 3

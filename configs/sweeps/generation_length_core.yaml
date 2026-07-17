@@ -1,0 +1,13 @@
+# Generation-length sweep (spec sections 13.3, 15.1).
+schema_version: 1
+id: generation-length-core
+description: Target output length sweep against custom long-generation tasks and performance workloads.
+dimensions:
+  output_length_tokens: [128, 512, 2048, 8192]
+fixed:
+  weight_quant: bf16
+  engine: llama-cpp-cuda
+  kv_cache: f16_f16
+  mtp_depth: 0
+benchmarks:
+  - configs/benchmarks/custom_long_generation.yaml

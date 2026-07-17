@@ -1,0 +1,26 @@
+# Registry of known engine configurations and the platform each targets.
+# Informational — `qeval engine inspect/health` take a --config path directly;
+# this file is where a researcher looks to find which config to point at.
+engines:
+  - id: mock-engine
+    config: configs/engines/mock_http.yaml
+    platform: any
+    notes: In-process, no GPU/model/network required. Used by the smoke experiment.
+
+  - id: llama-cpp-cuda
+    config: configs/engines/llama_cpp_cuda.yaml
+    platform: dgx-spark
+    notes: Requires infra/llama_cpp/build_cuda.sh to have been run successfully.
+
+  - id: llama-cpp-metal
+    config: configs/engines/llama_cpp_metal.yaml
+    platform: mac-studio
+    notes: Requires infra/llama_cpp/build_metal.sh to have been run successfully.
+
+  - id: vllm-dgx
+    config: configs/engines/vllm_dgx.yaml
+    platform: dgx-spark
+    notes: >
+      Requires `./infra/vllm/run_server.sh` (pinned `uv` environment, no
+      container). See infra/vllm/env.lock.yaml — validated_on_hardware is
+      currently false.

@@ -1,0 +1,4 @@
+{"id": "math-001-linear", "messages": [{"role": "user", "content": "Solve for x: 3x + 5 = 20. Give your final answer as 'Final answer: <integer>'."}], "expected": {"numeric_answer": 5}, "metadata": {"category": "algebra"}}
+{"id": "math-002-sum", "messages": [{"role": "user", "content": "What is the sum of the first 10 positive integers? Give your final answer as 'Final answer: <integer>'."}], "expected": {"numeric_answer": 55}, "metadata": {"category": "arithmetic"}}
+{"id": "math-003-boxed", "messages": [{"role": "user", "content": "What is 12 squared minus 12? Put your final answer in \\boxed{}."}], "expected": {"numeric_answer": 132}, "metadata": {"category": "arithmetic"}}
+{"id": "math-004-combinatorics", "messages": [{"role": "user", "content": "How many ways can you arrange 4 distinct books on a shelf? Give your final answer as 'Final answer: <integer>'."}], "expected": {"numeric_answer": 24}, "metadata": {"category": "combinatorics"}}

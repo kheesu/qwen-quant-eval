@@ -1,0 +1,14 @@
+# Evaluation suite spec section 22.1. Fixed: one reference engine, highest-
+# precision KV cache, MTP disabled, concurrency 1.
+schema_version: 1
+id: weight-quant-core
+description: All controlled GGUF weight levels against the model-core benchmark suite.
+dimensions:
+  weight_quant: [bf16, q8_0, q6_k, q5_k_m, q4_k_m, q3_k_m, q2_k]
+fixed:
+  engine: llama-cpp-cuda
+  kv_cache: f16_f16
+  mtp_depth: 0
+  concurrency: 1
+benchmarks:
+  - configs/benchmark_suites/model_core.yaml

@@ -1,0 +1,17 @@
+{
+  "available_ram_bytes": 17179869184,
+  "cpu_count_logical": 8,
+  "cpu_count_physical": 8,
+  "cpu_model": "x86_64",
+  "cuda_version": null,
+  "disk_free_bytes": 250000000000,
+  "disk_total_bytes": 500000000000,
+  "gpus": [],
+  "hostname": "sanitized-host",
+  "kernel_version": "#101-Ubuntu SMP PREEMPT_DYNAMIC Mon Feb  9 10:15:05 UTC 2026",
+  "machine_architecture": "x86_64",
+  "metal_available": false,
+  "os": "Linux",
+  "os_release": "6.8.0-101-generic",
+  "total_ram_bytes": 34359738368
+}

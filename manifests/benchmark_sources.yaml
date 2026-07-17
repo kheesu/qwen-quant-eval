@@ -1,0 +1,158 @@
+# External benchmark/runner sources. Every commit below is real — resolved
+# via `git ls-remote <repo> HEAD` on 2026-07-17 — but NONE of these have been
+# cloned, built, or run in this repository yet. `qeval.external.base.prepare_external_repository`
+# will clone+checkout+verify on demand; nothing here triggers that automatically
+# (spec section 5: "no silent downloads").
+sources:
+  - id: lm-evaluation-harness
+    repository: https://github.com/EleutherAI/lm-evaluation-harness.git
+    commit: f4d4b3de3ee6741a7151a9fe74945ee515262f4c
+    license: MIT
+    local_path: .vendor/lm-evaluation-harness
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md, lm_eval]
+    notes: >
+      Used for MMLU-Pro and GPQA Diamond task definitions (configs/benchmarks/mmlu_pro.yaml,
+      gpqa_diamond.yaml). Not yet installed or run — see src/qeval/external/lm_eval.py.
+
+  - id: evalplus
+    repository: https://github.com/evalplus/evalplus.git
+    commit: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
+    license: Apache-2.0
+    local_path: .vendor/evalplus
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: HumanEval+/MBPP+ runner. Not yet installed or run — see src/qeval/external/evalplus.py.
+
+  - id: livecodebench
+    repository: https://github.com/LiveCodeBench/LiveCodeBench.git
+    commit: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
+    license: MIT
+    local_path: .vendor/livecodebench
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: >
+      Requires a fixed, immutable date-stratified subset (spec 8.5) — do not point
+      at a moving "latest" partition. Not yet installed or run.
+
+  - id: bfcl
+    repository: https://github.com/ShishirPatil/gorilla.git
+    commit: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+    license: Apache-2.0
+    local_path: .vendor/gorilla
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md, berkeley-function-call-leaderboard]
+    notes: >
+      BFCL lives under berkeley-function-call-leaderboard/ inside the gorilla monorepo.
+      Not yet installed or run — see src/qeval/external/bfcl.py.
+
+  - id: ruler
+    repository: https://github.com/NVIDIA/RULER.git
+    commit: 38da79d79519ef87aa46ae804f838e1eab7f86d7
+    license: Apache-2.0
+    local_path: .vendor/ruler
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: Not yet installed or run — see src/qeval/external/ruler.py.
+
+  - id: longbench-v2
+    repository: https://github.com/THUDM/LongBench.git
+    commit: 2e00731f8d0bff23dc4325161044d0ed8af94c1e
+    license: MIT
+    local_path: .vendor/longbench
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: Not yet installed or run — see src/qeval/external/longbench.py.
+
+  - id: jsonschemabench
+    repository: https://github.com/guidance-ai/jsonschemabench.git
+    commit: ba103c73756198dd9b149ddc7db7867da7a077f6
+    license: Apache-2.0
+    local_path: .vendor/jsonschemabench
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: >
+      Official JSONSchemaBench. This repository also ships a smaller, fully
+      repository-owned structured-output suite (configs/benchmarks/custom_structured.yaml)
+      that does not depend on this external source. Not yet installed or run.
+
+  - id: processbench
+    repository: https://github.com/QwenLM/ProcessBench.git
+    commit: e8024636bcabdf8bd514440551b531d3f90dd18b
+    license: Apache-2.0
+    local_path: .vendor/processbench
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: Used for judge calibration (spec 14.2). Not yet installed or run.
+
+  - id: ifeval
+    repository: https://github.com/google-research/google-research.git
+    commit: 95e3a1da2d27cb9c8289f6fd3076cfed608c3c94
+    license: Apache-2.0
+    local_path: .vendor/google-research
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md, instruction_following_eval]
+    notes: >
+      IFEval lives at instruction_following_eval/ inside this monorepo. Cloning the
+      full monorepo for one subdirectory is wasteful but this is the canonical
+      upstream location; a sparse checkout should be used in prepare_ifeval.py.
+      Not yet installed or run.
+
+  - id: m-ifeval-ja
+    repository: REPLACE_WITH_EXACT_REPOSITORY
+    commit: REPLACE_WITH_COMMIT
+    license: REPLACE_WITH_LICENSE
+    local_path: .vendor/m-ifeval-ja
+    acquisition:
+      method: git
+    validation:
+      required_files: []
+    notes: >
+      Not resolved — multiple Japanese IFEval-derivative benchmarks exist and this
+      needs a human decision on which exact one to pin before implementation.
+
+  - id: terminal-bench
+    repository: https://github.com/laude-institute/terminal-bench.git
+    commit: d28711d0da2675d0bb1d56de45ae5df6082438a3
+    license: See upstream repository
+    local_path: .vendor/terminal-bench
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: >
+      Used for configs/agent_benchmarks/terminal_bench_dev.yaml (spec 21.3).
+      Not yet installed or run — no dev-subset preparation script exists yet.
+
+  - id: swe-bench-lite
+    repository: https://github.com/princeton-nlp/SWE-bench.git
+    commit: f7bbbb2ccdf479001d6467c9e34af59e44a840f9
+    license: MIT
+    local_path: .vendor/swe-bench
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: >
+      Standard SWE-bench (Lite split) — used as the best-guess resolution for
+      "Claw-SWE-Bench Lite" (spec 21.2), which this repository could not
+      confirm as a distinct, separately-named public benchmark. See
+      configs/agent_benchmarks/claw_swe_bench_lite.yaml. Not yet installed or run.

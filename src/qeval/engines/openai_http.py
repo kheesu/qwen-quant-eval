@@ -1,0 +1,144 @@
+"""Reusable OpenAI-compatible HTTP transport, shared by the llama.cpp and vLLM
+adapters (spec section 9.3). Engine-specific code stays in llama_cpp.py /
+vllm.py — this module only knows how to speak the wire protocol.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from typing import Any
+
+import httpx
+
+from qeval.hashing import sha256_config
+from qeval.run import utc_now_iso
+from qeval.schemas import GenerationRequest, GenerationResponse, ResponseError
+
+MAX_RETRIES = 3
+BACKOFF_BASE_SECONDS = 0.5
+
+
+class OpenAIHTTPTransport:
+    """Non-streaming chat-completion transport with bounded retry on
+    connection-level failures only. A response that has begun (i.e. any HTTP
+    response was received) is never retried — retrying after partial output
+    could duplicate side effects on the engine."""
+
+    def __init__(self, base_url: str, timeout_seconds: float, api_key: str | None = None) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.timeout_seconds = timeout_seconds
+        self._client = httpx.Client(timeout=timeout_seconds)
+        self._api_key = api_key
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> OpenAIHTTPTransport:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
+
+    def _headers(self) -> dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        return headers
+
+    def get(self, path: str) -> httpx.Response:
+        return self._client.get(f"{self.base_url}{path}", headers=self._headers())
+
+    def chat_completion(self, request: GenerationRequest, model: str) -> GenerationResponse:
+        engine_request_id = str(uuid.uuid4())
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": [m.model_dump() for m in (request.messages or [])],
+            "temperature": request.generation.temperature,
+            "top_p": request.generation.top_p,
+            "max_tokens": request.generation.max_output_tokens,
+            "seed": request.seed,
+        }
+        if request.generation.stop:
+            payload["stop"] = request.generation.stop
+
+        started_at = utc_now_iso()
+        start_perf = time.perf_counter()
+        raw_response: dict[str, Any] = {}
+        error: ResponseError | None = None
+        text = ""
+        finish_reason = None
+        prompt_tokens = completion_tokens = total_tokens = None
+
+        attempt = 0
+        response: httpx.Response | None = None
+        while attempt < MAX_RETRIES:
+            attempt += 1
+            try:
+                response = self._client.post(
+                    f"{self.base_url}/chat/completions",
+                    json=payload,
+                    headers=self._headers(),
+                )
+                break
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                if attempt >= MAX_RETRIES:
+                    error = ResponseError(type="connection_error", message=str(exc), retryable=True)
+                    break
+                time.sleep(BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
+            except httpx.TimeoutException as exc:
+                # A read timeout means a response may already be in flight server-side;
+                # do not retry, per section 9.3.
+                error = ResponseError(type="timeout", message=str(exc), retryable=False)
+                break
+
+        if response is not None:
+            raw_response = {"status_code": response.status_code}
+            try:
+                body = response.json()
+                raw_response["body"] = body
+            except ValueError:
+                raw_response["body"] = {"non_json_text": response.text}
+                body = {}
+            if response.status_code >= 400:
+                error = ResponseError(
+                    type="http_error",
+                    message=f"HTTP {response.status_code}: {response.text[:500]}",
+                    retryable=False,
+                )
+            else:
+                try:
+                    choice = body["choices"][0]
+                    text = choice["message"]["content"] or ""
+                    finish_reason = choice.get("finish_reason")
+                    usage = body.get("usage", {})
+                    prompt_tokens = usage.get("prompt_tokens")
+                    completion_tokens = usage.get("completion_tokens")
+                    total_tokens = usage.get("total_tokens")
+                except (KeyError, IndexError, TypeError) as exc:
+                    error = ResponseError(
+                        type="malformed_response",
+                        message=f"could not parse OpenAI-compatible response: {exc}",
+                        retryable=False,
+                    )
+
+        completed_at = utc_now_iso()
+        latency_seconds = time.perf_counter() - start_perf
+
+        return GenerationResponse(
+            request_id=request.request_id,
+            engine_request_id=engine_request_id,
+            text=text,
+            finish_reason=finish_reason,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            started_at=started_at,
+            first_token_at=None,
+            completed_at=completed_at,
+            latency_seconds=latency_seconds,
+            time_to_first_token_seconds=None,
+            raw_response=raw_response,
+            error=error,
+            content_hash=sha256_config({"text": text, "finish_reason": finish_reason}),
+        )

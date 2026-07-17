@@ -1,0 +1,22 @@
+# NOT YET RUNNABLE (spec section 21.2). Requires:
+#   - SWE-bench Lite task data prepared (manifests/benchmark_sources.yaml
+#     id=swe-bench-lite — real repo + commit pinned, but not cloned or
+#     prepared yet; "Claw-SWE-Bench Lite" isn't a resolved public benchmark
+#     name, this repo assumes it means the standard SWE-bench Lite split
+#     until told otherwise).
+#   - Per-task container images (manifests/sandbox_images.yaml id=agent-task-container,
+#     currently unpinned).
+#   - A harness adapter run through `qeval agent run` per spec section 20.
+#
+# Structure once implemented: each task provides a repo snapshot, a failing
+# test suite, and a patch validator. The harness's AgentRunResult.passed
+# reflects whether the post-patch test suite passes.
+id: claw-swe-bench-lite
+status: not_implemented
+blocker: >
+  No sandbox image pinned, no task-data preparation script written, and the
+  exact intended source ("Claw-SWE-Bench Lite" vs standard SWE-bench Lite) is
+  not resolved. See manifests/sandbox_images.yaml and
+  manifests/benchmark_sources.yaml.
+required_harness: reference-tool-loop-or-mini-swe-agent
+validated_weight_quants_planned: [bf16, q4, q3, "one q2 variant"]

@@ -1,0 +1,16 @@
+# Repository-owned code-execution smoke tasks (spec section 8.4 family). Not
+# HumanEval+/MBPP+ — see humaneval_plus.yaml/mbpp_plus.yaml (not yet
+# prepared, require the official EvalPlus runner). Scored by
+# src/qeval/evaluators/code_execution.py in a resource-limited subprocess
+# sandbox (manifests/sandbox_images.yaml id=python-restricted).
+schema_version: 1
+id: custom-code-v1
+family: code
+description: Repository-owned Python coding tasks executed in a resource-limited sandbox.
+revision: v1
+dataset_path: datasets/fixtures/custom_code.jsonl
+evaluator: code_execution
+subsets:
+  full: {}
+  smoke:
+    max_samples: 2

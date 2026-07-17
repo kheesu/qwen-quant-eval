@@ -1,0 +1,17 @@
+# MTP sweep (spec section 17). See src/qeval/performance/mtp.py for the
+# acceptance-statistics extraction (marked unavailable, never inferred from
+# throughput, if the engine doesn't expose it).
+schema_version: 1
+id: mtp-core
+description: MTP depth sweep across weight quantizations and workload categories.
+dimensions:
+  weight_quant: [bf16, q4_k_m, q3_k_m]
+  mtp_depth: [0, 1, 2, 3, 4, 5]
+fixed:
+  engine: llama-cpp-cuda
+  kv_cache: f16_f16
+benchmarks:
+  - configs/benchmarks/humaneval_plus.yaml
+  - configs/benchmarks/aime_2025.yaml
+  - configs/benchmarks/custom_structured.yaml
+  - configs/harnesses/reference_tool_loop.yaml

@@ -1,0 +1,19 @@
+# NOT VALIDATED, and unlike the other harnesses, not even RESOLVED — see
+# manifests/harness_sources.yaml id=hermes: it's unclear from the instructions
+# which specific agent harness "Hermes" refers to. Spec section 20.4.
+schema_version: 1
+harness_id: hermes
+adapter: "qeval.agents.external_stub:HermesHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 1800
+  max_model_calls: 100
+  max_generated_tokens: 100000
+  max_tool_calls: 200
+  max_subagents: 0
+  network_access: false
+validated: false
+notes: >
+  Not resolved. This config exists so the "harness_quant_core" sweep (spec
+  22.3) has a full set of five configs to reference, but running it will
+  raise ExternalToolUnavailable pointing back at this ambiguity.

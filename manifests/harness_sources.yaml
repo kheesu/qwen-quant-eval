@@ -1,0 +1,59 @@
+# External agent-harness sources. See manifests/benchmark_sources.yaml for the
+# same commit-pinning discipline. None of these have been installed or run.
+sources:
+  - id: mini-swe-agent
+    repository: https://github.com/SWE-agent/mini-swe-agent.git
+    commit: 388da74aad620a384ab47669b17c52133e30e7c3
+    license: MIT
+    local_path: .vendor/mini-swe-agent
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: Not yet installed or run — see src/qeval/agents/mini_swe_agent.py.
+
+  - id: opencode
+    repository: https://github.com/sst/opencode.git
+    commit: efb6cc2d4bf6332eb156709795d2b3a649198b65
+    license: MIT
+    local_path: .vendor/opencode
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: >
+      TypeScript/Node CLI, not Python — the adapter shells out to it. Not yet
+      installed or run — see src/qeval/agents/opencode.py.
+
+  - id: hermes
+    repository: REPLACE_WITH_EXACT_REPOSITORY
+    commit: REPLACE_WITH_COMMIT
+    license: REPLACE_WITH_LICENSE
+    local_path: .vendor/hermes
+    acquisition:
+      method: git
+    validation:
+      required_files: []
+    notes: >
+      NOT RESOLVED. "Hermes" is ambiguous — it is not clear from the instructions
+      which specific agent harness (as opposed to the unrelated Hermes model
+      family) is meant. This needs a human decision before src/qeval/agents/hermes.py
+      can be pointed at a real upstream. The adapter code implements the
+      AgentHarnessAdapter contract generically and will raise
+      ExternalToolUnavailable until this is resolved.
+
+  - id: claude-code
+    repository: https://github.com/anthropics/claude-code.git
+    commit: 67f390c9a0b1440d369aebe2ff6a5023db35bf8e
+    license: See upstream repository
+    local_path: .vendor/claude-code
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md]
+    notes: >
+      "Compatibility mode" here means Claude Code's own model-provider config
+      pointed at a local OpenAI-compatible endpoint via a gateway, not a
+      from-scratch reimplementation. See src/qeval/agents/claude_code.py and
+      spec section 20.5 — this is explicitly a compatibility deployment, not a
+      controlled harness swap.

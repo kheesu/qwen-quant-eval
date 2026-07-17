@@ -1,0 +1,8 @@
+# In-process mock engine used by the smoke experiment and by developers who
+# want to exercise the full run pipeline with no GPU, no model, and no network.
+# See qeval.engines.mock.MockEngineAdapter.
+manifest_id: mock-engine
+engine_kind: mock
+endpoint: mock://local
+launch_managed: false
+request_timeout_seconds: 30

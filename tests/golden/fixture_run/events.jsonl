@@ -1,0 +1,8 @@
+{"timestamp":"2026-07-17T13:06:15.311Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"run_created","data":{"run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","run_uuid":"e2372df4-3870-4082-a5f1-cf324ae0857a"}}
+{"timestamp":"2026-07-17T13:06:15.324Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"CREATED","to":"VALIDATING"}}
+{"timestamp":"2026-07-17T13:06:16.245Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"VALIDATING","to":"STARTING_ENGINE"}}
+{"timestamp":"2026-07-17T13:06:16.248Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"STARTING_ENGINE","to":"READY"}}
+{"timestamp":"2026-07-17T13:06:16.252Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"READY","to":"RUNNING"}}
+{"timestamp":"2026-07-17T13:06:16.266Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"RUNNING","to":"EVALUATING"}}
+{"timestamp":"2026-07-17T13:06:16.296Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"EVALUATING","to":"FINALIZING"}}
+{"timestamp":"2026-07-17T13:06:16.299Z","run_id":"20260717T130615Z__smoke-qwen36__8f6d2500","event_type":"state_transition","data":{"from":"FINALIZING","to":"COMPLETED"}}

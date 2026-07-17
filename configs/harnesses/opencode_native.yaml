@@ -1,0 +1,10 @@
+# NOT VALIDATED. Spec section 20.3 ("OpenCode native" profile) — recommended
+# defaults, native context management, all active features to be recorded
+# once this is actually wired up.
+schema_version: 1
+harness_id: opencode
+adapter: "qeval.agents.external_stub:OpenCodeHarness"
+budget:
+  kind: native
+validated: false
+notes: Not installed. See manifests/harness_sources.yaml id=opencode.

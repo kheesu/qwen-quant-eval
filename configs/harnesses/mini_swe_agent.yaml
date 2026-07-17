@@ -1,0 +1,11 @@
+# NOT VALIDATED. Adapter code implements the AgentHarnessAdapter contract but
+# raises ExternalToolUnavailable on run() until manifests/harness_sources.yaml
+# id=mini-swe-agent has actually been prepared and a real launch integration
+# written (spec section 20.2).
+schema_version: 1
+harness_id: mini-swe-agent
+adapter: "qeval.agents.external_stub:MiniSWEAgentHarness"
+budget:
+  kind: native
+validated: false
+notes: Not installed. See manifests/harness_sources.yaml.

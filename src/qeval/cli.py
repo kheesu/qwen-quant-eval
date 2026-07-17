@@ -1,0 +1,1515 @@
+"""qeval command-line interface (spec section 18)."""
+
+from __future__ import annotations
+
+import contextlib
+import os
+import platform
+import shutil
+import sys
+import threading
+import uuid
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import typer
+import yaml
+from rich.console import Console
+from rich.table import Table
+
+from qeval import config as config_mod
+from qeval import models as models_mod
+from qeval import provenance
+from qeval.benchmarks.registry import get_benchmark
+from qeval.engines import build_engine_adapter
+from qeval.engines.capabilities import check_generation_requirements
+from qeval.errors import (
+    ConfigError,
+    EngineError,
+    ModelVerificationError,
+    QEvalError,
+    UnsupportedCapabilityError,
+)
+from qeval.hashing import sha256_config
+from qeval.io import append_jsonl, atomic_write_json, read_jsonl
+from qeval.run import Run, RunState, make_run_id, utc_now_iso
+from qeval.schemas import GenerationRequest, GenerationResponse
+from qeval.telemetry.base import TelemetryCollector
+from qeval.telemetry.common import CommonTelemetryCollector
+from qeval.telemetry.nvidia import NvidiaTelemetryCollector
+
+console = Console()
+err_console = Console(stderr=True)
+
+app = typer.Typer(
+    name="qeval", help="Reproducible evaluation harness for Qwen3.6.", no_args_is_help=True
+)
+config_app = typer.Typer(help="Configuration commands.")
+model_app = typer.Typer(help="Model manifest commands.")
+engine_app = typer.Typer(help="Engine adapter commands.")
+run_app = typer.Typer(
+    help="Run experiments and validate run directories.", invoke_without_command=True
+)
+suite_app = typer.Typer(help="Plan and run benchmark suites.")
+agent_app = typer.Typer(help="Validate and run agent harnesses.")
+judge_app = typer.Typer(help="Run and calibrate LLM-as-a-judge providers.")
+sweep_app = typer.Typer(help="Plan (and, eventually, run) parameter sweeps.")
+export_app = typer.Typer(help="Export normalized analysis tables from run directories.")
+benchmark_app = typer.Typer(help="Prepare, verify, and smoke-test benchmark definitions.")
+divergence_app = typer.Typer(help="Compare responses for teacher-forced/free-running divergence.")
+app.add_typer(config_app, name="config")
+app.add_typer(model_app, name="model")
+app.add_typer(engine_app, name="engine")
+app.add_typer(run_app, name="run")
+app.add_typer(suite_app, name="suite")
+app.add_typer(agent_app, name="agent")
+app.add_typer(judge_app, name="judge")
+app.add_typer(sweep_app, name="sweep")
+app.add_typer(export_app, name="export")
+app.add_typer(benchmark_app, name="benchmark")
+app.add_typer(divergence_app, name="divergence")
+
+
+def _load_dotenv(path: Path = Path(".env")) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key and key not in os.environ:
+            os.environ[key] = value.strip()
+
+
+_load_dotenv()
+
+
+# --------------------------------------------------------------------------- #
+# doctor
+# --------------------------------------------------------------------------- #
+
+
+class DoctorCheck:
+    def __init__(self, name: str, ok: bool, required: bool, detail: str) -> None:
+        self.name = name
+        self.ok = ok
+        self.required = required
+        self.detail = detail
+
+
+def _check(name: str, ok: bool, detail: str, required: bool = True) -> DoctorCheck:
+    return DoctorCheck(name, ok, required, detail)
+
+
+def _doctor_core() -> list[DoctorCheck]:
+    checks = []
+    py_ok = sys.version_info[:2] in ((3, 11), (3, 12))
+    checks.append(_check("python_version", py_ok, sys.version.split()[0]))
+    uv_path = shutil.which("uv")
+    checks.append(_check("uv_present", uv_path is not None, uv_path or "not found"))
+    git_path = shutil.which("git")
+    checks.append(_check("git_present", git_path is not None, git_path or "not found"))
+    model_root = os.environ.get("QEVAL_MODEL_ROOT")
+    checks.append(
+        _check(
+            "model_root_configured",
+            model_root is not None,
+            model_root or "QEVAL_MODEL_ROOT not set",
+            required=False,
+        )
+    )
+    disk = shutil.disk_usage(".")
+    checks.append(
+        _check(
+            "storage_available",
+            disk.free > 1024 * 1024 * 1024,
+            f"{disk.free / (1024**3):.1f} GiB free",
+        )
+    )
+    checks.append(
+        _check(
+            "architecture_detected",
+            True,
+            f"{platform.system()}/{platform.machine()}",
+            required=False,
+        )
+    )
+    return checks
+
+
+def _doctor_llama_cpp(backend: str) -> list[DoctorCheck]:
+    checks = []
+    cmake_path = shutil.which("cmake")
+    checks.append(_check("cmake_present", cmake_path is not None, cmake_path or "not found"))
+    compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+    checks.append(_check("c_compiler_present", compiler is not None, compiler or "not found"))
+    build_dir = Path(f".vendor/llama.cpp/build-{backend}")
+    manifest_path = build_dir / "build_manifest.json"
+    checks.append(
+        _check(
+            "build_manifest_present",
+            manifest_path.exists(),
+            str(manifest_path) if manifest_path.exists() else f"not built yet: {manifest_path}",
+        )
+    )
+    if backend == "cuda":
+        nvidia_smi = shutil.which("nvidia-smi")
+        checks.append(
+            _check("nvidia_smi_present", nvidia_smi is not None, nvidia_smi or "not found")
+        )
+        nvcc = shutil.which("nvcc")
+        checks.append(
+            _check("cuda_toolkit_present", nvcc is not None, nvcc or "nvcc not found on PATH")
+        )
+    else:
+        is_macos_arm = platform.system() == "Darwin" and platform.machine() == "arm64"
+        checks.append(
+            _check("apple_silicon_macos", is_macos_arm, f"{platform.system()}/{platform.machine()}")
+        )
+        checks.append(
+            _check(
+                "xcode_clt_present",
+                shutil.which("xcrun") is not None,
+                "xcrun found" if shutil.which("xcrun") else "Xcode command line tools not found",
+            )
+        )
+    return checks
+
+
+def _doctor_vllm() -> list[DoctorCheck]:
+    checks = []
+    env_lock = Path("infra/vllm/env.lock.yaml")
+    checks.append(
+        _check(
+            "env_lock_present", env_lock.exists(), str(env_lock) if env_lock.exists() else "missing"
+        )
+    )
+    uv_lock = Path("infra/vllm/uv.lock")
+    checks.append(
+        _check("uv_lock_present", uv_lock.exists(), str(uv_lock) if uv_lock.exists() else "missing")
+    )
+    venv_path = Path("infra/vllm/.venv")
+    checks.append(
+        _check(
+            "vllm_env_synced",
+            venv_path.exists(),
+            str(venv_path)
+            if venv_path.exists()
+            else "not synced yet — run `cd infra/vllm && uv sync --locked`",
+        )
+    )
+    nvidia_smi = shutil.which("nvidia-smi")
+    checks.append(_check("nvidia_smi_present", nvidia_smi is not None, nvidia_smi or "not found"))
+    return checks
+
+
+_PROFILES: dict[str, Callable[[], list[DoctorCheck]]] = {
+    "core": _doctor_core,
+    "llama-cpp-cuda": lambda: _doctor_core() + _doctor_llama_cpp("cuda"),
+    "llama-cpp-metal": lambda: _doctor_core() + _doctor_llama_cpp("metal"),
+    "vllm-dgx": lambda: _doctor_core() + _doctor_vllm(),
+}
+
+
+@app.command()
+def doctor(profile: str = typer.Option("core", help=f"One of: {', '.join(_PROFILES)}")) -> None:
+    """Collect and display platform provenance; exit nonzero if a required check fails."""
+    if profile not in _PROFILES:
+        err_console.print(f"[red]unknown profile '{profile}'. choices: {list(_PROFILES)}[/red]")
+        raise typer.Exit(code=2)
+    checks = _PROFILES[profile]()
+    table = Table(title=f"qeval doctor --profile {profile}")
+    table.add_column("check")
+    table.add_column("status")
+    table.add_column("required")
+    table.add_column("detail")
+    all_required_ok = True
+    for c in checks:
+        status = "[green]OK[/green]" if c.ok else "[red]FAIL[/red]"
+        if c.required and not c.ok:
+            all_required_ok = False
+        table.add_row(c.name, status, "yes" if c.required else "no", c.detail)
+    console.print(table)
+    hw = provenance.collect_hardware_provenance()
+    console.print(
+        f"hardware: {hw['os']} {hw['machine_architecture']}, {len(hw['gpus'])} GPU(s) detected"
+    )
+    if not all_required_ok:
+        err_console.print(f"[red]profile '{profile}' is not ready[/red]")
+        raise typer.Exit(code=1)
+    console.print(f"[green]profile '{profile}' is ready[/green]")
+
+
+# --------------------------------------------------------------------------- #
+# config resolve
+# --------------------------------------------------------------------------- #
+
+
+@config_app.command("resolve")
+def config_resolve(
+    config: Path = typer.Option(
+        ..., "--config", exists=True, help="Path to an experiment YAML file."
+    ),
+    set_: list[str] = typer.Option([], "--set", help="Override, e.g. generation.temperature=0.5"),
+    output: Path | None = typer.Option(
+        None, "--output", help="Write resolved YAML here instead of stdout."
+    ),
+) -> None:
+    """Resolve, validate, and print an experiment configuration and its hash."""
+    try:
+        resolved = config_mod.resolve_experiment_config(config, set_)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    digest = sha256_config(resolved.model_dump(mode="json"))
+    resolved_yaml = yaml.safe_dump(
+        resolved.model_dump(mode="json"), sort_keys=True, default_flow_style=False
+    )
+    if output:
+        output.write_text(resolved_yaml)
+        console.print(f"wrote resolved config to {output}")
+    else:
+        console.print(resolved_yaml)
+    console.print(f"[bold]config_hash:[/bold] {digest}")
+
+
+# --------------------------------------------------------------------------- #
+# model verify
+# --------------------------------------------------------------------------- #
+
+
+@model_app.command("verify")
+def model_verify(
+    config: Path = typer.Option(
+        ..., "--config", exists=True, help="Path to a model manifest YAML file."
+    ),
+    full: bool = typer.Option(
+        False, "--full", help="Force a full re-hash instead of using the cache."
+    ),
+) -> None:
+    """Verify a registered model's files: existence, size, hash, permissions, format."""
+    try:
+        manifest = config_mod.load_model_manifest(config)
+        result = models_mod.verify_model_manifest(manifest, full=full)
+    except (ConfigError, ModelVerificationError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    table = Table(title=f"model verify: {manifest.id}")
+    table.add_column("file")
+    table.add_column("exists")
+    table.add_column("size_ok")
+    table.add_column("sha256_ok")
+    for f in result.files:
+        table.add_row(f.path, str(f.exists), str(f.size_matches), str(f.sha256_matches))
+    console.print(table)
+    if result.errors:
+        for e in result.errors:
+            err_console.print(f"[red]{e}[/red]")
+        raise typer.Exit(code=1)
+    console.print(f"[green]model '{manifest.id}' verified OK[/green]")
+
+
+# --------------------------------------------------------------------------- #
+# engine inspect / health
+# --------------------------------------------------------------------------- #
+
+
+def _load_engine_section_from_config(config_path: Path) -> Any:
+    from qeval.schemas import EngineSection
+
+    doc = config_mod.load_yaml(config_path)
+    try:
+        return EngineSection.model_validate(doc)
+    except Exception as exc:  # noqa: BLE001 - surfaced as ConfigError below
+        raise ConfigError(f"invalid engine config {config_path}: {exc}") from exc
+
+
+@engine_app.command("inspect")
+def engine_inspect(config: Path = typer.Option(..., "--config", exists=True)) -> None:
+    """Print engine version/build identity. Fails if version cannot be determined."""
+    try:
+        engine_section = _load_engine_section_from_config(config)
+        adapter = build_engine_adapter(engine_section)
+        inspection = adapter.inspect()
+    except QEvalError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(inspection.model_dump())
+
+
+@engine_app.command("health")
+def engine_health(config: Path = typer.Option(..., "--config", exists=True)) -> None:
+    """Check whether an engine's health endpoint reports healthy."""
+    try:
+        engine_section = _load_engine_section_from_config(config)
+        adapter = build_engine_adapter(engine_section)
+        status = adapter.healthcheck()
+    except QEvalError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(status.model_dump())
+    if not status.healthy:
+        raise typer.Exit(code=1)
+
+
+# --------------------------------------------------------------------------- #
+# run / run validate
+# --------------------------------------------------------------------------- #
+
+
+class _TelemetryRecorder:
+    def __init__(self, run_dir: Path, interval_seconds: float) -> None:
+        self.run_dir = run_dir
+        self.interval_seconds = max(interval_seconds, 0.1)
+        self._collectors: list[TelemetryCollector] = [
+            CommonTelemetryCollector(),
+            NvidiaTelemetryCollector(),
+        ]
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=5)
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            for collector in self._collectors:
+                if collector.is_available() or collector.source == "common":
+                    try:
+                        sample = collector.sample()
+                        append_jsonl(self.run_dir / "telemetry.jsonl", sample.model_dump())
+                    except Exception:  # noqa: BLE001 - telemetry must never crash a run
+                        pass
+            self._stop.wait(self.interval_seconds)
+
+
+def _build_request(
+    run_id: str, example: Any, rendered: Any, generation: Any, repetition_index: int
+) -> GenerationRequest:
+    from qeval.hashing import sha256_config
+
+    content_hash = sha256_config(
+        {
+            "messages": [m.model_dump() for m in rendered.messages] if rendered.messages else None,
+            "prompt": rendered.prompt,
+            "generation": generation.model_dump(),
+            "repetition_index": repetition_index,
+        }
+    )
+    return GenerationRequest(
+        run_id=run_id,
+        request_id=str(uuid.uuid4()),
+        example_id=example.id,
+        repetition_index=repetition_index,
+        seed=generation.seed,
+        messages=rendered.messages,
+        prompt=rendered.prompt,
+        generation=generation,
+        submitted_at=utc_now_iso(),
+        content_hash=content_hash,
+    )
+
+
+def _execute_run(config_path: Path, overrides: list[str], previous_run_id: str | None) -> None:
+    try:
+        resolved = config_mod.resolve_experiment_config(config_path, overrides)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    execute_resolved_run(resolved, previous_run_id)
+
+
+def execute_resolved_run(resolved: Any, previous_run_id: str | None = None) -> Run:
+    """The run body shared by `qeval run` and `qeval suite run` — everything
+    after config resolution. Callers pass in an already-resolved
+    ``ResolvedExperimentConfig`` so a suite can synthesize one per benchmark
+    without going through a YAML file on disk."""
+    digest = config_mod.config_hash(resolved)
+    run_id = make_run_id(resolved.experiment.name, digest)
+    run_root = Path(os.environ.get("QEVAL_RUN_ROOT", resolved.output.root))
+    run = Run(run_root, run_id, resolved.experiment.name)
+    run.create_directory(previous_run_id=previous_run_id)
+    console.print(f"[bold]run directory:[/bold] {run.dir}")
+
+    stdout_log = (run.dir / "stdout.log").open("a", encoding="utf-8")
+    stderr_log = (run.dir / "stderr.log").open("a", encoding="utf-8")
+
+    def _out(msg: str) -> None:
+        console.print(msg)
+        print(msg, file=stdout_log, flush=True)
+
+    def _err(msg: str) -> None:
+        err_console.print(msg)
+        print(msg, file=stderr_log, flush=True)
+
+    telemetry_recorder: _TelemetryRecorder | None = None
+    engine = None
+    try:
+        run.install_signal_handlers()
+        run.transition(RunState.VALIDATING)
+        config_mod.write_resolved_config(resolved, run.dir)
+
+        atomic_write_json(run.dir / "git.json", provenance.collect_git_provenance())
+        atomic_write_json(run.dir / "hardware.json", provenance.collect_hardware_provenance())
+        atomic_write_json(run.dir / "environment.json", provenance.collect_software_provenance())
+
+        manifest = models_mod.resolve_registered_model_manifest(resolved.model.manifest_id)
+        matching_file = next(
+            (
+                f
+                for f in manifest.files
+                if Path(f.path).resolve() == Path(resolved.model.local_path).resolve()
+            ),
+            None,
+        )
+        if matching_file is None:
+            raise ConfigError(
+                f"experiment model.local_path '{resolved.model.local_path}' is not listed in "
+                f"the registered manifest for '{resolved.model.manifest_id}'"
+            )
+        if matching_file.sha256 != resolved.model.expected_sha256:
+            raise ConfigError(
+                "experiment model.expected_sha256 does not match the registered manifest's "
+                f"declared hash for '{resolved.model.local_path}'"
+            )
+        model_result = models_mod.verify_or_raise(
+            manifest, required_engine=resolved.engine.engine_kind
+        )
+        atomic_write_json(
+            run.dir / "model.json",
+            {"manifest": manifest.model_dump(), "verification": model_result.model_dump()},
+        )
+
+        dataset_path = Path(resolved.benchmark.dataset_path)
+        from qeval.hashing import sha256_file
+
+        atomic_write_json(
+            run.dir / "dataset.json",
+            {
+                "benchmark_id": resolved.benchmark.id,
+                "dataset_path": str(dataset_path),
+                "dataset_sha256": sha256_file(dataset_path),
+            },
+        )
+
+        benchmark = get_benchmark(resolved.benchmark.id)
+        examples = list(benchmark.load_examples(resolved.benchmark))
+        # The mock engine has no model to run, so it echoes canned answers taken
+        # straight from the dataset's `expected`/`metadata.mock_response` fields.
+        # This is a smoke-test convenience, not something a real adapter does.
+        mock_responses = {
+            example.id: str(
+                example.metadata.get("mock_response", example.expected.get("answer", ""))
+            )
+            for example in examples
+        }
+
+        if run.interrupted:
+            run.transition(RunState.INTERRUPTED)
+            return run
+
+        run.transition(RunState.STARTING_ENGINE)
+        engine = build_engine_adapter(
+            resolved.engine, run_dir=run.dir, mock_responses=mock_responses
+        )
+        capabilities = engine.capabilities()
+        violations = check_generation_requirements(
+            capabilities,
+            mtp_enabled=resolved.generation.mtp_enabled,
+            kv_cache_precision=resolved.generation.kv_cache_precision,
+            concurrency=resolved.generation.concurrency,
+            seed=resolved.generation.seed,
+        )
+        if violations:
+            raise UnsupportedCapabilityError("; ".join(violations))
+        engine.start()
+        health = engine.healthcheck()
+        if not health.healthy:
+            raise EngineError(f"engine failed health check: {health.detail}")
+        atomic_write_json(run.dir / "engine.json", engine.inspect().model_dump())
+        run.transition(RunState.READY)
+
+        if resolved.telemetry.enabled:
+            telemetry_recorder = _TelemetryRecorder(run.dir, resolved.telemetry.interval_seconds)
+            telemetry_recorder.start()
+
+        run.transition(RunState.RUNNING)
+        responses: list[GenerationResponse] = []
+        examples_by_request: dict[str, Any] = {}
+        for repetition_index in range(resolved.repetitions.count):
+            if run.interrupted:
+                break
+            batch_requests = []
+            for example in examples:
+                rendered = benchmark.build_request(example, resolved.generation)
+                request = _build_request(
+                    run.run_id, example, rendered, resolved.generation, repetition_index
+                )
+                append_jsonl(run.dir / "requests.jsonl", request.model_dump())
+                batch_requests.append(request)
+                examples_by_request[request.request_id] = example
+            batch_responses = engine.generate(batch_requests)
+            for response in batch_responses:
+                append_jsonl(run.dir / "responses.jsonl", response.model_dump())
+                responses.append(response)
+
+        if run.interrupted:
+            run.transition(RunState.INTERRUPTED)
+            return run
+
+        run.transition(RunState.EVALUATING)
+        for response in responses:
+            example = examples_by_request[response.request_id]
+            metric_records = benchmark.evaluate(
+                run.run_id, example, response, resolved.evaluation.evaluators
+            )
+            for record in metric_records:
+                append_jsonl(run.dir / "metrics.jsonl", record.model_dump())
+
+        run.transition(RunState.FINALIZING)
+        summary = _build_summary(run, resolved, examples, responses)
+        atomic_write_json(run.dir / "summary.json", summary)
+        run.transition(RunState.COMPLETED)
+        _out(f"[green]run completed:[/green] {run.dir} (state={run.state.value})")
+    except Exception as exc:
+        # Any exception — expected (QEvalError) or not — must still leave the run
+        # directory in a terminal failure state rather than stuck mid-run (fail
+        # closed, spec section 2.7).
+        failure_state = {
+            RunState.VALIDATING: RunState.VALIDATION_FAILED,
+            RunState.STARTING_ENGINE: RunState.ENGINE_START_FAILED,
+            RunState.RUNNING: RunState.RUN_FAILED,
+            RunState.EVALUATING: RunState.EVALUATION_FAILED,
+        }.get(run.state, RunState.RUN_FAILED)
+        run.log_event("error", {"message": str(exc), "type": type(exc).__name__})
+        run.transition(failure_state)
+        _err(f"[red]run failed ({failure_state.value}):[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+    finally:
+        if telemetry_recorder is not None:
+            telemetry_recorder.stop()
+        if engine is not None:
+            with contextlib.suppress(Exception):  # never let cleanup mask the real failure
+                engine.stop()
+            close = getattr(engine, "close", None)
+            if callable(close):
+                close()
+        run.restore_signal_handlers()
+        _out(f"final run state: {run.state.value}")
+        stdout_log.close()
+        stderr_log.close()
+    return run
+
+
+def _build_summary(
+    run: Run, resolved: Any, examples: list[Any], responses: list[GenerationResponse]
+) -> dict[str, Any]:
+    import statistics
+
+    metrics_records = read_jsonl(run.dir / "metrics.jsonl")
+    by_metric: dict[str, list[float]] = {}
+    for record in metrics_records:
+        if record["value"] is not None:
+            by_metric.setdefault(record["metric"], []).append(record["value"])
+    metric_summary = {}
+    for name, values in by_metric.items():
+        entry: dict[str, float | int] = {"mean": statistics.mean(values), "count": len(values)}
+        if name.endswith("_seconds"):
+            sorted_values = sorted(values)
+            entry["median"] = statistics.median(sorted_values)
+            entry["p95"] = sorted_values[
+                min(len(sorted_values) - 1, int(len(sorted_values) * 0.95))
+            ]
+        metric_summary[name] = entry
+
+    failed = sum(1 for r in responses if r.error is not None)
+    run_manifest = read_jsonl(run.dir / "events.jsonl")
+    started_at = run_manifest[0]["timestamp"] if run_manifest else utc_now_iso()
+    completed_at = utc_now_iso()
+    return {
+        "run_id": run.run_id,
+        # `run` is still in FINALIZING while this is built (see _execute_run) —
+        # reaching this point means the run is about to be marked COMPLETED.
+        "status": RunState.COMPLETED.value,
+        "experiment_name": resolved.experiment.name,
+        "model_id": resolved.model.manifest_id,
+        "engine_id": resolved.engine.manifest_id,
+        "samples_requested": len(examples) * resolved.repetitions.count,
+        "samples_completed": len(responses) - failed,
+        "samples_failed": failed,
+        "metrics": metric_summary,
+        "started_at": started_at,
+        "completed_at": completed_at,
+    }
+
+
+@run_app.callback(invoke_without_command=True)
+def run_main(
+    ctx: typer.Context,
+    config: Path | None = typer.Option(None, "--config", help="Path to an experiment YAML file."),
+    set_: list[str] = typer.Option([], "--set", help="Override, e.g. generation.temperature=0.5"),
+    previous_run_id: str | None = typer.Option(
+        None, "--previous-run-id", help="Explicit reference to the run being retried."
+    ),
+) -> None:
+    if ctx.invoked_subcommand is not None:
+        return
+    if config is None:
+        err_console.print("[red]--config is required[/red]")
+        raise typer.Exit(code=2)
+    if not config.exists():
+        err_console.print(f"[red]config file not found: {config}[/red]")
+        raise typer.Exit(code=2)
+    _execute_run(config, set_, previous_run_id)
+
+
+@run_app.command("validate")
+def run_validate(
+    run_dir: Path = typer.Option(..., "--run-dir", exists=True, file_okay=False),
+) -> None:
+    """Validate a run directory: required files present, request/response/metric
+    referential integrity, and a plausible terminal state."""
+    from qeval.run import validate_run_directory
+
+    problems = validate_run_directory(run_dir)
+
+    status_path = run_dir / "status.json"
+    if status_path.exists():
+        import orjson
+
+        status = orjson.loads(status_path.read_bytes())
+        console.print(f"run state: {status['state']}")
+
+    if problems:
+        for p in problems:
+            err_console.print(f"[red]{p}[/red]")
+        raise typer.Exit(code=1)
+    console.print(f"[green]run directory is valid:[/green] {run_dir}")
+
+
+@run_app.command("archive")
+def run_archive(
+    run_dir: Path = typer.Option(..., "--run-dir", exists=True, file_okay=False),
+) -> None:
+    """Verify integrity, compute a content hash, and gzip the large
+    plain-text logs (spec section 32). Never touches requests/responses/
+    metrics.jsonl — those stay exactly as written, uncompressed, so
+    `run validate` and every export command keep working unchanged."""
+    import gzip
+    import shutil
+
+    from qeval.hashing import sha256_file
+    from qeval.run import validate_run_directory
+
+    problems = validate_run_directory(run_dir)
+    if problems:
+        for p in problems:
+            err_console.print(f"[red]{p}[/red]")
+        err_console.print("[red]refusing to archive an invalid run directory[/red]")
+        raise typer.Exit(code=1)
+
+    file_hashes = {f.name: sha256_file(f) for f in sorted(run_dir.iterdir()) if f.is_file()}
+    content_hash = sha256_config(file_hashes)
+
+    compressed = []
+    for name in ("stdout.log", "stderr.log", "telemetry.jsonl"):
+        path = run_dir / name
+        if not path.exists() or path.stat().st_size == 0:
+            continue
+        gz_path = path.with_suffix(path.suffix + ".gz")
+        with path.open("rb") as src, gzip.open(gz_path, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        path.unlink()
+        compressed.append(name)
+
+    atomic_write_json(
+        run_dir / "archive_manifest.json",
+        {
+            "content_hash": content_hash,
+            "archived_at": utc_now_iso(),
+            "compressed_files": compressed,
+            "file_hashes": file_hashes,
+        },
+    )
+    console.print(f"[green]archived:[/green] {run_dir} (content_hash={content_hash[:16]}...)")
+    if compressed:
+        console.print(f"compressed: {compressed}")
+
+
+# --------------------------------------------------------------------------- #
+# agent validate / run
+# --------------------------------------------------------------------------- #
+
+
+@agent_app.command("validate")
+def agent_validate(harness: Path = typer.Option(..., "--harness", exists=True)) -> None:
+    """Inspect a harness and run its trivial-task validation probe (spec
+    section 27.3) — must pass before `agent run` is used for real evaluation."""
+    from qeval.agents.base import AgentTask
+    from qeval.agents.config import build_harness_adapter, load_harness_config
+
+    try:
+        harness_config = load_harness_config(harness)
+        adapter = build_harness_adapter(harness_config)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    console.print(adapter.inspect().model_dump())
+    result = adapter.validate(AgentTask(id="validation-probe", prompt="probe"))
+    console.print(result.model_dump())
+    if not result.ok:
+        raise typer.Exit(code=1)
+
+
+@agent_app.command("run")
+def agent_run(
+    harness: Path = typer.Option(..., "--harness", exists=True),
+    benchmark: Path = typer.Option(
+        ..., "--benchmark", exists=True, help="JSONL of AgentTask records"
+    ),
+    experiment: Path = typer.Option(..., "--experiment", exists=True),
+    set_: list[str] = typer.Option([], "--set"),
+    max_tasks: int | None = typer.Option(None, "--max-tasks"),
+) -> None:
+    """Run every task in `benchmark` through `harness`, sharing the base
+    experiment's model/engine/telemetry settings. Reuses the same Run state
+    machine and provenance capture as `qeval run`; per-task artifacts land in
+    trajectories.jsonl and agent_results.jsonl rather than
+    requests.jsonl/responses.jsonl, since a multi-turn agent task isn't a
+    single request/response pair (see AGENTS.md on why `run validate` targets
+    the single-shot benchmark contract, not this one)."""
+    from qeval.agents.base import AgentTask
+    from qeval.agents.config import build_harness_adapter, load_harness_config
+    from qeval.agents.sandbox import FilesystemSandbox
+    from qeval.agents.trajectory import write_trajectory
+
+    try:
+        harness_config = load_harness_config(harness)
+        adapter = build_harness_adapter(harness_config)
+        resolved = config_mod.resolve_experiment_config(experiment, set_)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    tasks = [AgentTask.model_validate(r) for r in read_jsonl(benchmark)]
+    if max_tasks is not None:
+        tasks = tasks[:max_tasks]
+
+    digest = config_mod.config_hash(resolved)
+    run_id = make_run_id(f"{resolved.experiment.name}__{harness_config.harness_id}", digest)
+    run_root = Path(os.environ.get("QEVAL_RUN_ROOT", resolved.output.root))
+    run = Run(run_root, run_id, resolved.experiment.name)
+    run.create_directory()
+    console.print(f"[bold]run directory:[/bold] {run.dir}")
+
+    any_failed = False
+    try:
+        run.transition(RunState.VALIDATING)
+        config_mod.write_resolved_config(resolved, run.dir)
+        atomic_write_json(run.dir / "git.json", provenance.collect_git_provenance())
+        atomic_write_json(run.dir / "hardware.json", provenance.collect_hardware_provenance())
+        atomic_write_json(run.dir / "environment.json", provenance.collect_software_provenance())
+
+        manifest = models_mod.resolve_registered_model_manifest(resolved.model.manifest_id)
+        model_result = models_mod.verify_or_raise(
+            manifest, required_engine=resolved.engine.engine_kind
+        )
+        atomic_write_json(
+            run.dir / "model.json",
+            {"manifest": manifest.model_dump(), "verification": model_result.model_dump()},
+        )
+
+        validation = adapter.validate(tasks[0]) if tasks else None
+        if validation is not None and not validation.ok:
+            raise UnsupportedCapabilityError(f"harness validation failed: {validation.detail}")
+
+        run.transition(RunState.STARTING_ENGINE)
+        atomic_write_json(run.dir / "engine.json", {"engine_section": resolved.engine.model_dump()})
+        run.transition(RunState.READY)
+        run.transition(RunState.RUNNING)
+
+        for task in tasks:
+            sandbox = FilesystemSandbox()
+            try:
+                result, trajectory = adapter.run(
+                    task, resolved.engine, harness_config.budget, sandbox
+                )
+            finally:
+                sandbox.cleanup()
+            trajectory_path = run.dir / f"trajectory_{task.id}.json"
+            write_trajectory(trajectory_path, trajectory)
+            result = result.model_copy(update={"trajectory_path": str(trajectory_path)})
+            append_jsonl(run.dir / "agent_results.jsonl", result.model_dump())
+            if not result.passed:
+                any_failed = True
+
+        run.transition(RunState.EVALUATING)
+        agent_results = read_jsonl(run.dir / "agent_results.jsonl")
+        run.transition(RunState.FINALIZING)
+        atomic_write_json(
+            run.dir / "summary.json",
+            {
+                "run_id": run.run_id,
+                "status": RunState.COMPLETED.value,
+                "harness_id": harness_config.harness_id,
+                "tasks_requested": len(tasks),
+                "tasks_passed": sum(1 for r in agent_results if r["passed"]),
+                "tasks_failed": sum(1 for r in agent_results if not r["passed"]),
+            },
+        )
+        run.transition(RunState.COMPLETED)
+        console.print(f"[green]agent run completed:[/green] {run.dir}")
+    except Exception as exc:
+        failure_state = {
+            RunState.VALIDATING: RunState.VALIDATION_FAILED,
+            RunState.STARTING_ENGINE: RunState.ENGINE_START_FAILED,
+            RunState.RUNNING: RunState.RUN_FAILED,
+            RunState.EVALUATING: RunState.EVALUATION_FAILED,
+        }.get(run.state, RunState.RUN_FAILED)
+        run.log_event("error", {"message": str(exc), "type": type(exc).__name__})
+        run.transition(failure_state)
+        err_console.print(f"[red]agent run failed ({failure_state.value}):[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    if any_failed:
+        raise typer.Exit(code=1)
+
+
+# --------------------------------------------------------------------------- #
+# suite plan / run / resume
+# --------------------------------------------------------------------------- #
+
+
+def _engine_true_capabilities(engine_section: Any) -> list[str]:
+    adapter = build_engine_adapter(engine_section)
+    return [name for name, value in adapter.capabilities().model_dump().items() if value is True]
+
+
+@suite_app.command("plan")
+def suite_plan(
+    suite: Path = typer.Option(..., "--suite", exists=True),
+    experiment: Path = typer.Option(..., "--experiment", exists=True),
+    output: Path | None = typer.Option(None, "--output"),
+) -> None:
+    """Produce an immutable execution plan. No inference happens here — this
+    is the gate the spec requires before any expensive suite runs."""
+    from qeval.suites.config import load_suite_config
+    from qeval.suites.planner import plan_suite, plan_violations
+
+    try:
+        suite_config = load_suite_config(suite)
+        resolved_experiment = config_mod.resolve_experiment_config(experiment)
+        true_caps = _engine_true_capabilities(resolved_experiment.engine)
+        plan = plan_suite(suite_config, resolved_experiment, true_caps, base_dir=Path.cwd())
+    except (ConfigError, FileNotFoundError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    plan_yaml = yaml.safe_dump(plan.model_dump(), sort_keys=True, default_flow_style=False)
+    if output:
+        output.write_text(plan_yaml)
+        console.print(f"wrote plan to {output}")
+    else:
+        console.print(plan_yaml)
+    console.print(f"[bold]plan_hash:[/bold] {plan.plan_hash}")
+    console.print(f"[bold]total_estimated_requests:[/bold] {plan.total_estimated_requests}")
+
+    violations = plan_violations(plan)
+    if violations:
+        for v in violations:
+            err_console.print(f"[red]{v}[/red]")
+        raise typer.Exit(code=1)
+
+
+def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subset_name: str) -> Any:
+    from qeval.schemas import BenchmarkSection
+
+    subset = definition.subsets[subset_name]
+    benchmark_section = BenchmarkSection(
+        id=definition.id,
+        dataset_path=definition.dataset_path,
+        split="test",
+        max_samples=subset.max_samples,
+    )
+    generation = base_experiment.generation
+    if definition.generation_overrides:
+        generation = generation.model_copy(update=definition.generation_overrides)
+    return base_experiment.model_copy(
+        update={
+            "benchmark": benchmark_section,
+            "generation": generation,
+            "experiment": base_experiment.experiment.model_copy(
+                update={"name": f"{base_experiment.experiment.name}__{definition.id}"}
+            ),
+        }
+    )
+
+
+@suite_app.command("run")
+def suite_run_command(
+    suite: Path = typer.Option(..., "--suite", exists=True),
+    experiment: Path = typer.Option(..., "--experiment", exists=True),
+    set_: list[str] = typer.Option([], "--set"),
+    suite_manifest: Path | None = typer.Option(
+        None, "--suite-manifest", help="Where to write the suite-level manifest for `suite resume`."
+    ),
+) -> None:
+    """Run every benchmark in a suite, one full `qeval run` each, sharing the
+    base experiment's model/engine/generation/telemetry settings."""
+    from qeval.suites.config import load_suite_benchmarks, load_suite_config
+    from qeval.suites.planner import plan_suite, plan_violations
+
+    try:
+        suite_config = load_suite_config(suite)
+        base_experiment = config_mod.resolve_experiment_config(experiment, set_)
+        true_caps = _engine_true_capabilities(base_experiment.engine)
+        plan = plan_suite(suite_config, base_experiment, true_caps, base_dir=Path.cwd())
+    except (ConfigError, FileNotFoundError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    violations = plan_violations(plan)
+    if violations:
+        for v in violations:
+            err_console.print(f"[red]{v}[/red]")
+        raise typer.Exit(code=1)
+
+    console.print(
+        f"[bold]suite plan:[/bold] {plan.total_estimated_requests} total requests across "
+        f"{len(plan.planned_benchmarks)} benchmark(s)"
+    )
+
+    resolved_benchmarks = load_suite_benchmarks(suite_config, Path.cwd())
+    manifest_entries: dict[str, dict[str, str]] = {}
+    any_failed = False
+    for definition, subset_name in resolved_benchmarks:
+        per_benchmark = _build_per_benchmark_experiment(base_experiment, definition, subset_name)
+        try:
+            run = execute_resolved_run(per_benchmark)
+            manifest_entries[definition.id] = {"run_id": run.run_id, "state": run.state.value}
+        except typer.Exit:
+            any_failed = True
+            manifest_entries[definition.id] = {"run_id": "", "state": "FAILED"}
+            if suite_config.execution.stop_on_benchmark_failure:
+                break
+
+    if suite_manifest:
+        atomic_write_json(
+            suite_manifest,
+            {
+                "suite_id": suite_config.suite.id,
+                "experiment_config": str(experiment),
+                "suite_config": str(suite),
+                "overrides": set_,
+                "benchmarks": manifest_entries,
+            },
+        )
+        console.print(f"wrote suite manifest to {suite_manifest}")
+
+    if any_failed:
+        raise typer.Exit(code=1)
+
+
+@suite_app.command("resume")
+def suite_resume_command(
+    suite_manifest: Path = typer.Option(..., "--suite-manifest", exists=True),
+) -> None:
+    """Re-run only the benchmarks that didn't reach COMPLETED in a previous
+    `suite run` (spec section 2.2: retries create new run directories, never
+    overwrite the old ones)."""
+    import orjson
+
+    from qeval.suites.config import load_suite_benchmarks, load_suite_config
+
+    manifest = orjson.loads(suite_manifest.read_bytes())
+    suite_config = load_suite_config(Path(manifest["suite_config"]))
+    base_experiment = config_mod.resolve_experiment_config(
+        Path(manifest["experiment_config"]), manifest.get("overrides", [])
+    )
+    resolved_benchmarks = load_suite_benchmarks(suite_config, Path.cwd())
+
+    incomplete = {
+        bid: entry for bid, entry in manifest["benchmarks"].items() if entry["state"] != "COMPLETED"
+    }
+    if not incomplete:
+        console.print(
+            "[green]nothing to resume — every benchmark already reached COMPLETED[/green]"
+        )
+        return
+
+    console.print(f"resuming {len(incomplete)} incomplete benchmark(s): {sorted(incomplete)}")
+    any_failed = False
+    for definition, subset_name in resolved_benchmarks:
+        if definition.id not in incomplete:
+            continue
+        per_benchmark = _build_per_benchmark_experiment(base_experiment, definition, subset_name)
+        try:
+            run = execute_resolved_run(
+                per_benchmark, previous_run_id=incomplete[definition.id]["run_id"] or None
+            )
+            manifest["benchmarks"][definition.id] = {"run_id": run.run_id, "state": run.state.value}
+        except typer.Exit:
+            any_failed = True
+
+    atomic_write_json(suite_manifest, manifest)
+    if any_failed:
+        raise typer.Exit(code=1)
+
+
+# --------------------------------------------------------------------------- #
+# summarize
+# --------------------------------------------------------------------------- #
+
+
+@app.command()
+def summarize(run_dir: Path = typer.Option(..., "--run-dir", exists=True, file_okay=False)) -> None:
+    """Print the summary.json for a completed run (regenerating from metrics.jsonl
+    is intentionally not automatic here — per-example metrics.jsonl remains
+    canonical; summary.json is only ever written by `qeval run`)."""
+    summary_path = run_dir / "summary.json"
+    if not summary_path.exists():
+        err_console.print(f"[red]no summary.json in {run_dir}[/red]")
+        raise typer.Exit(code=1)
+    import orjson
+
+    console.print(orjson.loads(summary_path.read_bytes()))
+
+
+# --------------------------------------------------------------------------- #
+# sweep plan / run
+# --------------------------------------------------------------------------- #
+
+
+@sweep_app.command("plan")
+def sweep_plan(
+    config: Path = typer.Option(..., "--config", exists=True),
+    output: Path | None = typer.Option(None, "--output"),
+) -> None:
+    """Expand a sweep config into its explicit list of conditions with
+    condition_ids — the same "plan before you run" gate as `suite plan`
+    (spec section 22: never a full automatic Cartesian product across every
+    dimension in the universe, only within one named sweep's own dimensions)."""
+    from qeval.suites.matrix import (
+        CONDITION_DIMENSIONS,
+        condition_id,
+        expand_sweep,
+        load_sweep_config,
+    )
+
+    try:
+        sweep = load_sweep_config(config)
+        conditions = expand_sweep(sweep)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    plan_rows: list[dict[str, Any]] = []
+    for cond in conditions:
+        known_dims = {k: v for k, v in cond.items() if k in CONDITION_DIMENSIONS}
+        row: dict[str, Any] = {"condition": cond}
+        if known_dims:
+            row["condition_id"] = condition_id(known_dims)
+        plan_rows.append(row)
+
+    output_yaml = yaml.safe_dump(
+        {"sweep_id": sweep.id, "conditions": plan_rows}, sort_keys=False, default_flow_style=False
+    )
+    if output:
+        output.write_text(output_yaml)
+        console.print(f"wrote sweep plan ({len(conditions)} conditions) to {output}")
+    else:
+        console.print(output_yaml)
+
+
+@sweep_app.command("run")
+def sweep_run_command(config: Path = typer.Option(..., "--config", exists=True)) -> None:
+    """Not yet implemented as an automatic orchestrator: mapping arbitrary
+    sweep dimensions (weight_quant, kv_cache, mtp_depth, engine, hardware,
+    harness, ...) onto the right experiment-config overrides needs a
+    per-dimension convention this repository hasn't defined yet. Use
+    `qeval sweep plan` to see the expanded conditions, then drive
+    `qeval run`/`qeval suite run`/`qeval agent run` per condition by hand
+    with explicit `--set` overrides."""
+    err_console.print(
+        "[red]`qeval sweep run` is not implemented yet — see `qeval sweep plan` and "
+        "run each condition explicitly via `qeval run`/`qeval suite run`/`qeval agent run`.[/red]"
+    )
+    raise typer.Exit(code=1)
+
+
+# --------------------------------------------------------------------------- #
+# performance run
+# --------------------------------------------------------------------------- #
+
+
+@app.command("performance")
+def performance_run(
+    experiment: Path = typer.Option(..., "--experiment", exists=True),
+    prompt_length_words: int = typer.Option(400, "--prompt-length-words"),
+    output_length_tokens: int = typer.Option(128, "--output-length-tokens"),
+    concurrency_levels: str = typer.Option("1,2,4", "--concurrency-levels", help="comma-separated"),
+    output: Path = typer.Option(..., "--output"),
+) -> None:
+    """Run a latency benchmark plus a concurrency sweep against the
+    experiment's engine (spec section 15). Known limitation: concurrency
+    measures the engine's own batching, not true client-side parallelism —
+    see src/qeval/performance/concurrency.py."""
+    from qeval.performance.concurrency import run_concurrency_sweep
+    from qeval.performance.latency import run_latency_benchmark
+    from qeval.performance.workload import WorkloadSpec
+
+    try:
+        resolved = config_mod.resolve_experiment_config(experiment)
+        engine = build_engine_adapter(resolved.engine)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    spec = WorkloadSpec(
+        prompt_length_words=prompt_length_words, output_length_tokens=output_length_tokens
+    )
+    latency_report = run_latency_benchmark(engine, spec)
+    levels = [int(x) for x in concurrency_levels.split(",")]
+    concurrency_report = run_concurrency_sweep(engine, spec, levels)
+
+    atomic_write_json(
+        output,
+        {
+            "experiment_name": resolved.experiment.name,
+            "engine_id": resolved.engine.manifest_id,
+            "latency": latency_report.model_dump(),
+            "concurrency": concurrency_report.model_dump(),
+        },
+    )
+    console.print(f"wrote performance report to {output}")
+    console.print(latency_report.model_dump())
+    console.print(concurrency_report.model_dump())
+
+
+# --------------------------------------------------------------------------- #
+# judge run / calibrate
+# --------------------------------------------------------------------------- #
+
+
+def _load_judge_section(config_path: Path) -> Any:
+    from qeval.schemas import JudgeSection
+
+    doc = config_mod.load_yaml(config_path)
+    try:
+        return JudgeSection.model_validate(doc)
+    except Exception as exc:  # noqa: BLE001 - surfaced as ConfigError below
+        raise ConfigError(f"invalid judge config {config_path}: {exc}") from exc
+
+
+@judge_app.command("run")
+def judge_run(
+    judge: Path = typer.Option(..., "--judge", exists=True),
+    input_path: Path = typer.Option(
+        ..., "--input", exists=True, help="JSONL of JudgeRequest records"
+    ),
+    output: Path = typer.Option(..., "--output"),
+) -> None:
+    """Run every JudgeRequest in `input` through the configured provider and
+    write JudgeResponse records to `output`. Never a dependency of ordinary
+    runs (spec section 17) — invoked explicitly."""
+    from qeval.judges.openai_compatible import MissingJudgeAPIKeyError, OpenAICompatibleJudge
+    from qeval.judges.schemas import JudgeRequest
+
+    try:
+        judge_section = _load_judge_section(judge)
+        provider = OpenAICompatibleJudge(
+            base_url=judge_section.base_url, api_key_env_var=judge_section.api_key_env_var
+        )
+    except (ConfigError, MissingJudgeAPIKeyError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    requests = [JudgeRequest.model_validate(r) for r in read_jsonl(input_path)]
+    responses = provider.judge(requests)
+    for response in responses:
+        append_jsonl(output, response.model_dump())
+    provider.close()
+    ok = sum(1 for r in responses if r.parsing_status == "ok")
+    console.print(f"judged {len(responses)} request(s): {ok} parsed ok, {len(responses) - ok} not")
+    if ok < len(responses):
+        raise typer.Exit(code=1)
+
+
+@judge_app.command("calibrate")
+def judge_calibrate(
+    labels: Path = typer.Option(
+        ..., "--labels", exists=True, help="JSONL of CalibrationLabel records (predicted vs actual)"
+    ),
+) -> None:
+    """Compute a calibration report from judge predictions against known
+    labels (spec section 14.2 — ProcessBench is the intended label source,
+    but this command doesn't care where the labels came from). A judge must
+    be calibrated before manifests/judge_models.yaml marks it 'production'."""
+    from qeval.judges.calibration import CalibrationLabel, calibrate
+
+    label_records = [CalibrationLabel.model_validate(r) for r in read_jsonl(labels)]
+    if not label_records:
+        err_console.print("[red]no labels found[/red]")
+        raise typer.Exit(code=1)
+    report = calibrate(label_records)
+    console.print(
+        {
+            "n": report.n,
+            "trace_validity_accuracy": report.trace_validity_accuracy,
+            "false_positive_rate": report.false_positive_rate,
+            "false_negative_rate": report.false_negative_rate,
+            "exact_step_accuracy": report.exact_step_accuracy,
+            "within_one_step_accuracy": report.within_one_step_accuracy,
+        }
+    )
+
+
+# --------------------------------------------------------------------------- #
+# export long-format / paired / trajectories
+# --------------------------------------------------------------------------- #
+
+
+def _resolve_run_dirs(pattern: str) -> list[Path]:
+    matches = sorted(Path.cwd().glob(pattern))
+    run_dirs = [p for p in matches if p.is_dir() and (p / "run_manifest.json").exists()]
+    if not run_dirs:
+        raise ConfigError(f"no run directories matched pattern '{pattern}'")
+    return run_dirs
+
+
+@export_app.command("long-format")
+def export_long_format(
+    runs: str = typer.Option(..., "--runs", help="glob pattern, e.g. 'runs/*'"),
+    output: Path = typer.Option(..., "--output"),
+) -> None:
+    """Per-example normalized long-format table (spec sections 3.4, 25).
+    Writes Parquet if --output ends in .parquet, else JSONL."""
+    from qeval.exports.long_format import build_long_format_rows, write_long_format
+
+    try:
+        run_dirs = _resolve_run_dirs(runs)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    rows = build_long_format_rows(run_dirs)
+    write_long_format(rows, output)
+    console.print(f"wrote {len(rows)} row(s) from {len(run_dirs)} run(s) to {output}")
+
+
+@export_app.command("paired")
+def export_paired(
+    runs: str = typer.Option(..., "--runs", help="glob pattern, e.g. 'runs/*'"),
+    reference_condition_value: str = typer.Option(..., "--reference-condition-value"),
+    comparison_dimension: str = typer.Option(..., "--comparison-dimension"),
+    output: Path = typer.Option(..., "--output"),
+) -> None:
+    """Pairs a reference condition against every other value of one
+    comparison dimension, matched by pairing_id (spec section 24)."""
+    from qeval.exports.long_format import build_long_format_rows
+    from qeval.exports.paired import build_paired_table
+
+    try:
+        run_dirs = _resolve_run_dirs(runs)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    rows = build_long_format_rows(run_dirs)
+    paired_rows = build_paired_table(rows, reference_condition_value, comparison_dimension)
+    import orjson
+
+    output.write_bytes(orjson.dumps(paired_rows, option=orjson.OPT_INDENT_2))
+    console.print(f"wrote {len(paired_rows)} paired row(s) to {output}")
+
+
+@export_app.command("trajectories")
+def export_trajectories(
+    runs: str = typer.Option(..., "--runs", help="glob pattern, e.g. 'runs/*'"),
+    output: Path = typer.Option(..., "--output"),
+) -> None:
+    """Gathers agent trajectories across a set of run directories into one
+    JSONL (spec sections 3.4, 25)."""
+    from qeval.exports.trajectories import gather_trajectories, write_trajectories_jsonl
+
+    try:
+        run_dirs = _resolve_run_dirs(runs)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    records = gather_trajectories(run_dirs)
+    write_trajectories_jsonl(records, output)
+    console.print(f"wrote {len(records)} trajectory record(s) to {output}")
+
+
+# --------------------------------------------------------------------------- #
+# benchmark prepare / verify / smoke
+# --------------------------------------------------------------------------- #
+
+
+@benchmark_app.command("prepare")
+def benchmark_prepare(config: Path = typer.Option(..., "--config", exists=True)) -> None:
+    """Fetch/checkout a benchmark's external source if it has one (spec
+    section 2: never triggered by an ordinary evaluation command — this is
+    the explicit call). Repository-owned benchmarks have nothing to prepare."""
+    from qeval.external.base import (
+        ExternalToolUnavailable,
+        load_external_source_manifest,
+        prepare_external_repository,
+    )
+    from qeval.suites.config import load_benchmark_definition
+
+    try:
+        definition = load_benchmark_definition(config)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    if definition.external_source is None:
+        console.print(f"'{definition.id}' is repository-owned — nothing to prepare.")
+        return
+    try:
+        manifest = load_external_source_manifest(
+            Path("manifests/benchmark_sources.yaml"), definition.external_source.manifest_id
+        )
+        local_path = prepare_external_repository(manifest)
+    except (ConfigError, ExternalToolUnavailable) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(f"prepared external source at {local_path}")
+    console.print(
+        "[yellow]note: cloning the source repository is not the same as having a converted, "
+        f"canonical dataset at {definition.dataset_path} — that conversion step is not yet "
+        "implemented for this benchmark.[/yellow]"
+    )
+
+
+@benchmark_app.command("verify")
+def benchmark_verify(config: Path = typer.Option(..., "--config", exists=True)) -> None:
+    """Verify a benchmark definition's dataset exists and every example
+    parses under the canonical Example schema."""
+    from qeval.suites.config import load_benchmark_definition
+
+    try:
+        definition = load_benchmark_definition(config)
+    except ConfigError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    dataset_path = Path(definition.dataset_path)
+    if not dataset_path.exists():
+        err_console.print(
+            f"[red]dataset not found: {dataset_path} (run `qeval benchmark prepare` first if "
+            "this benchmark has an external source)[/red]"
+        )
+        raise typer.Exit(code=1)
+
+    from qeval.schemas import Example
+
+    errors = []
+    count = 0
+    for i, record in enumerate(read_jsonl(dataset_path)):
+        count += 1
+        try:
+            Example.model_validate(record)
+        except Exception as exc:  # noqa: BLE001 - reported, not re-raised, so all rows get checked
+            errors.append(f"row {i}: {exc}")
+    if errors:
+        for e in errors[:20]:
+            err_console.print(f"[red]{e}[/red]")
+        raise typer.Exit(code=1)
+    console.print(f"[green]verified {count} example(s) in {dataset_path}[/green]")
+
+
+@benchmark_app.command("smoke")
+def benchmark_smoke(
+    config: Path = typer.Option(..., "--config", exists=True),
+    max_samples: int = typer.Option(2, "--max-samples"),
+) -> None:
+    """Load a few examples and render their first request, without calling
+    any engine — a quick check that a benchmark's dataset and rendering work
+    before running it for real (spec section 27.1)."""
+    from qeval.benchmarks.registry import get_benchmark
+    from qeval.schemas import BenchmarkSection, GenerationSection
+    from qeval.suites.config import load_benchmark_definition
+
+    try:
+        definition = load_benchmark_definition(config)
+        benchmark = get_benchmark(definition.id)
+    except (ConfigError, KeyError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    section = BenchmarkSection(
+        id=definition.id, dataset_path=definition.dataset_path, max_samples=max_samples
+    )
+    generation = GenerationSection(seed=0, max_output_tokens=64, context_length=4096)
+    examples = list(benchmark.load_examples(section))
+    if not examples:
+        err_console.print("[red]no examples loaded[/red]")
+        raise typer.Exit(code=1)
+    for example in examples:
+        rendered = benchmark.build_request(example, generation)
+        console.print(f"[bold]{example.id}[/bold]: {rendered.model_dump()}")
+    console.print(f"[green]smoke-loaded {len(examples)} example(s) from {definition.id}[/green]")
+
+
+# --------------------------------------------------------------------------- #
+# divergence teacher-forced / free-running
+# --------------------------------------------------------------------------- #
+
+
+@divergence_app.command("free-running")
+def divergence_free_running(
+    text_a: str = typer.Option(..., "--text-a"),
+    text_b: str = typer.Option(..., "--text-b"),
+) -> None:
+    """Free-running divergence between two responses to the same prompt
+    (spec section 13.2) — token/char prefix agreement, first-sentence
+    divergence, final-answer agreement. A first-token mismatch is reported,
+    never treated as an error on its own."""
+    from qeval.divergence.free_running import (
+        final_answer_agreement,
+        first_sentence_divergence,
+        first_token_mismatch,
+        longest_common_prefix_chars,
+        longest_common_prefix_tokens,
+    )
+
+    token_div = longest_common_prefix_tokens(text_a, text_b)
+    char_div = longest_common_prefix_chars(text_a, text_b)
+    console.print(
+        {
+            "first_token_mismatch": first_token_mismatch(text_a, text_b),
+            "token_prefix_match_ratio": token_div.match_ratio,
+            "first_divergent_token_index": token_div.first_divergent_index,
+            "char_prefix_match_ratio": char_div.match_ratio,
+            "first_sentence_divergence_index": first_sentence_divergence(text_a, text_b),
+            "final_answer_agreement": final_answer_agreement(text_a, text_b),
+        }
+    )
+
+
+@divergence_app.command("teacher-forced")
+def divergence_teacher_forced() -> None:
+    """Not implemented: no LogitProvider backend has been validated against
+    a real llama.cpp or vLLM instance (spec section 13.1 explicitly defers
+    this until runtime/storage requirements are validated on real hardware).
+    The Protocol this would implement is documented but has no concrete
+    adapter in this repository yet."""
+    err_console.print(
+        "[red]`qeval divergence teacher-forced` is not implemented — no LogitProvider backend "
+        "exists yet (needs a validated direct-logit path against llama.cpp or vLLM). See "
+        "AGENTS.md.[/red]"
+    )
+    raise typer.Exit(code=1)
+
+
+if __name__ == "__main__":
+    app()

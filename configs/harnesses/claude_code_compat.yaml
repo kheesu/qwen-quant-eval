@@ -1,0 +1,19 @@
+# NOT VALIDATED. Spec section 20.5 explicitly treats this as a compatibility
+# deployment (Claude Code pointed at a local OpenAI-compatible gateway), not a
+# controlled harness swap — see manifests/harness_sources.yaml id=claude-code.
+schema_version: 1
+harness_id: claude-code-compat
+adapter: "qeval.agents.external_stub:ClaudeCodeCompatHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 1800
+  max_model_calls: 100
+  max_generated_tokens: 100000
+  max_tool_calls: 200
+  max_subagents: 0
+  network_access: false
+validated: false
+notes: >
+  Not installed. Must fail validation if Claude Code can silently route to a
+  different model (spec 20.5) — not yet possible to check since it isn't
+  wired up.

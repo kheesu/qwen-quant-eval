@@ -1,0 +1,17 @@
+# NOT YET RUNNABLE — ProcessBench has not been cloned/prepared (see
+# manifests/benchmark_sources.yaml id=processbench). This definition exists so
+# suite configs can reference it; `qeval suite plan` will fail closed with a
+# clear "dataset not found" error until `datasets/prepared/processbench/` is
+# actually populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: processbench
+family: process
+description: Judge calibration dataset (spec section 14.2). Not yet prepared.
+revision: e8024636bcabdf8bd514440551b531d3f90dd18b
+dataset_path: datasets/prepared/processbench/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: processbench
+  revision: e8024636bcabdf8bd514440551b531d3f90dd18b
+subsets:
+  full: {}

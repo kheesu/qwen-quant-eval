@@ -1,0 +1,11 @@
+# Registry of models known to this repository: manifest id -> manifest config path.
+# A model must appear here before any experiment can reference it by manifest_id
+# (spec section 2.5: "model files are never silently downloaded" — registration
+# is a deliberate, explicit step).
+models:
+  - id: qeval-mock-smoke-model
+    config: configs/models/example_model.yaml
+
+# To register a real Qwen3.6 quantization, add an entry here and author a
+# matching configs/models/<name>.yaml following the ModelManifest schema
+# (see qeval.schemas.ModelManifest and configs/models/example_model.yaml).

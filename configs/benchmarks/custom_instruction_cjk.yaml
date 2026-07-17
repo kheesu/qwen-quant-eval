@@ -1,0 +1,14 @@
+# Repository-owned Chinese/Korean instruction-following subset (spec section
+# 9.3): objectively checkable constraints only, no LLM judging, every item
+# authored and reviewed in-repo. See src/qeval/evaluators/constraints.py.
+schema_version: 1
+id: custom-instruction-cjk-v1
+family: instruction_following
+description: Repository-owned Chinese/Korean instruction constraints (script, forbidden words, list counts, prefix/suffix, length bands).
+revision: v1
+dataset_path: datasets/fixtures/custom_instruction_cjk.jsonl
+evaluator: constraints
+subsets:
+  full: {}
+  smoke:
+    max_samples: 4

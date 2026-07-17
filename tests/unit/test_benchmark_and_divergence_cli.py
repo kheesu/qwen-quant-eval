@@ -1,0 +1,72 @@
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from qeval.cli import app
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+runner = CliRunner()
+
+
+def test_benchmark_verify_succeeds_on_real_dataset(monkeypatch) -> None:  # noqa: ANN001
+    monkeypatch.chdir(REPO_ROOT)
+    result = runner.invoke(
+        app, ["benchmark", "verify", "--config", "configs/benchmarks/custom_structured.yaml"]
+    )
+    assert result.exit_code == 0, result.output
+
+
+def test_benchmark_verify_fails_closed_on_unprepared_external(monkeypatch) -> None:  # noqa: ANN001
+    monkeypatch.chdir(REPO_ROOT)
+    result = runner.invoke(
+        app, ["benchmark", "verify", "--config", "configs/benchmarks/processbench.yaml"]
+    )
+    assert result.exit_code != 0
+
+
+def test_benchmark_smoke_renders_without_calling_an_engine(monkeypatch) -> None:  # noqa: ANN001
+    monkeypatch.chdir(REPO_ROOT)
+    result = runner.invoke(
+        app,
+        [
+            "benchmark",
+            "smoke",
+            "--config",
+            "configs/benchmarks/custom_multiple_choice.yaml",
+            "--max-samples",
+            "1",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "A)" in result.output
+
+
+def test_benchmark_prepare_is_a_noop_for_repository_owned_benchmark(monkeypatch) -> None:  # noqa: ANN001
+    monkeypatch.chdir(REPO_ROOT)
+    result = runner.invoke(
+        app, ["benchmark", "prepare", "--config", "configs/benchmarks/custom_structured.yaml"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "nothing to prepare" in result.output
+
+
+def test_divergence_free_running_identical_texts() -> None:
+    result = runner.invoke(
+        app, ["divergence", "free-running", "--text-a", "hello", "--text-b", "hello"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "'final_answer_agreement': True" in result.output
+
+
+def test_divergence_free_running_reports_first_divergence() -> None:
+    result = runner.invoke(
+        app, ["divergence", "free-running", "--text-a", "a b c", "--text-b", "a b d"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "'first_divergent_token_index': 2" in result.output
+
+
+def test_divergence_teacher_forced_is_honestly_not_implemented() -> None:
+    result = runner.invoke(app, ["divergence", "teacher-forced"])
+    assert result.exit_code != 0
+    assert "not implemented" in result.output

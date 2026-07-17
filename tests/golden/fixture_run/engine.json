@@ -1,0 +1,9 @@
+{
+  "endpoint": "mock://local",
+  "engine_kind": "mock",
+  "extra": {},
+  "launch_command": null,
+  "source_commit": null,
+  "version": "qeval-mock-1",
+  "version_pin": null
+}

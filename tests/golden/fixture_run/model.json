@@ -1,0 +1,55 @@
+{
+  "manifest": {
+    "chat_template": {
+      "path": null,
+      "source": "embedded"
+    },
+    "compatible_engines": [
+      "mock"
+    ],
+    "family": "qeval-fixture",
+    "files": [
+      {
+        "path": "tests/fixtures/mock_model_placeholder.bin",
+        "sha256": "af5390df5ee3020f79199dca8fbebad4dacf4e20212270f3e260d5a9280fc00d",
+        "size_bytes": 32
+      }
+    ],
+    "format": "mock",
+    "id": "qeval-mock-smoke-model",
+    "mtp": {
+      "num_speculative_tokens": null,
+      "present": false
+    },
+    "notes": "Infrastructure smoke-test placeholder. Replace with a real Qwen3.6 model manifest (id, source.repository, source.revision, files[].sha256, files[].size_bytes) before running any real evaluation.\n",
+    "parameter_count": "0",
+    "quantization": {
+      "family": "none",
+      "name": "none"
+    },
+    "source": {
+      "repository": "local-fixture",
+      "revision": "v1"
+    },
+    "tokenizer": {
+      "path": null,
+      "source": "embedded"
+    }
+  },
+  "verification": {
+    "errors": [],
+    "files": [
+      {
+        "checked_at": "2026-07-17T13:06:16.241Z",
+        "exists": true,
+        "path": "tests/fixtures/mock_model_placeholder.bin",
+        "readable": true,
+        "sha256_checked": true,
+        "sha256_matches": true,
+        "size_matches": true
+      }
+    ],
+    "manifest_id": "qeval-mock-smoke-model",
+    "ok": true
+  }
+}

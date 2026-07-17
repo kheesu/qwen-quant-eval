@@ -1,0 +1,9 @@
+# NOT RESOLVED — see configs/harnesses/hermes_minimal.yaml and
+# manifests/harness_sources.yaml id=hermes.
+schema_version: 1
+harness_id: hermes
+adapter: "qeval.agents.external_stub:HermesHarness"
+budget:
+  kind: native
+validated: false
+notes: Not resolved.

@@ -1,0 +1,16 @@
+# Repository-owned passkey-retrieval smoke tasks (spec section 12.3). Scale
+# is deliberately small (5-45 filler sentences, not RULER's real 4K-256K
+# token buckets) — this proves the retrieval-scoring mechanism, it is not a
+# substitute for the real RULER wrapper (see manifests/benchmark_sources.yaml
+# id=ruler, src/qeval/external/ — not yet installed).
+schema_version: 1
+id: custom-context-retention-v1
+family: long_context
+description: Repository-owned passkey-retrieval tasks at smoke scale.
+revision: v1
+dataset_path: datasets/fixtures/custom_context_retention.jsonl
+evaluator: retrieval
+subsets:
+  full: {}
+  smoke:
+    max_samples: 3

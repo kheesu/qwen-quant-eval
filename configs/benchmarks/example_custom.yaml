@@ -1,0 +1,16 @@
+# Minimal benchmark definition used only to exercise suite-planning and
+# suite-execution mechanics in tests — not a new evaluation-suite benchmark.
+# `id` deliberately matches the bootstrap smoke benchmark registered in
+# qeval.benchmarks.registry, so `qeval suite run` has something real to
+# execute end-to-end without depending on any not-yet-implemented benchmark.
+schema_version: 1
+id: smoke-exact-match
+family: custom_generation
+description: Suite-execution mechanics test fixture (reuses the bootstrap smoke benchmark).
+revision: v1
+dataset_path: datasets/fixtures/smoke.jsonl
+evaluator: exact_match
+subsets:
+  full: {}
+  smoke:
+    max_samples: 3

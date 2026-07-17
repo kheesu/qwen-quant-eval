@@ -1,0 +1,39 @@
+# Registry of fixed, immutable benchmark subset definitions — the antidote to
+# "moving latest partition" benchmarks like LiveCodeBench (spec section 8.5).
+# Each entry's `examples_path` is a stored list of example IDs, not a filter
+# rule, so the subset can never silently drift when the upstream benchmark is
+# updated.
+subsets:
+  - id: livecodebench-frozen-core-200
+    benchmark: livecodebench
+    size: 200
+    stratification: [difficulty, date]
+    examples_path: datasets/prepared/livecodebench/subsets/frozen_core_200.json
+    frozen_at: null
+    notes: Not yet generated — requires livecodebench to be prepared first.
+
+  - id: longbench-v2-core-150
+    benchmark: longbench-v2
+    size: 150
+    stratification: [task_category, source_context_length]
+    examples_path: datasets/prepared/longbench-v2/subsets/core_150.json
+    frozen_at: null
+    notes: Not yet generated.
+
+  - id: jsonschemabench-core-500
+    benchmark: jsonschemabench
+    size: 500
+    stratification:
+      [schema_depth, required_field_count, arrays, nested_objects, enums, numeric_constraints,
+       string_constraints, union_types, refs, optional_fields]
+    examples_path: datasets/prepared/jsonschemabench/subsets/core_500.json
+    frozen_at: null
+    notes: Not yet generated.
+
+  - id: terminal-bench-dev-25
+    benchmark: terminal-bench
+    size: 25
+    stratification: [software_engineering, system_configuration, data_processing, research_workflow]
+    examples_path: datasets/prepared/terminal-bench/subsets/dev_25.json
+    frozen_at: null
+    notes: Not yet generated.

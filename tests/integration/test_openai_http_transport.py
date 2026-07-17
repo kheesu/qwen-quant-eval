@@ -1,0 +1,125 @@
+"""Integration tests against a real local HTTP server (spec section 20.2):
+health checking, request submission, batch response association, timeouts,
+HTTP errors, malformed responses, and retry behavior.
+"""
+
+from __future__ import annotations
+
+import httpx
+import pytest
+
+from qeval.engines.openai_http import OpenAIHTTPTransport
+from qeval.schemas import ChatMessage, GenerationRequest, GenerationSection
+from tests.integration.mock_openai_server import MockOpenAIServer, ok_body
+
+
+def _request(request_id: str = "req-1") -> GenerationRequest:
+    return GenerationRequest(
+        run_id="r",
+        request_id=request_id,
+        example_id="ex-1",
+        repetition_index=0,
+        seed=1,
+        messages=[ChatMessage(role="user", content="hello")],
+        generation=GenerationSection(seed=1, max_output_tokens=10, context_length=100),
+        submitted_at="2026-01-01T00:00:00.000Z",
+        content_hash="abc",
+    )
+
+
+def test_health_check_succeeds(mock_server: MockOpenAIServer) -> None:
+    response = httpx.get(f"{mock_server.base_url}/health", timeout=5)
+    assert response.status_code == 200
+
+
+def test_successful_request_submission(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body=ok_body("hello back"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.text == "hello back"
+    assert response.error is None
+    assert response.prompt_tokens == 3
+    transport.close()
+
+
+def test_response_associates_with_correct_request_id(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body=ok_body("x"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request("specific-request-id"), model="mock-model")
+    assert response.request_id == "specific-request-id"
+    transport.close()
+
+
+def test_batch_of_requests_each_get_their_own_response(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body=ok_body("first"))
+    mock_server.script.push(status=200, body=ok_body("second"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    r1 = transport.chat_completion(_request("req-a"), model="mock-model")
+    r2 = transport.chat_completion(_request("req-b"), model="mock-model")
+    assert (r1.request_id, r1.text) == ("req-a", "first")
+    assert (r2.request_id, r2.text) == ("req-b", "second")
+    transport.close()
+
+
+def test_http_error_is_recorded_not_raised(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=500, body={"error": "internal"})
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.error is not None
+    assert response.error.type == "http_error"
+    assert not response.error.retryable
+    transport.close()
+
+
+def test_malformed_response_is_recorded_not_raised(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body={"unexpected": "shape"})
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.error is not None
+    assert response.error.type == "malformed_response"
+    transport.close()
+
+
+def test_partial_failure_across_requests(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body=ok_body("ok"))
+    mock_server.script.push(status=500, body={"error": "boom"})
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    r1 = transport.chat_completion(_request("req-a"), model="mock-model")
+    r2 = transport.chat_completion(_request("req-b"), model="mock-model")
+    assert r1.error is None
+    assert r2.error is not None
+    transport.close()
+
+
+def test_read_timeout_is_not_retried(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(sleep=2)
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=0.2)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.error is not None
+    assert response.error.type == "timeout"
+    assert not response.error.retryable
+    # Only one attempt should have reached the server for a read timeout.
+    transport.close()
+
+
+def test_connection_error_is_retried_and_eventually_recorded() -> None:
+    # Nothing is listening on this port, so every attempt is a connection error.
+    transport = OpenAIHTTPTransport(base_url="http://127.0.0.1:1", timeout_seconds=1)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.error is not None
+    assert response.error.type == "connection_error"
+    assert response.error.retryable
+    transport.close()
+
+
+@pytest.mark.parametrize("n_requests", [3])
+def test_no_duplicate_requests_reach_server_on_success(
+    mock_server: MockOpenAIServer, n_requests: int
+) -> None:
+    for _ in range(n_requests):
+        mock_server.script.push(status=200, body=ok_body("ok"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    for i in range(n_requests):
+        transport.chat_completion(_request(f"req-{i}"), model="mock-model")
+    assert len(mock_server.script.received_bodies) == n_requests
+    transport.close()

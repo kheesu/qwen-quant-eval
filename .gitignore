@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# uv / venv
+.venv/
+
+# Vendored engine sources and caches — never tracked, always rebuilt from infra/*/*.lock.yaml
+.vendor/
+.cache/
+
+# Local secrets
+.env
+
+# Raw run outputs — immutable once written, but not committed by default.
+# Individual runs may be added explicitly (e.g. tests/golden fixtures) with `git add -f`.
+runs/*
+!runs/.gitkeep
+
+# Generated reports
+reports/*
+!reports/.gitkeep
+
+# Model weights are never tracked. Registered via manifests/models.yaml + configs/models/*.yaml
+# instead. Anchored to repo root (leading slash) so this does NOT catch configs/models/, which
+# holds manifest *metadata*, not weights.
+/models/
+*.gguf
+*.safetensors
+*.bin
+# ...except tiny, intentionally-committed test fixtures that happen to use these extensions.
+!tests/fixtures/mock_model_placeholder.bin
+
+# Local API-response caches and downloaded benchmark data
+.local_cache/
+datasets/raw/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

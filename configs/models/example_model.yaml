@@ -1,0 +1,33 @@
+# Registered model manifest for the smoke-test placeholder "model".
+#
+# This is NOT Qwen3.6 — it is a 32-byte fixture file that lets `qeval model
+# verify` and `qeval run` exercise the full registration/hash-verification
+# path without requiring a multi-gigabyte download. Real Qwen3.6 quantizations
+# get their own configs/models/*.yaml following this same shape; see
+# manifests/models.yaml to register a new one.
+id: qeval-mock-smoke-model
+family: qeval-fixture
+parameter_count: "0"
+source:
+  repository: local-fixture
+  revision: v1
+format: mock
+quantization:
+  family: none
+  name: none
+files:
+  - path: tests/fixtures/mock_model_placeholder.bin
+    sha256: af5390df5ee3020f79199dca8fbebad4dacf4e20212270f3e260d5a9280fc00d
+    size_bytes: 32
+tokenizer:
+  source: embedded
+chat_template:
+  source: embedded
+mtp:
+  present: false
+compatible_engines:
+  - mock
+notes: >
+  Infrastructure smoke-test placeholder. Replace with a real Qwen3.6 model
+  manifest (id, source.repository, source.revision, files[].sha256,
+  files[].size_bytes) before running any real evaluation.

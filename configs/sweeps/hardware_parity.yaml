@@ -1,0 +1,14 @@
+# Hardware parity sweep (spec section 22.7): identical GGUF files, DGX
+# llama.cpp CUDA vs Mac llama.cpp Metal. Neither backend has been built yet
+# (see infra/llama_cpp/README.md — no nvcc / not macOS on the authoring machine).
+schema_version: 1
+id: hardware-parity
+description: Identical GGUF weights compared across CUDA and Metal llama.cpp builds.
+dimensions:
+  hardware: [dgx-spark, mac-studio]
+fixed:
+  engine: llama-cpp
+  weight_quant: q4_k_m
+  kv_cache: f16_f16
+benchmarks:
+  - configs/benchmark_suites/model_core.yaml

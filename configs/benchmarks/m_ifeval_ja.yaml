@@ -1,0 +1,15 @@
+# NOT YET RUNNABLE — Japanese M-IFEval (spec 9.2). Source not resolved — see manifests/benchmark_sources.yaml.
+# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
+# datasets/prepared/m-ifeval-ja/ is populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: m-ifeval-ja
+family: instruction_following
+description: "Japanese M-IFEval (spec 9.2). Source not resolved \u2014 see manifests/benchmark_sources.yaml."
+revision: REPLACE_WITH_COMMIT
+dataset_path: datasets/prepared/m-ifeval-ja/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: m-ifeval-ja
+  revision: REPLACE_WITH_COMMIT
+subsets:
+  full: {}

@@ -1,0 +1,20 @@
+# Harness x quant sweep (spec section 22.3). Only reference-tool-loop is
+# validated today; the other four harnesses raise ExternalToolUnavailable
+# until installed (see manifests/harness_sources.yaml).
+schema_version: 1
+id: harness-quant-core
+description: Same weight-quant levels run through every agent harness.
+dimensions:
+  weight_quant: [bf16, q4_k_m, q3_k_m, q2_k]
+  harness:
+    - reference-tool-loop
+    - mini-swe-agent
+    - opencode
+    - hermes
+    - claude-code-compat
+fixed:
+  engine: llama-cpp-cuda
+benchmarks:
+  - datasets/fixtures/reference_tool_loop_tasks.jsonl
+  - configs/agent_benchmarks/claw_swe_bench_lite.yaml
+  - configs/agent_benchmarks/terminal_bench_dev.yaml

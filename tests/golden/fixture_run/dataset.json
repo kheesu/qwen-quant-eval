@@ -1,0 +1,5 @@
+{
+  "benchmark_id": "smoke-exact-match",
+  "dataset_path": "datasets/fixtures/smoke.jsonl",
+  "dataset_sha256": "9961da467f32765a66611bdaa771eeadd0bf17f1f63bb4cb4b1fb3782bf9859c"
+}

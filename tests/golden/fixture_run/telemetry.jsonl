@@ -1,0 +1,2 @@
+{"timestamp": "2026-07-17T13:06:16.254Z", "source": "common", "metrics": {"process_cpu_percent": 0.0, "process_rss_bytes": 42115072, "system_used_ram_percent": 5.8, "system_available_ram_bytes": 1528305254400, "disk_read_bytes": 4701179146752, "disk_write_bytes": 23394486784512}, "unavailable": [], "extra": {}}
+{"timestamp": "2026-07-17T13:06:16.570Z", "source": "nvidia", "metrics": {"gpu_count": 0}, "unavailable": [], "extra": {"gpus": []}}

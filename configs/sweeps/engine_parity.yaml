@@ -1,0 +1,13 @@
+# Engine parity sweep (spec section 22.6). Requires both llama.cpp and vLLM
+# validated on the DGX Spark — neither is validated on real hardware yet
+# (see infra/llama_cpp/README.md, infra/vllm/README.md).
+schema_version: 1
+id: engine-parity
+description: vLLM vs llama.cpp on the DGX at matched precision, then matched-memory configurations.
+dimensions:
+  engine: [vllm-dgx, llama-cpp-cuda]
+fixed:
+  weight_quant: bf16
+  hardware: dgx-spark
+benchmarks:
+  - configs/benchmark_suites/model_core.yaml

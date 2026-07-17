@@ -1,0 +1,18 @@
+# Long-context length sweep (spec sections 12.1, 15.1). Uses the RULER
+# lengths as the reference points even where the RULER wrapper itself isn't
+# installed yet (see manifests/benchmark_sources.yaml id=ruler); the custom
+# context-retention suite can run against a subset of these today.
+schema_version: 1
+id: context-length-core
+description: Context-length sweep against long-context benchmarks.
+dimensions:
+  context_length: [4096, 16384, 32768, 65536, 131072, 262144]
+fixed:
+  weight_quant: bf16
+  engine: llama-cpp-cuda
+  kv_cache: f16_f16
+  mtp_depth: 0
+benchmarks:
+  - configs/benchmarks/custom_context_retention.yaml
+  - configs/benchmarks/ruler.yaml
+  - configs/benchmarks/longbench_v2.yaml

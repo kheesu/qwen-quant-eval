@@ -1,0 +1,15 @@
+# Repository-owned multiple-choice smoke tasks (spec section 8.1 family).
+# Fully implemented — src/qeval/benchmarks/multiple_choice.py renders labeled
+# options, src/qeval/evaluators/multiple_choice.py extracts and scores the
+# letter answer.
+schema_version: 1
+id: custom-multiple-choice-v1
+family: multiple_choice
+description: Repository-owned multiple-choice tasks (not MMLU-Pro/GPQA — see mmlu_pro.yaml/gpqa_diamond.yaml for those, not yet prepared).
+revision: v1
+dataset_path: datasets/fixtures/custom_multiple_choice.jsonl
+evaluator: multiple_choice
+subsets:
+  full: {}
+  smoke:
+    max_samples: 2

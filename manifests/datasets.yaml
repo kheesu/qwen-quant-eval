@@ -1,0 +1,14 @@
+# Registry of datasets known to this repository. Real benchmark corpora are
+# never vendored into git — register them here with a source and a local,
+# gitignored path, and download deliberately (spec section 2.5's "no silent
+# downloads" principle applies equally to datasets).
+datasets:
+  - id: smoke
+    path: datasets/fixtures/smoke.jsonl
+    license: repository-test-fixture
+    description: 10-example infrastructure smoke test (spec section 8.3). Not a scientific benchmark.
+    tracked_in_git: true
+
+# Add real benchmarks (MMLU, GSM8K, reasoning-trace corpora, ...) here as they
+# are wired up. Each entry should record: id, source (URL or HF dataset id),
+# revision/commit if applicable, license, and the local path it's downloaded to.

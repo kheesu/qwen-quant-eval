@@ -1,0 +1,21 @@
+# llama.cpp server, Metal backend (Mac Studio). Template — replace the model
+# path and source_commit before use; see infra/llama_cpp/source.lock.yaml and
+# infra/llama_cpp/build_metal.sh.
+manifest_id: llama-cpp-metal
+engine_kind: llama_cpp
+endpoint: http://127.0.0.1:8080
+launch_managed: true
+request_timeout_seconds: 300
+launch_args:
+  - .vendor/llama.cpp/build-metal/bin/llama-server
+  - --model
+  - REPLACE_WITH_QEVAL_MODEL_ROOT/qwen36-27b-q4_k_m.gguf
+  - --host
+  - "127.0.0.1"
+  - --port
+  - "8080"
+  - --ctx-size
+  - "4096"
+  - --parallel
+  - "1"
+source_commit: REPLACE_WITH_VALIDATED_COMMIT

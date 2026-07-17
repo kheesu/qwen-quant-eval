@@ -1,0 +1,15 @@
+# NOT YET RUNNABLE — HumanEval+ via the official EvalPlus runner (spec 8.4). Not yet prepared.
+# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
+# datasets/prepared/humaneval-plus/ is populated by a (not-yet-written) preparation script.
+schema_version: 1
+id: humaneval-plus
+family: code
+description: HumanEval+ via the official EvalPlus runner (spec 8.4). Not yet prepared.
+revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
+dataset_path: datasets/prepared/humaneval-plus/examples.jsonl
+evaluator: n/a
+external_source:
+  manifest_id: evalplus
+  revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
+subsets:
+  full: {}

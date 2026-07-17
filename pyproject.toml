@@ -1,0 +1,87 @@
+[project]
+name = "qeval"
+version = "0.1.0"
+description = "Reproducible evaluation harness for Qwen3.6 across quantizations, KV-cache precisions, MTP configurations, engines, and hardware platforms."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { file = "LICENSE" }
+dependencies = [
+  "httpx>=0.27",
+  "jsonschema>=4.22",
+  "orjson>=3.10",
+  "platformdirs>=4.2",
+  "psutil>=6.0",
+  "pydantic>=2.7",
+  "pyyaml>=6.0",
+  "rich>=13.7",
+  "typer>=0.12",
+]
+
+[project.scripts]
+qeval = "qeval.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qeval"]
+
+[dependency-groups]
+dev = [
+  "mypy>=1.10",
+  "pytest>=8.2",
+  "pytest-cov>=5.0",
+  "ruff>=0.5",
+  "types-psutil",
+  "types-pyyaml",
+  "types-jsonschema",
+]
+analysis = [
+  "numpy>=2.0",
+  "polars>=1.5",
+  "scipy>=1.13",
+]
+judge = [
+  "openai>=1.40",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Typer's idiomatic style calls typer.Option()/typer.Argument() as parameter
+# defaults; that's the framework's contract, not a mutable-default bug.
+"src/qeval/cli.py" = ["B008"]
+
+[tool.mypy]
+# Matches .python-version (3.12), not the package's minimum supported 3.11 —
+# needed because the optional `analysis` group's numpy/polars stubs use 3.12
+# syntax (PEP 695 `type` statements) that mypy would otherwise choke on while
+# following imports. Doesn't relax runtime compatibility with 3.11.
+python_version = "3.12"
+strict = true
+files = ["src"]
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["polars.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "requires_cuda: needs a CUDA-capable GPU and driver",
+  "requires_metal: needs Apple Silicon with Metal",
+  "requires_vllm: needs a running vLLM endpoint",
+  "requires_llama_cpp: needs a built llama.cpp server binary",
+  "requires_network: needs outbound internet access (e.g. cloning an external repo)",
+]
+
+[tool.coverage.run]
+source = ["src/qeval"]

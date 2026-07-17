@@ -1,0 +1,18 @@
+{
+  "cmake_version": "cmake version 3.28.3\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+  "docker_version": "Docker version 29.3.0, build 5927d80",
+  "environment_variables": {},
+  "git_version": "git version 2.43.0",
+  "packages": {
+    "httpx": "0.28.1",
+    "orjson": "3.11.9",
+    "psutil": "7.2.2",
+    "pydantic": "2.13.4",
+    "pyyaml": "6.0.3",
+    "rich": "15.0.0",
+    "typer": "0.27.0"
+  },
+  "python_executable": "/repo/.venv/bin/python",
+  "python_version": "3.12.3 (main, Mar  3 2026, 12:15:18) [GCC 13.3.0]",
+  "uv_version": "uv 0.11.7 (x86_64-unknown-linux-gnu)"
+}

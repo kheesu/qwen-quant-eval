@@ -1,0 +1,17 @@
+# KV-cache sweep (spec section 16). See src/qeval/performance/kv_cache.py for
+# the engine-confirmation check applied before any request is submitted.
+schema_version: 1
+id: kv-cache-core
+description: KV-cache format sweep across weight quantizations.
+dimensions:
+  weight_quant: [bf16, q4_k_m, q3_k_m]
+  kv_cache: [f16_f16, q8_q8, q4_q4]
+fixed:
+  engine: llama-cpp-cuda
+  mtp_depth: 0
+  context_length: 32768
+benchmarks:
+  - configs/benchmarks/ruler.yaml
+  - configs/benchmarks/custom_context_retention.yaml
+  - configs/harnesses/reference_tool_loop.yaml
+  - configs/benchmarks/jsonschema_bench.yaml
