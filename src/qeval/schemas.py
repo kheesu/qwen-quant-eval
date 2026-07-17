@@ -270,7 +270,7 @@ class ModelManifest(Strict):
     tokenizer: ModelTokenizer
     chat_template: ModelChatTemplate
     mtp: ModelMTP = Field(default_factory=ModelMTP)
-    compatible_engines: list[Literal["llama_cpp", "vllm", "mock"]]
+    compatible_engines: list[Literal["llama_cpp", "vllm", "mlx_lm", "mock"]]
     notes: str = ""
 
 

@@ -2,10 +2,68 @@
 # A model must appear here before any experiment can reference it by manifest_id
 # (spec section 2.5: "model files are never silently downloaded" — registration
 # is a deliberate, explicit step).
+#
+# STATUS: every Qwen3.6-27B entry below is a FROZEN CANDIDATE — the manifest
+# pins a concrete upstream commit and records each weight file's expected sha256
+# (the Hugging Face LFS oid) and size, but NO weights have been downloaded.
+# `qeval model verify` will fail until the files are deliberately fetched under
+# $QEVAL_MODEL_ROOT. Manifests were generated with scripts/hf_manifest_helper.py.
 models:
   - id: qeval-mock-smoke-model
     config: configs/models/example_model.yaml
 
-# To register a real Qwen3.6 quantization, add an entry here and author a
-# matching configs/models/<name>.yaml following the ModelManifest schema
-# (see qeval.schemas.ModelManifest and configs/models/example_model.yaml).
+  # --- vLLM / DGX (safetensors) --------------------------------------------
+  - id: qwen36-27b-bf16
+    config: configs/models/qwen36-27b-bf16.yaml            # BF16 reference (base revision)
+  - id: qwen36-27b-fp8
+    config: configs/models/qwen36-27b-fp8.yaml             # official FP8
+  - id: qwen36-27b-awq
+    config: configs/models/qwen36-27b-awq.yaml             # AWQ int4 (QuantTrio)
+  - id: qwen36-27b-autoround-int4
+    config: configs/models/qwen36-27b-autoround-int4.yaml  # AutoRound int4 (GPTQ-slot stand-in)
+
+  # --- GGUF ladder / both platforms (bartowski imatrix) --------------------
+  - id: qwen36-27b-gguf-q8-0
+    config: configs/models/qwen36-27b-gguf-q8-0.yaml
+  - id: qwen36-27b-gguf-q6-k
+    config: configs/models/qwen36-27b-gguf-q6-k.yaml
+  - id: qwen36-27b-gguf-q5-k-m
+    config: configs/models/qwen36-27b-gguf-q5-k-m.yaml
+  - id: qwen36-27b-gguf-q4-k-m
+    config: configs/models/qwen36-27b-gguf-q4-k-m.yaml
+  - id: qwen36-27b-gguf-iq4-xs
+    config: configs/models/qwen36-27b-gguf-iq4-xs.yaml
+  - id: qwen36-27b-gguf-q3-k-m
+    config: configs/models/qwen36-27b-gguf-q3-k-m.yaml
+  - id: qwen36-27b-gguf-iq3-xs
+    config: configs/models/qwen36-27b-gguf-iq3-xs.yaml
+  - id: qwen36-27b-gguf-iq2-m
+    config: configs/models/qwen36-27b-gguf-iq2-m.yaml      # extreme low-bit
+  - id: qwen36-27b-gguf-mtp-q4-k-m
+    config: configs/models/qwen36-27b-gguf-mtp-q4-k-m.yaml # MTP ablation (A6)
+  - id: qwen36-27b-gguf-ud-q4-k-xl
+    config: configs/models/qwen36-27b-gguf-ud-q4-k-xl.yaml # experimental dynamic quant
+
+  # --- MLX ladder / Mac Studio (mlx-community) ------------------------------
+  - id: qwen36-27b-mlx-bf16
+    config: configs/models/qwen36-27b-mlx-bf16.yaml
+  - id: qwen36-27b-mlx-8bit
+    config: configs/models/qwen36-27b-mlx-8bit.yaml
+  - id: qwen36-27b-mlx-6bit
+    config: configs/models/qwen36-27b-mlx-6bit.yaml
+  - id: qwen36-27b-mlx-5bit
+    config: configs/models/qwen36-27b-mlx-5bit.yaml
+  - id: qwen36-27b-mlx-4bit
+    config: configs/models/qwen36-27b-mlx-4bit.yaml
+  - id: qwen36-27b-mlx-mtp-4bit
+    config: configs/models/qwen36-27b-mlx-mtp-4bit.yaml    # MTP ablation (A6)
+  - id: qwen36-27b-mlx-mtp-5bit
+    config: configs/models/qwen36-27b-mlx-mtp-5bit.yaml    # MTP ablation (A6)
+
+  # --- Deferred (optional Blackwell node) -----------------------------------
+  - id: qwen36-27b-nvfp4
+    config: configs/models/qwen36-27b-nvfp4.yaml           # NVFP4 — 8x RTX PRO 6000 only
+
+# To register another Qwen3.6 quantization, generate a manifest with
+# `python scripts/hf_manifest_helper.py --repo <hf-id> --manifest-id <id> ...`
+# (see its --help), then add an entry here.
