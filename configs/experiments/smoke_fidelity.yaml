@@ -1,0 +1,64 @@
+# Fidelity-slice smoke experiment (project map sections 7.1, 17 step 7).
+#
+# Runs the ~32-prompt fidelity-slice suite against the in-process mock engine
+# by default (no GPU / model / network). Point `includes.engine` at a real
+# engine config (llama_cpp / vllm / mlx_lm) to run the identical slice suite
+# against real hardware.
+#
+#   uv run qeval run --config configs/experiments/smoke_fidelity.yaml
+#
+# Note: against the mock engine, exact-match scores are not meaningful (the mock
+# echoes); this experiment's purpose is to exercise the full pipeline across
+# diverse scripts/slices and reach COMPLETED. Real accuracy requires a real
+# engine.
+
+schema_version: 1
+
+includes:
+  engine: configs/engines/mock_http.yaml
+  benchmark: configs/benchmarks/smoke_fidelity.yaml
+
+experiment:
+  name: smoke-fidelity-qwen36
+  description: Fidelity-slice coverage smoke (en/code/math/tool-json/ko/ja/zh/instruction)
+  seed: 42
+  tags:
+    - smoke
+    - fidelity-slices
+
+model:
+  manifest_id: qeval-mock-smoke-model
+  local_path: tests/fixtures/mock_model_placeholder.bin
+  expected_sha256: af5390df5ee3020f79199dca8fbebad4dacf4e20212270f3e260d5a9280fc00d
+  format: mock
+  quantization: none
+  tokenizer_source: embedded
+  revision: v1
+
+generation:
+  mode: chat
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_output_tokens: 128
+  stop: []
+  context_length: 4096
+  concurrency: 1
+
+evaluation:
+  evaluators:
+    - exact_match
+    - normalized_exact_match
+    - latency
+    - token_count_consistency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

@@ -1,0 +1,13 @@
+# Fidelity-slice smoke benchmark (project map sections 7.1, 17 step 7) — a
+# ~32-prompt suite spanning the fidelity slices (English prose, code, math,
+# tool-call JSON, Korean, Japanese, Chinese, instruction-following) with short
+# deterministic answers. Reuses the registered "smoke-exact-match" benchmark
+# (same loose experiment-include shape as smoke_exact_match.yaml).
+#
+# This is a broader infrastructure/slice-coverage smoke, kept SEPARATE from
+# smoke_exact_match.yaml so the 10-example golden reproducibility fixture
+# (tests/golden/fixture_run) stays frozen.
+id: smoke-exact-match
+dataset_path: datasets/fixtures/fidelity_slices.jsonl
+split: test
+max_samples: 32

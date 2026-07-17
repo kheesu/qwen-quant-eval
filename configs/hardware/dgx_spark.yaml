@@ -1,0 +1,28 @@
+# DGX Spark — primary NVIDIA platform (project map section 4.1).
+#
+# Informational spec sheet. The `id` matches the `hardware` sweep-dimension
+# value used in configs/sweeps/*.yaml (see qeval.suites.matrix CONDITION_DIMENSIONS)
+# and the platform label in manifests/engines.yaml. `qeval run` records the LIVE
+# hardware it actually ran on into each run's hardware.json — this file is the
+# declared reference to compare that against, not a substitute for it.
+id: dgx-spark
+role: primary-nvidia
+soc: NVIDIA GB10 Grace Blackwell Superchip
+cpu: 20-core Arm (10x Cortex-X925 + 10x Cortex-A725)
+gpu_architecture: Blackwell
+memory_gb: 128
+memory_type: LPDDR5x unified (CPU+GPU coherent)
+architecture: aarch64
+os: NVIDIA DGX OS (Ubuntu-based)
+interconnect: ConnectX-7 (200GbE)
+primary_runtimes:
+  - vllm
+  - llama_cpp
+notes: >
+  Unified-memory Grace-Blackwell developer box, not a multi-GPU DGX server.
+  Single accelerator: tensor-parallel scaling and multi-GPU serving from the
+  project map's DGX section do not apply here — treat concurrency and
+  memory-headroom experiments accordingly. FP4 is a Blackwell capability but
+  NVFP4 evaluation is deferred to the optional 8x RTX PRO 6000 node.
+  Some fields (exact OS build, storage) should be confirmed with
+  `qeval doctor` / hardware.json on the real machine before publication.

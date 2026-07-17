@@ -1,0 +1,29 @@
+# Mac Studio — primary unified-memory platform (project map section 4.2).
+#
+# Informational spec sheet. The `id` matches the `hardware` sweep-dimension
+# value used in configs/sweeps/*.yaml and the platform label in
+# manifests/engines.yaml. `qeval run` records the LIVE hardware into each run's
+# hardware.json — this file is the declared reference to compare against.
+#
+# EXACT SPECS UNCONFIRMED: fill the REPLACE_WITH_* fields from the actual
+# machine (Apple menu > About This Mac, or `qeval doctor` output) before
+# relying on them. Left as explicit placeholders rather than guessed — matching
+# the repo's honesty convention.
+id: mac-studio
+role: primary-unified-memory
+soc: REPLACE_WITH_APPLE_SILICON_SOC          # e.g. "Apple M3 Ultra" / "Apple M4 Max"
+cpu_cores: REPLACE_WITH_CPU_CORE_COUNT
+gpu_cores: REPLACE_WITH_GPU_CORE_COUNT
+memory_gb: REPLACE_WITH_UNIFIED_MEMORY_GB    # the headline number for this study
+memory_type: unified (Apple Silicon)
+architecture: arm64
+os: REPLACE_WITH_MACOS_VERSION               # e.g. "macOS 15.x"
+primary_runtimes:
+  - mlx_lm
+  - llama_cpp
+notes: >
+  Single-user, unified-memory inference. High-concurrency server benchmarks are
+  not central here (project map 10.5); prioritize single-user latency, sustained
+  generation speed, memory pressure, thermal behavior, and power efficiency.
+  The unified-memory capacity (memory_gb) is the key variable determining which
+  higher-bit quantizations are practical.
