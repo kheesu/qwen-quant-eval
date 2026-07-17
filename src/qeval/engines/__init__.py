@@ -45,4 +45,14 @@ def build_engine_adapter(
             launch_managed=engine.launch_managed,
             engine_version_pin=engine.engine_version_pin,
         )
+    if engine.engine_kind == "mlx_lm":
+        from qeval.engines.mlx_lm import MLXLMAdapter
+
+        return MLXLMAdapter(
+            endpoint=engine.endpoint,
+            timeout_seconds=engine.request_timeout_seconds,
+            api_model=engine.api_model,
+            launch_managed=engine.launch_managed,
+            engine_version_pin=engine.engine_version_pin,
+        )
     raise ConfigError(f"unknown engine_kind: {engine.engine_kind}")

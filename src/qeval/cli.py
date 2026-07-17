@@ -206,11 +206,41 @@ def _doctor_vllm() -> list[DoctorCheck]:
     return checks
 
 
+def _doctor_mlx_lm() -> list[DoctorCheck]:
+    checks = []
+    is_macos_arm = platform.system() == "Darwin" and platform.machine() == "arm64"
+    checks.append(
+        _check("apple_silicon_macos", is_macos_arm, f"{platform.system()}/{platform.machine()}")
+    )
+    env_lock = Path("infra/mlx_lm/env.lock.yaml")
+    checks.append(
+        _check(
+            "env_lock_present", env_lock.exists(), str(env_lock) if env_lock.exists() else "missing"
+        )
+    )
+    uv_lock = Path("infra/mlx_lm/uv.lock")
+    checks.append(
+        _check("uv_lock_present", uv_lock.exists(), str(uv_lock) if uv_lock.exists() else "missing")
+    )
+    venv_path = Path("infra/mlx_lm/.venv")
+    checks.append(
+        _check(
+            "mlx_lm_env_synced",
+            venv_path.exists(),
+            str(venv_path)
+            if venv_path.exists()
+            else "not synced yet — run `cd infra/mlx_lm && uv sync --locked` (macOS arm64 only)",
+        )
+    )
+    return checks
+
+
 _PROFILES: dict[str, Callable[[], list[DoctorCheck]]] = {
     "core": _doctor_core,
     "llama-cpp-cuda": lambda: _doctor_core() + _doctor_llama_cpp("cuda"),
     "llama-cpp-metal": lambda: _doctor_core() + _doctor_llama_cpp("metal"),
     "vllm-dgx": lambda: _doctor_core() + _doctor_vllm(),
+    "mlx-lm-metal": lambda: _doctor_core() + _doctor_mlx_lm(),
 }
 
 

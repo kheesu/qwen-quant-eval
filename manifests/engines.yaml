@@ -24,3 +24,11 @@ engines:
       Requires `./infra/vllm/run_server.sh` (pinned `uv` environment, no
       container). See infra/vllm/env.lock.yaml — validated_on_hardware is
       currently false.
+
+  - id: mlx-lm-metal
+    config: configs/engines/mlx_lm_metal.yaml
+    platform: mac-studio
+    notes: >
+      Requires `./infra/mlx_lm/run_server.sh` (pinned `uv` environment,
+      Apple Silicon only). See infra/mlx_lm/env.lock.yaml —
+      validated_on_hardware is currently false.

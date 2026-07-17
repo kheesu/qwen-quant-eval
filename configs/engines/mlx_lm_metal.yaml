@@ -1,0 +1,12 @@
+# MLX-LM OpenAI-compatible server on the Mac Studio (Apple Silicon unified
+# memory), started via `./infra/mlx_lm/run_server.sh` (a pinned `uv`
+# environment — see infra/mlx_lm/README.md). engine_version_pin must match
+# infra/mlx_lm/env.lock.yaml. NOT YET VALIDATED on real hardware
+# (validated_on_hardware: false).
+manifest_id: mlx-lm-metal
+engine_kind: mlx_lm
+endpoint: http://127.0.0.1:8080/v1
+launch_managed: false
+request_timeout_seconds: 300
+api_model: qwen3.6-27b
+engine_version_pin: mlx-lm==0.31.3

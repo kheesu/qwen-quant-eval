@@ -42,7 +42,7 @@ class ModelSection(Strict):
 
 class EngineSection(Strict):
     manifest_id: str
-    engine_kind: Literal["llama_cpp", "vllm", "mock"]
+    engine_kind: Literal["llama_cpp", "vllm", "mlx_lm", "mock"]
     endpoint: str
     launch_managed: bool = False
     request_timeout_seconds: float = 300.0

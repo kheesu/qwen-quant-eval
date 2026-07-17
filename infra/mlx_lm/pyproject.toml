@@ -1,0 +1,19 @@
+[project]
+name = "qeval-mlx-lm-engine-env"
+version = "0.1.0"
+description = "Isolated, pinned Python environment for running the mlx_lm.server OpenAI-compatible server on Apple Silicon. Deliberately separate from the core qeval project (spec section 4.1/4.3) — the core package must never depend on mlx/mlx-lm."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "mlx-lm==0.31.3",
+]
+
+[tool.uv]
+# Dependency-only environment — nothing here is imported, so there is no
+# package to build.
+package = false
+
+# mlx / mlx-lm ship Apple-Silicon-only (macosx arm64) wheels. Resolving or
+# syncing this project on any non-macOS-arm64 host will fail — that is expected
+# and correct. Produce/refresh uv.lock ON THE MAC STUDIO
+# (`cd infra/mlx_lm && uv lock`), or on another host with:
+#   uv lock --python-platform aarch64-apple-darwin
