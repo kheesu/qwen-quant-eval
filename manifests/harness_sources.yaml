@@ -26,21 +26,20 @@ sources:
       installed or run — see src/qeval/agents/opencode.py.
 
   - id: hermes
-    repository: REPLACE_WITH_EXACT_REPOSITORY
-    commit: REPLACE_WITH_COMMIT
-    license: REPLACE_WITH_LICENSE
+    repository: https://github.com/NousResearch/hermes-agent.git
+    commit: 9e1b1d7536270b4e2bf56662903acfbfc54ac937
+    license: MIT
     local_path: .vendor/hermes
     acquisition:
       method: git
     validation:
-      required_files: []
+      required_files: [README.md]
     notes: >
-      NOT RESOLVED. "Hermes" is ambiguous — it is not clear from the instructions
-      which specific agent harness (as opposed to the unrelated Hermes model
-      family) is meant. This needs a human decision before src/qeval/agents/hermes.py
-      can be pointed at a real upstream. The adapter code implements the
-      AgentHarnessAdapter contract generically and will raise
-      ExternalToolUnavailable until this is resolved.
+      Resolved to NousResearch/hermes-agent (the project map's "Hermes Agent"),
+      pinned at a concrete commit. Pinned but not yet installed or integrated —
+      the adapter (qeval.agents.external_stub:HermesHarness) still raises
+      ExternalToolUnavailable until a launch integration is written, like the
+      other non-mini-SWE external harnesses.
 
   - id: claude-code
     repository: https://github.com/anthropics/claude-code.git

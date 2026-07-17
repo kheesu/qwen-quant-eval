@@ -784,6 +784,36 @@ def run_archive(
 # --------------------------------------------------------------------------- #
 
 
+@agent_app.command("prepare")
+def agent_prepare(harness: Path = typer.Option(..., "--harness", exists=True)) -> None:
+    """Vendor a harness's pinned upstream source (spec section 2/5: explicit,
+    never triggered by an ordinary run). Clones the manifests/harness_sources.yaml
+    entry into .vendor/. Installing its pinned environment
+    (`cd infra/<harness> && uv sync --locked`) is a separate step."""
+    from qeval.agents.config import load_harness_config
+    from qeval.external.base import (
+        ExternalToolUnavailable,
+        load_external_source_manifest,
+        prepare_external_repository,
+    )
+
+    try:
+        harness_config = load_harness_config(harness)
+        manifest = load_external_source_manifest(
+            Path("manifests/harness_sources.yaml"), harness_config.harness_id
+        )
+        local_path = prepare_external_repository(manifest)
+    except (ConfigError, ExternalToolUnavailable) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(f"[green]vendored {harness_config.harness_id} at {local_path}[/green]")
+    console.print(
+        "[yellow]next: install its pinned environment "
+        f"(`cd infra/{harness_config.harness_id.replace('-', '_')} && uv sync --locked`) "
+        "and re-run `qeval agent validate`.[/yellow]"
+    )
+
+
 @agent_app.command("validate")
 def agent_validate(harness: Path = typer.Option(..., "--harness", exists=True)) -> None:
     """Inspect a harness and run its trivial-task validation probe (spec
