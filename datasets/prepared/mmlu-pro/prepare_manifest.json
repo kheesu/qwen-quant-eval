@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "mmlu-pro",
+  "hf_repo": "TIGER-Lab/MMLU-Pro",
+  "hf_config": null,
+  "hf_split": "test",
+  "hf_revision": null,
+  "examples_path": "datasets/prepared/mmlu-pro/examples.jsonl",
+  "examples_sha256": "608accacad18549c1c8692b2f741193c1afad766dcd6d4a30b44809d67e60afa",
+  "row_count": 12032,
+  "skipped_count": 0,
+  "max_samples": null,
+  "evaluator": "multiple_choice",
+  "license": "MIT",
+  "created_at": "2026-07-17T16:44:32.747Z",
+  "validated_on_hardware": false
+}

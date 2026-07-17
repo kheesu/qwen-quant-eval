@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "ifeval",
+  "hf_repo": "google/IFEval",
+  "hf_config": "default",
+  "hf_split": "train",
+  "hf_revision": null,
+  "examples_path": "datasets/prepared/ifeval/examples.jsonl",
+  "examples_sha256": "1b3b13387e9a3c7a6ad1c901f16a0b13073ccde0adb70dd093024a89ce852ef6",
+  "row_count": 279,
+  "skipped_count": 262,
+  "max_samples": null,
+  "evaluator": "constraints",
+  "license": "Apache-2.0",
+  "created_at": "2026-07-17T16:44:01.236Z",
+  "validated_on_hardware": false
+}

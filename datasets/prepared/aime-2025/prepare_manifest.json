@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "aime-2025",
+  "hf_repo": "yentinglin/aime_2025",
+  "hf_config": "default",
+  "hf_split": "train",
+  "hf_revision": null,
+  "examples_path": "datasets/prepared/aime-2025/examples.jsonl",
+  "examples_sha256": "5c9380243ab1dd6a91ed3c5893dd08cd39d92e5ec05bcd81cc48a427b6a0b310",
+  "row_count": 30,
+  "skipped_count": 0,
+  "max_samples": null,
+  "evaluator": "math_answer",
+  "license": "MIT",
+  "created_at": "2026-07-17T16:43:51.847Z",
+  "validated_on_hardware": false
+}

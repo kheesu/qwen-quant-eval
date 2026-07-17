@@ -1,13 +1,14 @@
-# NOT YET RUNNABLE — HumanEval+ via the official EvalPlus runner (spec 8.4). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/humaneval-plus/ is populated by a (not-yet-written) preparation script.
+# A converter is registered (qeval.external.converters) — run
+# `qeval benchmark prepare --config <this file>` to download the upstream dataset
+# and populate its datasets/prepared/<id>/ directory. Until then
+# `qeval benchmark verify`/`suite plan` fail closed with "dataset not found".
 schema_version: 1
 id: humaneval-plus
 family: code
 description: HumanEval+ via the official EvalPlus runner (spec 8.4). Not yet prepared.
 revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
 dataset_path: datasets/prepared/humaneval-plus/examples.jsonl
-evaluator: n/a
+evaluator: code_execution
 external_source:
   manifest_id: evalplus
   revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e

@@ -1,13 +1,14 @@
-# NOT YET RUNNABLE — IFEval, official instruction validators (spec 9.1). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/ifeval/ is populated by a (not-yet-written) preparation script.
+# A converter is registered (qeval.external.converters) — run
+# `qeval benchmark prepare --config <this file>` to download the upstream dataset
+# and populate its datasets/prepared/<id>/ directory. Until then
+# `qeval benchmark verify`/`suite plan` fail closed with "dataset not found".
 schema_version: 1
 id: ifeval
 family: instruction_following
 description: IFEval, official instruction validators (spec 9.1). Not yet prepared.
 revision: 95e3a1da2d27cb9c8289f6fd3076cfed608c3c94
 dataset_path: datasets/prepared/ifeval/examples.jsonl
-evaluator: n/a
+evaluator: constraints
 external_source:
   manifest_id: ifeval
   revision: 95e3a1da2d27cb9c8289f6fd3076cfed608c3c94

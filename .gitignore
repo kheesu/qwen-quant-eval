@@ -41,6 +41,14 @@ reports/*
 .local_cache/
 datasets/raw/
 
+# Converted external benchmark data is derived from upstream datasets (some
+# license-restricted, e.g. GPQA) and can be large — never committed. The
+# per-benchmark prepare_manifest.json (source + commit + row count + sha256)
+# and frozen subset id-lists ARE committed as provenance.
+datasets/prepared/*/examples.jsonl
+!datasets/prepared/*/prepare_manifest.json
+!datasets/prepared/*/subsets/
+
 # Editors / OS
 .DS_Store
 .idea/

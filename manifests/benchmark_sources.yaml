@@ -1,8 +1,18 @@
 # External benchmark/runner sources. Every commit below is real — resolved
-# via `git ls-remote <repo> HEAD` on 2026-07-17 — but NONE of these have been
-# cloned, built, or run in this repository yet. `qeval.external.base.prepare_external_repository`
-# will clone+checkout+verify on demand; nothing here triggers that automatically
-# (spec section 5: "no silent downloads").
+# via `git ls-remote <repo> HEAD` on 2026-07-17. These entries pin the official
+# *runner/task-definition* repositories.
+#
+# CONVERSION STATUS: the core benchmarks (MMLU-Pro, GPQA Diamond, AIME 2025,
+# HumanEval+, MBPP+, IFEval, ProcessBench) now have converters in
+# qeval.external.converters that read the canonical data directly from the
+# Hugging Face Hub — `qeval benchmark prepare --config <benchmark>` downloads
+# and writes datasets/prepared/<id>/. Those converters do NOT need the git
+# clones below; the clones remain the pinned reference for the official runners.
+# GPQA is gated: accept its terms on the Hub and provide HF_TOKEN (or a cached
+# huggingface token) before preparing it. The remaining sources (LiveCodeBench,
+# LongBench v2, BFCL, JSONSchemaBench, RULER, terminal-bench, swe-bench,
+# m-ifeval-ja) have no converter yet and stay clone-only / fail-closed.
+# Nothing here triggers a download automatically (spec 5: "no silent downloads").
 sources:
   - id: lm-evaluation-harness
     repository: https://github.com/EleutherAI/lm-evaluation-harness.git

@@ -9,6 +9,62 @@ datasets:
     description: 10-example infrastructure smoke test (spec section 8.3). Not a scientific benchmark.
     tracked_in_git: true
 
-# Add real benchmarks (MMLU, GSM8K, reasoning-trace corpora, ...) here as they
-# are wired up. Each entry should record: id, source (URL or HF dataset id),
-# revision/commit if applicable, license, and the local path it's downloaded to.
+  - id: fidelity-slices
+    path: datasets/fixtures/fidelity_slices.jsonl
+    license: repository-test-fixture
+    description: 32-prompt fidelity-slice smoke suite (en/code/math/tool-json/ko/ja/zh/instruction).
+    tracked_in_git: true
+
+  # --- Converted external benchmarks (project map 7). Prepared with
+  # `qeval benchmark prepare` (qeval.external.converters), which reads the HF
+  # source below. examples.jsonl is gitignored (derived/licensed); each
+  # datasets/prepared/<id>/prepare_manifest.json records the exact provenance
+  # (source, row count, sha256). GPQA is gated.
+  - id: mmlu-pro
+    path: datasets/prepared/mmlu-pro/examples.jsonl
+    source: TIGER-Lab/MMLU-Pro
+    license: MIT
+    description: MMLU-Pro multiple-choice (12,032 rows). Screening subset mmlu-pro-screen-200.
+    tracked_in_git: false
+  - id: gpqa-diamond
+    path: datasets/prepared/gpqa-diamond/examples.jsonl
+    source: Idavidrein/gpqa (gpqa_diamond)
+    license: CC-BY-4.0 (gated)
+    description: GPQA Diamond (198 rows). Gated — requires HF token. Subset gpqa-diamond-screen-100.
+    tracked_in_git: false
+  - id: aime-2025
+    path: datasets/prepared/aime-2025/examples.jsonl
+    source: yentinglin/aime_2025
+    license: MIT
+    description: AIME 2025 (30 problems, integer answers).
+    tracked_in_git: false
+  - id: humaneval-plus
+    path: datasets/prepared/humaneval-plus/examples.jsonl
+    source: evalplus/humanevalplus
+    license: Apache-2.0
+    description: HumanEval+ (164 problems, EvalPlus expanded tests).
+    tracked_in_git: false
+  - id: mbpp-plus
+    path: datasets/prepared/mbpp-plus/examples.jsonl
+    source: evalplus/mbppplus
+    license: Apache-2.0
+    description: MBPP+ (378 problems, EvalPlus expanded tests).
+    tracked_in_git: false
+  - id: ifeval
+    path: datasets/prepared/ifeval/examples.jsonl
+    source: google/IFEval
+    license: Apache-2.0
+    description: >
+      IFEval instruction-following. 279 of 541 rows converted (only rows whose
+      instruction types are all in IFEVAL_SUPPORTED_INSTRUCTIONS). Subset ifeval-screen-150.
+    tracked_in_git: false
+  - id: processbench
+    path: datasets/prepared/processbench/examples.jsonl
+    source: Qwen/ProcessBench (split=math)
+    license: Apache-2.0
+    description: ProcessBench judge-calibration labels (1000 rows, math split).
+    tracked_in_git: false
+
+# Add further benchmarks here as they are wired up. Each entry records: id,
+# source (URL or HF dataset id), revision/commit if applicable, license, and
+# the local path it's downloaded to.

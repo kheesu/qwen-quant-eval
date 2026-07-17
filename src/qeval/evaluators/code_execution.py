@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from qeval.evaluators.base import EvaluatorOutput
 from qeval.schemas import Example, GenerationResponse
-from qeval.scoring.code_execution import run_python_tests
+from qeval.scoring.code_execution import extract_python_code, run_python_code, run_python_tests
 
 
 class CodeExecutionEvaluator:
@@ -24,6 +24,32 @@ class CodeExecutionEvaluator:
                     value=None,
                     unit="proportion",
                     metadata={"reason": "response_error", "error_type": response.error.type},
+                )
+            ]
+        # EvalPlus-style benchmarks (HumanEval+/MBPP+) ship a self-contained
+        # check(candidate) harness rather than a list of asserts; the converter
+        # stores it as expected["code_test_program"]. Everything else uses the
+        # assert-list path.
+        test_program = example.expected.get("code_test_program")
+        if test_program:
+            candidate = extract_python_code(response.text)
+            result = run_python_code(candidate, str(test_program))
+            value = (result.tests_passed / result.tests_total) if result.tests_total else None
+            return [
+                EvaluatorOutput(
+                    metric="tests_passed_ratio",
+                    value=value,
+                    unit="proportion",
+                    metadata={
+                        "compile_status": result.compile_status,
+                        "runtime_status": result.runtime_status,
+                        "tests_passed": result.tests_passed,
+                        "tests_total": result.tests_total,
+                        "timeout": result.timeout,
+                        "failure_category": result.failure_category,
+                        "stderr": result.stderr[:500],
+                        "harness": "code_test_program",
+                    },
                 )
             ]
         program_tests = example.expected.get("program_tests")

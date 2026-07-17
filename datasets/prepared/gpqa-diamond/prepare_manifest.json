@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "gpqa-diamond",
+  "hf_repo": "Idavidrein/gpqa",
+  "hf_config": "gpqa_diamond",
+  "hf_split": "train",
+  "hf_revision": null,
+  "examples_path": "datasets/prepared/gpqa-diamond/examples.jsonl",
+  "examples_sha256": "6e2f8a1f95868d0146f395127ebe5003b43e23abbe32ff50dcb670da247867c8",
+  "row_count": 198,
+  "skipped_count": 0,
+  "max_samples": null,
+  "evaluator": "multiple_choice",
+  "license": "CC-BY-4.0 (gated)",
+  "created_at": "2026-07-17T16:44:04.384Z",
+  "validated_on_hardware": false
+}

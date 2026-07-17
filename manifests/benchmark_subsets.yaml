@@ -4,6 +4,36 @@
 # rule, so the subset can never silently drift when the upstream benchmark is
 # updated.
 subsets:
+  # --- Frozen screening subsets (project map Phase 3), generated with
+  # scripts/freeze_subset.py from the prepared datasets. The id-list files ARE
+  # committed (datasets/prepared/*/subsets/ is un-gitignored); the examples.jsonl
+  # they index are not.
+  - id: mmlu-pro-screen-200
+    benchmark: mmlu-pro
+    size: 200
+    stratification: [category]
+    examples_path: datasets/prepared/mmlu-pro/subsets/screen_200.json
+    frozen_at: "2026-07-18"
+    notes: Balanced across all 14 MMLU-Pro categories, seed 42.
+
+  - id: gpqa-diamond-screen-100
+    benchmark: gpqa-diamond
+    size: 100
+    stratification: [subdomain]
+    examples_path: datasets/prepared/gpqa-diamond/subsets/screen_100.json
+    frozen_at: "2026-07-18"
+    notes: Balanced across GPQA subdomains, seed 42.
+
+  - id: ifeval-screen-150
+    benchmark: ifeval
+    size: 150
+    stratification: []
+    examples_path: datasets/prepared/ifeval/subsets/screen_150.json
+    frozen_at: "2026-07-18"
+    notes: >
+      Seed 42, from the supported-instruction subset of IFEval (rows whose
+      instruction types are all in IFEVAL_SUPPORTED_INSTRUCTIONS).
+
   - id: livecodebench-frozen-core-200
     benchmark: livecodebench
     size: 200

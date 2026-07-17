@@ -27,6 +27,16 @@ BENCHMARK_REGISTRY: dict[str, Benchmark] = {
         ExactMatchBenchmark("custom-math-v1"),
         ExactMatchBenchmark("custom-code-v1"),
         MultipleChoiceBenchmark("custom-multiple-choice-v1"),
+        # External benchmarks with a converter (src/qeval/external/converters):
+        # runnable once `qeval benchmark prepare` has populated their prepared
+        # dataset. Registered here so get_benchmark() resolves them; the
+        # dataset itself is fetched deliberately, never implicitly.
+        MultipleChoiceBenchmark("mmlu-pro"),
+        MultipleChoiceBenchmark("gpqa-diamond"),
+        ExactMatchBenchmark("aime-2025"),
+        ExactMatchBenchmark("humaneval-plus"),
+        ExactMatchBenchmark("mbpp-plus"),
+        ExactMatchBenchmark("ifeval"),
     )
 }
 

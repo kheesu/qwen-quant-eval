@@ -53,6 +53,18 @@ def _limit_resources() -> None:
     resource.setrlimit(resource.RLIMIT_AS, (_MEMORY_BYTES_LIMIT, _MEMORY_BYTES_LIMIT))
 
 
+def extract_python_code(text: str) -> str:
+    """Return the code inside the first Markdown code fence, or the raw text if
+    there is no fence. Models usually wrap completions in ```python ... ```;
+    EvalPlus's check() harness needs the bare function definition."""
+    import re
+
+    match = re.search(r"```(?:python|py)?\s*\n(.*?)```", text, flags=re.DOTALL)
+    if match:
+        return match.group(1)
+    return text
+
+
 def build_test_harness(program_tests: list[str]) -> str:
     """Turns a list of assert-style statements into test code that counts
     passes independently — one failing assertion doesn't hide the rest."""

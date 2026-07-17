@@ -1,13 +1,14 @@
-# NOT YET RUNNABLE — GPQA Diamond, 198-example set (spec 8.2). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/gpqa-diamond/ is populated by a (not-yet-written) preparation script.
+# A converter is registered (qeval.external.converters) — run
+# `qeval benchmark prepare --config <this file>` to download the upstream dataset
+# and populate its datasets/prepared/<id>/ directory. Until then
+# `qeval benchmark verify`/`suite plan` fail closed with "dataset not found".
 schema_version: 1
 id: gpqa-diamond
 family: multiple_choice
 description: GPQA Diamond, 198-example set (spec 8.2). Not yet prepared.
 revision: f4d4b3de3ee6741a7151a9fe74945ee515262f4c
 dataset_path: datasets/prepared/gpqa-diamond/examples.jsonl
-evaluator: n/a
+evaluator: multiple_choice
 external_source:
   manifest_id: lm-evaluation-harness
   revision: f4d4b3de3ee6741a7151a9fe74945ee515262f4c

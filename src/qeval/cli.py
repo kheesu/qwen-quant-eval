@@ -1384,15 +1384,27 @@ def export_trajectories(
 
 
 @benchmark_app.command("prepare")
-def benchmark_prepare(config: Path = typer.Option(..., "--config", exists=True)) -> None:
-    """Fetch/checkout a benchmark's external source if it has one (spec
-    section 2: never triggered by an ordinary evaluation command — this is
-    the explicit call). Repository-owned benchmarks have nothing to prepare."""
+def benchmark_prepare(
+    config: Path = typer.Option(..., "--config", exists=True),
+    max_samples: int | None = typer.Option(
+        None, "--max-samples", help="Convert at most this many examples (for a quick check)."
+    ),
+) -> None:
+    """Populate a benchmark's canonical dataset (spec section 2/5: never
+    triggered by an ordinary evaluation command — this is the explicit,
+    network-gated call). If a converter is registered for this benchmark, it
+    downloads the upstream dataset and writes datasets/prepared/<id>/. Otherwise,
+    if the benchmark has an external source, its repository is cloned/verified.
+    Repository-owned benchmarks have nothing to prepare."""
+    import os
+
     from qeval.external.base import (
         ExternalToolUnavailable,
         load_external_source_manifest,
         prepare_external_repository,
     )
+    from qeval.external.converters import get_converter, has_converter, run_conversion
+    from qeval.external.converters.base import ConverterUnavailable
     from qeval.suites.config import load_benchmark_definition
 
     try:
@@ -1400,6 +1412,31 @@ def benchmark_prepare(config: Path = typer.Option(..., "--config", exists=True))
     except ConfigError as exc:
         err_console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
+
+    if has_converter(definition.id):
+        spec = get_converter(definition.id)
+        out_dir = Path(definition.dataset_path).parent
+        token = os.environ.get("HF_TOKEN")
+        console.print(
+            f"converting {definition.id} from Hugging Face {spec.hf_repo} "
+            f"(config={spec.hf_config}, split={spec.hf_split}) -> {out_dir}"
+        )
+        if spec.gated and not token:
+            console.print(
+                "[yellow]note: this dataset is gated; HF_TOKEN is not set, so this will likely "
+                "fail. Accept its terms on the Hub and export HF_TOKEN.[/yellow]"
+            )
+        try:
+            report = run_conversion(spec, out_dir, token=token, max_samples=max_samples)
+        except ConverterUnavailable as exc:
+            err_console.print(f"[red]{exc}[/red]")
+            raise typer.Exit(code=1) from exc
+        console.print(
+            f"[green]prepared {report.row_count} example(s) at {report.examples_path} "
+            f"(skipped {report.skipped_count}); "
+            f"provenance in {out_dir}/prepare_manifest.json[/green]"
+        )
+        return
 
     if definition.external_source is None:
         console.print(f"'{definition.id}' is repository-owned — nothing to prepare.")
@@ -1415,8 +1452,8 @@ def benchmark_prepare(config: Path = typer.Option(..., "--config", exists=True))
     console.print(f"prepared external source at {local_path}")
     console.print(
         "[yellow]note: cloning the source repository is not the same as having a converted, "
-        f"canonical dataset at {definition.dataset_path} — that conversion step is not yet "
-        "implemented for this benchmark.[/yellow]"
+        f"canonical dataset at {definition.dataset_path} — no converter is registered for this "
+        "benchmark yet.[/yellow]"
     )
 
 

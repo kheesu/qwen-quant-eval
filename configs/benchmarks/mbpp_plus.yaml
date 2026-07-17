@@ -1,13 +1,14 @@
-# NOT YET RUNNABLE — MBPP+ via EvalPlus (spec 8.4, optional in first release). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/mbpp-plus/ is populated by a (not-yet-written) preparation script.
+# A converter is registered (qeval.external.converters) — run
+# `qeval benchmark prepare --config <this file>` to download the upstream dataset
+# and populate its datasets/prepared/<id>/ directory. Until then
+# `qeval benchmark verify`/`suite plan` fail closed with "dataset not found".
 schema_version: 1
 id: mbpp-plus
 family: code
 description: MBPP+ via EvalPlus (spec 8.4, optional in first release). Not yet prepared.
 revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
 dataset_path: datasets/prepared/mbpp-plus/examples.jsonl
-evaluator: n/a
+evaluator: code_execution
 external_source:
   manifest_id: evalplus
   revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e

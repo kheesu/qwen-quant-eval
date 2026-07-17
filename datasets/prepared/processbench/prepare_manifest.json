@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "processbench",
+  "hf_repo": "Qwen/ProcessBench",
+  "hf_config": "default",
+  "hf_split": "math",
+  "hf_revision": null,
+  "examples_path": "datasets/prepared/processbench/examples.jsonl",
+  "examples_sha256": "fa20ad38cd35fa7baee70d46c2e1012dd8798473407461ba4644888a426d6c63",
+  "row_count": 1000,
+  "skipped_count": 0,
+  "max_samples": null,
+  "evaluator": "",
+  "license": "Apache-2.0",
+  "created_at": "2026-07-17T16:44:11.052Z",
+  "validated_on_hardware": false
+}

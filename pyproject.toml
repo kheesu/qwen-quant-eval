@@ -45,6 +45,14 @@ analysis = [
 judge = [
   "openai>=1.40",
 ]
+# Benchmark-data preparation only. Never imported by the core evaluation path
+# (spec 4.1) — converters in qeval.external.converters import these lazily and
+# raise a clear error if the group isn't synced. Install with
+# `uv sync --group prepare`.
+prepare = [
+  "datasets>=2.19",
+  "huggingface-hub>=0.23",
+]
 
 [tool.ruff]
 line-length = 100

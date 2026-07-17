@@ -1,13 +1,14 @@
-# NOT YET RUNNABLE — AIME 2025 (spec 8.3). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/aime-2025/ is populated by a (not-yet-written) preparation script.
+# A converter is registered (qeval.external.converters) — run
+# `qeval benchmark prepare --config <this file>` to download the upstream dataset
+# and populate its datasets/prepared/<id>/ directory. Until then
+# `qeval benchmark verify`/`suite plan` fail closed with "dataset not found".
 schema_version: 1
 id: aime-2025
 family: math
 description: AIME 2025 (spec 8.3). Not yet prepared.
 revision: f4d4b3de3ee6741a7151a9fe74945ee515262f4c
 dataset_path: datasets/prepared/aime-2025/examples.jsonl
-evaluator: n/a
+evaluator: math_answer
 external_source:
   manifest_id: lm-evaluation-harness
   revision: f4d4b3de3ee6741a7151a9fe74945ee515262f4c
