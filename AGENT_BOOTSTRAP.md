@@ -59,10 +59,26 @@ core-infrastructure level; fix that before touching anything engine-specific.
   `uv run qeval model verify --config configs/models/<your-file>.yaml`. Never
   hand-write a hash — use `./scripts/hash_file.sh <path>`.
 - **Building/validating an engine on real hardware?** See
-  `infra/llama_cpp/README.md` or `infra/vllm/README.md`. These are the only
-  places allowed to do anything expensive (multi-GB downloads, GPU builds) —
-  don't trigger them without the user asking for it on the actual target
-  machine.
+  `infra/llama_cpp/README.md`, `infra/vllm/README.md`, or
+  `infra/mlx_lm/README.md` (Mac Studio). These are the only places allowed to
+  do anything expensive (multi-GB downloads, GPU builds) — don't trigger them
+  without the user asking for it on the actual target machine.
+- **Preparing an external benchmark?** `qeval benchmark prepare --config
+  configs/benchmarks/<x>.yaml` runs its converter (`qeval.external.converters`)
+  if one exists — needs the `prepare` dependency group (`uv sync --group
+  prepare`) and network. Gated datasets (GPQA) need `HF_TOKEN`.
+- **Fidelity / perplexity?** `qeval fidelity perplexity` and
+  `qeval divergence teacher-forced trace|compare` — require an explicit
+  `--engine-config` (vllm|llama_cpp) and print an unvalidated-on-hardware
+  warning. See `src/qeval/fidelity/`.
+- **Running a sweep?** `qeval sweep run` needs a schema-version-2 sweep with
+  `dimension_bindings` (see `configs/sweeps/smoke_matrix.yaml`); `--dry-run`
+  first to see the conditions.
+- **Analyzing results?** Export with `qeval export long-format`, then
+  `qeval analyze compare`/`variance` (`src/qeval/analysis/`).
+- **Preparing an agent harness?** `qeval agent prepare --harness
+  configs/harnesses/mini_swe_agent.yaml` vendors mini-SWE-agent; then
+  `cd infra/mini_swe_agent && uv sync --locked`.
 
 ## 5. Before calling anything done
 

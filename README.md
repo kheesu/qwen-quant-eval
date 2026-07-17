@@ -2,8 +2,8 @@
 
 Reproducible infrastructure for evaluating Qwen3.6-27B across weight
 quantizations, KV-cache precisions, MTP configurations, context/generation
-lengths, inference engines (llama.cpp, vLLM), and hardware platforms (DGX
-Spark, Mac Studio) — with complete provenance and append-only raw results.
+lengths, inference engines (llama.cpp, vLLM, MLX-LM), and hardware platforms
+(DGX Spark, Mac Studio) — with complete provenance and append-only raw results.
 
 ## 1. What this repository does
 
@@ -35,29 +35,42 @@ On top of the bootstrap harness above, this repository also implements:
   passkey retrieval, long-generation with checkpoint scoring, and a
   Chinese/Korean instruction-constraint subset. Run any of them via
   `qeval benchmark smoke`/`verify` or a full `qeval run`.
-- **External benchmark wrappers** (MMLU-Pro, GPQA Diamond, AIME 2025,
-  HumanEval+/MBPP+, LiveCodeBench, IFEval, BFCL, RULER, LongBench v2,
-  JSONSchemaBench, ProcessBench): real, current commits pinned in
-  `manifests/benchmark_sources.yaml`, config definitions in
-  `configs/benchmarks/`, and a generic clone/verify contract
-  (`qeval benchmark prepare`) — but none have been cloned, converted, or run
-  yet. `qeval suite plan`/`benchmark verify` fail closed with a clear message
-  until that happens.
+- **External benchmarks**: a converter layer (`qeval.external.converters`)
+  turns upstream Hugging Face datasets into canonical
+  `datasets/prepared/<id>/examples.jsonl` via `qeval benchmark prepare`
+  (explicit, network-gated). Converters ship for the core set — **MMLU-Pro,
+  GPQA Diamond (gated), AIME 2025, HumanEval+/MBPP+, IFEval, ProcessBench** —
+  each wired to a real evaluator, with frozen screening subsets. The prepared
+  data is gitignored (derived/licensed); a committed `prepare_manifest.json`
+  records provenance. The remaining wrappers (LiveCodeBench, BFCL, RULER,
+  LongBench v2, JSONSchemaBench, m-ifeval-ja) stay pinned-but-fail-closed until
+  a converter is added.
+- **Fidelity (RQ1)**: teacher-forced logprob scoring and perplexity against
+  vLLM/llama.cpp (`qeval fidelity perplexity`, `qeval divergence teacher-forced
+  trace|compare`) — top-k-truncated KL, top-1 agreement, and top-k overlap
+  vs a reference trace. Implemented and mock-tested; every artifact records
+  `validated_on_hardware: false`.
 - **Agent harnesses**: a fully working, deterministic reference tool-loop
-  (`qeval agent run --harness configs/harnesses/reference_tool_loop.yaml`) —
-  calculator, memory, file I/O, corpus search, mock API, budget-enforced,
-  full trajectory capture. mini-SWE-agent/OpenCode/Hermes/Claude-Code-compat
-  adapters exist and conform to the same interface but honestly raise
-  "not installed" until prepared (see `manifests/harness_sources.yaml`).
+  (`qeval agent run --harness configs/harnesses/reference_tool_loop.yaml`).
+  mini-SWE-agent is a real adapter (`qeval agent prepare` vendors it; pinned
+  `infra/mini_swe_agent`), fail-closed until prepared and not yet
+  hardware-validated. OpenCode/Hermes/Claude-Code-compat remain honest stubs
+  (Hermes now resolved to NousResearch/hermes-agent).
 - **LLM-as-a-judge**: pointwise judging (from the bootstrap), plus pairwise
   judging with A/B reversal consistency checking, an agent-trajectory rubric,
   deterministic trace segmentation, and judge calibration against labeled
-  data (`qeval judge calibrate`).
+  data (`qeval judge calibrate`; ProcessBench is preparable as calibration
+  data).
 - **Performance**: a reproducible workload generator, latency (p50/p95/p99)
   and concurrency-sweep runners against any engine, KV-cache/MTP condition
-  helpers, and named sweep configs in `configs/sweeps/`
-  (`qeval sweep plan`; `qeval sweep run` is intentionally not implemented —
-  see its `--help` for why).
+  helpers, and named sweep configs in `configs/sweeps/`.
+- **Sweeps**: `qeval sweep plan` expands a sweep; `qeval sweep run` executes a
+  schema-version-2 sweep whose `dimension_bindings` translate each dimension to
+  explicit experiment overrides — one immutable run dir per condition, with
+  `sweep resume` and `--dry-run`.
+- **Analysis**: `qeval analyze compare`/`variance` compute paired deltas,
+  bootstrap CIs, McNemar tests, effect sizes, and Holm–Bonferroni correction
+  over the exported long-format tables (pure stdlib).
 - **Exports**: `qeval export long-format`/`paired`/`trajectories` turn run
   directories into normalized per-example/paired/trajectory tables, keyed by
   a deterministic `condition_id`/`pairing_id` (`qeval.suites.matrix`).
@@ -65,25 +78,28 @@ On top of the bootstrap harness above, this repository also implements:
   and gzips large plain-text logs without touching the canonical
   requests/responses/metrics records.
 
-None of this has been run against a real model, and several pieces are
-explicitly scaffolding rather than finished evaluations — see each module's
-docstring and `manifests/*.yaml` for exact status. Running
+No inference has been run against a real Qwen3.6 model, and several pieces are
+scaffolding rather than finished evaluations — see each module's docstring and
+`manifests/*.yaml` for exact status. Running
 `./scripts/validation/smoke_all_benchmarks.sh` exercises every repository-owned
 benchmark and the reference harness end to end against the mock engine.
 
 ## 3. What this repository does not yet do
 
-- No real Qwen3.6 weights are registered — `configs/models/example_model.yaml`
-  is a 32-byte placeholder fixture, not a model.
-- Neither `infra/llama_cpp/build_cuda.sh`/`build_metal.sh` nor the `infra/vllm`
-  environment have been run on real target hardware (DGX Spark / Mac Studio).
-  Both pin real, current versions — see `infra/llama_cpp/README.md` and
-  `infra/vllm/README.md` for exactly what's been validated and what hasn't.
-- No real benchmarks (MMLU, GSM8K, reasoning-trace corpora), no
-  reasoning-trace judge pipeline beyond the schema/interface, no throughput/
-  concurrency sweeps, no dashboards, no distributed execution, no automated
-  quantization or model downloads. These are deliberately deferred — the
-  goal of this repository is a stable foundation, not full coverage.
+- No real Qwen3.6 weights are downloaded. 22 candidate quantizations are frozen
+  as manifests (`configs/models/qwen36-*.yaml`, pinned commit + expected
+  sha256) but `qeval model verify` fails closed until they are deliberately
+  fetched.
+- No engine has run on real target hardware. `infra/llama_cpp`, `infra/vllm`,
+  `infra/mlx_lm`, and `infra/mini_swe_agent` all pin real, current versions but
+  carry `validated_on_hardware: false` — see each `README.md`.
+- The fidelity, sweep-run, and mini-SWE-agent paths are implemented and
+  mock-tested but not validated against a real engine/model/tool.
+- Remaining external benchmarks (LiveCodeBench, BFCL, RULER, LongBench v2,
+  JSONSchemaBench, m-ifeval-ja) have no converter yet; IFEval converts only the
+  ~52% of rows whose instruction types are implemented. No dashboards, no
+  distributed execution, no automated quantization. These are deliberately
+  deferred — the goal is a stable, honest foundation, not full coverage.
 
 ## 4. Installation
 
@@ -157,7 +173,11 @@ uv run qeval run validate --run-dir runs/<run-id>
 4. Add an entry to `manifests/models.yaml` pointing at it.
 5. `uv run qeval model verify --config configs/models/<name>.yaml`.
 
-Model weights are never downloaded implicitly by this harness.
+Model weights are never downloaded implicitly by this harness. 22 Qwen3.6-27B
+candidates are already registered as frozen manifests (`configs/models/qwen36-*.yaml`);
+regenerate or add one from Hugging Face metadata with
+`python scripts/hf_manifest_helper.py --repo <hf-id> --manifest-id <id> ...`
+(no download — it records the expected LFS sha256).
 
 ## 9. Adding a benchmark
 
