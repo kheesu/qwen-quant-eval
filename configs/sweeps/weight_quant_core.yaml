@@ -1,14 +1,110 @@
-# Evaluation suite spec section 22.1. Fixed: one reference engine, highest-
-# precision KV cache, MTP disabled, concurrency 1.
-schema_version: 1
+# Project map §22.1 / Section A — the primary causal weight-quantization
+# experiment. Fixed: one reference engine (llama.cpp CUDA), highest-precision
+# KV cache, MTP disabled, concurrency 1. Only the weight quant varies.
+#
+# schema_version 2: runnable by `qeval sweep run`. Each cell overrides the
+# mock base experiment's model + engine to a real, REGISTERED manifest, so a
+# cell resolves and hashes on any host but fails closed at model verification
+# until the GGUF is deliberately downloaded under $QEVAL_MODEL_ROOT.
+#
+# The ladder below is exactly the frozen GGUF candidate set that exists in
+# manifests/models.yaml (bartowski imatrix). BF16 is NOT in this llama.cpp
+# ladder: no BF16 GGUF has been produced yet (project map §4.1 asks for one to
+# be generated from source). Until then the BF16 reference lives on the vLLM /
+# safetensors side and the llama.cpp<->vLLM BF16 anchor is engine_parity's job.
+#
+# `sweep run` does not expand benchmark suites, so the model-core battery is
+# listed here as explicit BenchmarkDefinition configs (mirrors
+# configs/benchmark_suites/model_core.yaml).
+schema_version: 2
 id: weight-quant-core
-description: All controlled GGUF weight levels against the model-core benchmark suite.
+description: Controlled GGUF weight-quant ladder against the model-core battery (DGX, llama.cpp).
+base_experiment: configs/experiments/smoke.yaml
 dimensions:
-  weight_quant: [bf16, q8_0, q6_k, q5_k_m, q4_k_m, q3_k_m, q2_k]
+  weight_quant: [q8_0, q6_k, q5_k_m, q4_k_m, iq4_xs, q3_k_m, iq3_xs, iq2_m]
 fixed:
   engine: llama-cpp-cuda
   kv_cache: f16_f16
   mtp_depth: 0
   concurrency: 1
 benchmarks:
-  - configs/benchmark_suites/model_core.yaml
+  - configs/benchmarks/mmlu_pro.yaml
+  - configs/benchmarks/gpqa_diamond.yaml
+  - configs/benchmarks/aime_2025.yaml
+  - configs/benchmarks/humaneval_plus.yaml
+  - configs/benchmarks/mbpp_plus.yaml
+  - configs/benchmarks/ifeval.yaml
+dimension_bindings:
+  weight_quant:
+    kind: override_map
+    condition_dimension: weight_quant
+    values:
+      q8_0:
+        - model.manifest_id=qwen36-27b-gguf-q8-0
+        - model.local_path=qwen36-27b-gguf-q8-0/Qwen_Qwen3.6-27B-Q8_0.gguf
+        - model.expected_sha256=aca14ee02bc555ce6703fd0e7d4518c92e731bc3b3d05b1af428fd015c28286f
+        - model.format=gguf
+        - model.quantization=Q8_0
+      q6_k:
+        - model.manifest_id=qwen36-27b-gguf-q6-k
+        - model.local_path=qwen36-27b-gguf-q6-k/Qwen_Qwen3.6-27B-Q6_K.gguf
+        - model.expected_sha256=41db4975954c410f3d2de2299233ec56aa885c1a538d79c17b6bd20290e77d10
+        - model.format=gguf
+        - model.quantization=Q6_K
+      q5_k_m:
+        - model.manifest_id=qwen36-27b-gguf-q5-k-m
+        - model.local_path=qwen36-27b-gguf-q5-k-m/Qwen_Qwen3.6-27B-Q5_K_M.gguf
+        - model.expected_sha256=31199d23814b9c9cf3b25c5ddde98cb4f2af6ac5e97dcc5d7f228cc95ee13939
+        - model.format=gguf
+        - model.quantization=Q5_K_M
+      q4_k_m:
+        - model.manifest_id=qwen36-27b-gguf-q4-k-m
+        - model.local_path=qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf
+        - model.expected_sha256=8739a0cbb80036e5dbdced2085f142b8ba86e3235db8b8039b3769fe5fc70843
+        - model.format=gguf
+        - model.quantization=Q4_K_M
+      iq4_xs:
+        - model.manifest_id=qwen36-27b-gguf-iq4-xs
+        - model.local_path=qwen36-27b-gguf-iq4-xs/Qwen_Qwen3.6-27B-IQ4_XS.gguf
+        - model.expected_sha256=c699518dca347fe11d24dd7906d19d4ecb2935553a3bea1b887761434daa3505
+        - model.format=gguf
+        - model.quantization=IQ4_XS
+      q3_k_m:
+        - model.manifest_id=qwen36-27b-gguf-q3-k-m
+        - model.local_path=qwen36-27b-gguf-q3-k-m/Qwen_Qwen3.6-27B-Q3_K_M.gguf
+        - model.expected_sha256=ab367163bc15ded0051e05acec58de1f2cb78b03168ba58de7ccfb79d3728fe4
+        - model.format=gguf
+        - model.quantization=Q3_K_M
+      iq3_xs:
+        - model.manifest_id=qwen36-27b-gguf-iq3-xs
+        - model.local_path=qwen36-27b-gguf-iq3-xs/Qwen_Qwen3.6-27B-IQ3_XS.gguf
+        - model.expected_sha256=b292c79087a31301befef54907ca9f7f6950cf037bee25cb7dc4002e9df23623
+        - model.format=gguf
+        - model.quantization=IQ3_XS
+      iq2_m:
+        - model.manifest_id=qwen36-27b-gguf-iq2-m
+        - model.local_path=qwen36-27b-gguf-iq2-m/Qwen_Qwen3.6-27B-IQ2_M.gguf
+        - model.expected_sha256=df70ee8d55f6fa6e3e12ebbd5752657540d187b507883904a351379b217748ee
+        - model.format=gguf
+        - model.quantization=IQ2_M
+  engine:
+    kind: engine_include
+    condition_dimension: engine
+    engine_configs:
+      llama-cpp-cuda: configs/engines/llama_cpp_cuda.yaml
+  kv_cache:
+    kind: overrides
+    condition_dimension: kv_format
+    overrides:
+      - "generation.kv_cache_precision={value}"
+  mtp_depth:
+    kind: overrides
+    condition_dimension: mtp_depth
+    overrides:
+      - "generation.mtp_num_speculative_tokens={value}"
+  # concurrency is fixed at 1 here; not a condition dimension, so it carries no
+  # condition_dimension and is excluded from the condition_id.
+  concurrency:
+    kind: overrides
+    overrides:
+      - "generation.concurrency={value}"

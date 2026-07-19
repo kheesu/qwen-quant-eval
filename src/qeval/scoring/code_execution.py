@@ -85,6 +85,110 @@ def run_python_tests(
     return run_python_code(candidate_code, build_test_harness(program_tests), timeout_seconds)
 
 
+def _normalize_stdout(text: str) -> str:
+    """Competitive-judge-style comparison: ignore trailing whitespace on each
+    line and any trailing blank lines, but keep interior structure."""
+    lines = [line.rstrip() for line in text.replace("\r\n", "\n").split("\n")]
+    while lines and lines[-1] == "":
+        lines.pop()
+    return "\n".join(lines)
+
+
+def run_python_stdio_tests(
+    candidate_code: str,
+    stdio_tests: list[dict[str, str]],
+    timeout_seconds: float = 5.0,
+) -> CodeExecutionResult:
+    """Run a whole candidate program once per (input -> expected output) test,
+    feeding ``input`` on stdin and comparing normalized stdout. This is the
+    stdin/stdout harness competitive-programming benchmarks (LiveCodeBench's
+    ``stdin`` test type) need — distinct from the assert/``check()`` path.
+
+    Each test is an independent subprocess so one crashing/slow input doesn't
+    hide the rest; a per-test timeout or nonzero exit counts as that test
+    failing (the program was wrong or too slow on that input), not a global
+    sandbox failure. Only a genuine launch failure (OSError) is reported as
+    ``sandbox_failure``.
+    """
+    try:
+        compile(candidate_code, "<candidate>", "exec")
+    except SyntaxError as exc:
+        return CodeExecutionResult(
+            compile_status="failure",
+            runtime_status="not_attempted",
+            tests_passed=0,
+            tests_total=len(stdio_tests),
+            timeout=False,
+            exit_code=None,
+            failure_category="compile_failure",
+            stdout="",
+            stderr=str(exc),
+        )
+
+    passed = 0
+    any_timeout = False
+    last_stderr = ""
+    with tempfile.TemporaryDirectory(prefix="qeval-code-stdio-") as tmp_dir:
+        script_path = Path(tmp_dir) / "candidate.py"
+        script_path.write_text(candidate_code)
+        for test in stdio_tests:
+            stdin_data = str(test.get("input", ""))
+            expected = _normalize_stdout(str(test.get("output", "")))
+            try:
+                result = subprocess.run(  # noqa: S603
+                    [sys.executable, "-I", str(script_path)],
+                    input=stdin_data,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_seconds,
+                    cwd=tmp_dir,
+                    env={},
+                    preexec_fn=_limit_resources,  # noqa: PLW1509 - Unix-only sandbox
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                any_timeout = True
+                continue
+            except OSError as exc:
+                return CodeExecutionResult(
+                    compile_status="success",
+                    runtime_status="failure",
+                    tests_passed=passed,
+                    tests_total=len(stdio_tests),
+                    timeout=False,
+                    exit_code=None,
+                    failure_category="sandbox_failure",
+                    stdout="",
+                    stderr=str(exc),
+                )
+            if result.returncode != 0:
+                last_stderr = result.stderr
+                continue
+            if _normalize_stdout(result.stdout) == expected:
+                passed += 1
+            else:
+                last_stderr = result.stderr
+
+    total = len(stdio_tests)
+    if passed == total:
+        category: FailureCategory = "none"
+    elif any_timeout and passed == 0:
+        category = "timeout"
+    else:
+        category = "test_failure"
+    return CodeExecutionResult(
+        compile_status="success",
+        runtime_status="success",
+        tests_passed=passed,
+        tests_total=total,
+        timeout=any_timeout,
+        exit_code=0,
+        failure_category=category,
+        stdout="",
+        stderr=last_stderr[:500],
+    )
+
+
 def run_python_code(
     candidate_code: str, test_code: str, timeout_seconds: float = 5.0
 ) -> CodeExecutionResult:

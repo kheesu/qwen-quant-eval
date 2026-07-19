@@ -37,6 +37,16 @@ BENCHMARK_REGISTRY: dict[str, Benchmark] = {
         ExactMatchBenchmark("humaneval-plus"),
         ExactMatchBenchmark("mbpp-plus"),
         ExactMatchBenchmark("ifeval"),
+        MultipleChoiceBenchmark("longbench-v2"),
+        ExactMatchBenchmark("jsonschema-bench"),
+        ExactMatchBenchmark("livecodebench"),
+        # BFCL: function schemas embedded in the prompt (text mode), scored by
+        # the tool_calls evaluator over expected["tool_calls_possible"].
+        ExactMatchBenchmark("bfcl-v4"),
+        # RULER: repository-owned synthetic generator (ruler_synthetic.py),
+        # scored by the retrieval evaluator on planted needles. Rendered as a
+        # single request like the exact-match family.
+        ExactMatchBenchmark("ruler"),
     )
 }
 

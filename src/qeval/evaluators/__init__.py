@@ -17,6 +17,7 @@ from qeval.evaluators.latency import LatencyEvaluator, TokenCountConsistencyEval
 from qeval.evaluators.math_answer import MathAnswerEvaluator
 from qeval.evaluators.multiple_choice import MultipleChoiceEvaluator
 from qeval.evaluators.retrieval import RetrievalEvaluator
+from qeval.evaluators.tool_calls import ToolCallEvaluator
 
 EVALUATOR_REGISTRY: dict[str, Evaluator] = {
     e.evaluator_id: e
@@ -33,6 +34,7 @@ EVALUATOR_REGISTRY: dict[str, Evaluator] = {
         MultipleChoiceEvaluator(),
         MathAnswerEvaluator(),
         CodeExecutionEvaluator(),
+        ToolCallEvaluator(),
     )
 }
 

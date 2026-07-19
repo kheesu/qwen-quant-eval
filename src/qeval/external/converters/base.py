@@ -171,7 +171,18 @@ def run_conversion(
 
 
 def _build_registry() -> dict[str, ConverterSpec]:
-    from qeval.external.converters import aime, evalplus, gpqa, ifeval, mmlu_pro, processbench
+    from qeval.external.converters import (
+        aime,
+        bfcl,
+        evalplus,
+        gpqa,
+        ifeval,
+        jsonschema_bench,
+        livecodebench,
+        longbench_v2,
+        mmlu_pro,
+        processbench,
+    )
 
     specs = [
         mmlu_pro.SPEC,
@@ -181,6 +192,10 @@ def _build_registry() -> dict[str, ConverterSpec]:
         evalplus.MBPP_SPEC,
         processbench.SPEC,
         ifeval.SPEC,
+        longbench_v2.SPEC,
+        jsonschema_bench.SPEC,
+        livecodebench.SPEC,
+        bfcl.SPEC,
     ]
     return {spec.benchmark_id: spec for spec in specs}
 

@@ -18,11 +18,12 @@ def test_benchmark_verify_succeeds_on_real_dataset(monkeypatch) -> None:  # noqa
 
 def test_benchmark_verify_fails_closed_on_unprepared_external(monkeypatch) -> None:  # noqa: ANN001
     monkeypatch.chdir(REPO_ROOT)
-    # RULER has no converter yet and no prepared dataset, so verify must fail
-    # closed. (ProcessBench, MMLU-Pro, etc. now have converters and may have a
+    # BFCL v4 still has no converter and no prepared dataset, so verify must
+    # fail closed. (RULER now has a repository-owned generator; MMLU-Pro,
+    # LongBench v2, JSONSchemaBench, etc. now have converters and may have a
     # locally-prepared, gitignored dataset present.)
     result = runner.invoke(
-        app, ["benchmark", "verify", "--config", "configs/benchmarks/ruler.yaml"]
+        app, ["benchmark", "verify", "--config", "configs/benchmarks/bfcl_v4.yaml"]
     )
     assert result.exit_code != 0
 

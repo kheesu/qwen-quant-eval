@@ -1,6 +1,14 @@
-# Harness x quant sweep (spec section 22.3). Only reference-tool-loop is
-# validated today; the other four harnesses raise ExternalToolUnavailable
-# until installed (see manifests/harness_sources.yaml).
+# Harness x quant sweep (project map §22.3) — the same weight-quant levels run
+# through every agent harness.
+#
+# DELIBERATELY plan-only (schema_version 1), NOT `sweep run`-runnable: agent
+# harnesses and agent-benchmark configs are not BenchmarkDefinitions, and
+# `qeval sweep run` only accepts BenchmarkDefinition entries on its benchmark
+# axis (it rejects harness/agent/suite/raw-jsonl entries). Agent trajectories
+# run through `qeval agent run --harness ...` per (harness, quant) cell; this
+# file stays a `sweep plan` manifest of the intended matrix. Only
+# reference-tool-loop is validated today; the other four harnesses raise
+# ExternalToolUnavailable until installed (see manifests/harness_sources.yaml).
 schema_version: 1
 id: harness-quant-core
 description: Same weight-quant levels run through every agent harness.

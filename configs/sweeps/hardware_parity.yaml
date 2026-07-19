@@ -1,6 +1,15 @@
-# Hardware parity sweep (spec section 22.7): identical GGUF files, DGX
-# llama.cpp CUDA vs Mac llama.cpp Metal. Neither backend has been built yet
-# (see infra/llama_cpp/README.md — no nvcc / not macOS on the authoring machine).
+# Hardware parity (project map §22.7 / §11): identical GGUF files, DGX
+# llama.cpp CUDA vs Mac llama.cpp Metal.
+#
+# DELIBERATELY plan-only (schema_version 1), NOT `sweep run`-runnable: the two
+# hosts need different engine configs (llama_cpp_cuda vs llama_cpp_metal), and
+# as with engine_parity, `sweep run` cannot couple the engine to the hardware
+# dimension. It is also a two-machine comparison that no single `sweep run`
+# invocation can execute. Run the SAME experiment config on each host (point it
+# at the matching engine config), then reconcile with `qeval export` +
+# `qeval analyze` on the shared condition_id — the GGUF file hash is identical,
+# so only hardware/runtime differs. Neither backend is built yet
+# (see infra/llama_cpp/README.md — no nvcc / not macOS on the authoring host).
 schema_version: 1
 id: hardware-parity
 description: Identical GGUF weights compared across CUDA and Metal llama.cpp builds.

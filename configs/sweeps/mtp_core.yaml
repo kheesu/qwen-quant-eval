@@ -1,17 +1,71 @@
-# MTP sweep (spec section 17). See src/qeval/performance/mtp.py for the
-# acceptance-statistics extraction (marked unavailable, never inferred from
-# throughput, if the engine doesn't expose it).
-schema_version: 1
+# Project map §17 / Section E — MTP depth sweep. See src/qeval/performance/mtp.py
+# for the acceptance-statistics extraction (marked unavailable, never inferred
+# from throughput, if the engine doesn't expose it).
+#
+# schema_version 2: runnable by `qeval sweep run`. MTP requires an MTP-tensor
+# build, so the weight axis is pinned to the single registered MTP-enabled GGUF
+# (qwen36-27b-gguf-mtp-q4-k-m) rather than the plain quant ladder — you cannot
+# sweep MTP over builds whose MTP tensors were dropped at conversion. depth 0 is
+# the MTP-off control; each depth>0 cell enables speculation with that many
+# draft tokens. Greedy output identity between depth 0 and depth>0 is the
+# correctness check (project map §9 completion criterion).
+#
+# The reference tool-loop harness (map's Section-E tool-use workload) is not a
+# BenchmarkDefinition — run it via `qeval agent run` at the same depths.
+schema_version: 2
 id: mtp-core
-description: MTP depth sweep across weight quantizations and workload categories.
+description: MTP depth sweep on the MTP-enabled Q4_K_M build across workloads (DGX, llama.cpp).
+base_experiment: configs/experiments/smoke.yaml
 dimensions:
-  weight_quant: [bf16, q4_k_m, q3_k_m]
   mtp_depth: [0, 1, 2, 3, 4, 5]
 fixed:
+  weight_quant: mtp_q4_k_m
   engine: llama-cpp-cuda
   kv_cache: f16_f16
 benchmarks:
   - configs/benchmarks/humaneval_plus.yaml
   - configs/benchmarks/aime_2025.yaml
   - configs/benchmarks/custom_structured.yaml
-  - configs/harnesses/reference_tool_loop.yaml
+dimension_bindings:
+  mtp_depth:
+    kind: override_map
+    condition_dimension: mtp_depth
+    values:
+      "0":
+        - generation.mtp_enabled=false
+        - generation.mtp_num_speculative_tokens=0
+      "1":
+        - generation.mtp_enabled=true
+        - generation.mtp_num_speculative_tokens=1
+      "2":
+        - generation.mtp_enabled=true
+        - generation.mtp_num_speculative_tokens=2
+      "3":
+        - generation.mtp_enabled=true
+        - generation.mtp_num_speculative_tokens=3
+      "4":
+        - generation.mtp_enabled=true
+        - generation.mtp_num_speculative_tokens=4
+      "5":
+        - generation.mtp_enabled=true
+        - generation.mtp_num_speculative_tokens=5
+  weight_quant:
+    kind: override_map
+    condition_dimension: weight_quant
+    values:
+      mtp_q4_k_m:
+        - model.manifest_id=qwen36-27b-gguf-mtp-q4-k-m
+        - model.local_path=qwen36-27b-gguf-mtp-q4-k-m/Qwen3.6-27B-Q4_K_M.gguf
+        - model.expected_sha256=a7cbd3ecc0e3f9b333edee61ae66bc87ed713c5d49587a8355814722ed329e0f
+        - model.format=gguf
+        - model.quantization=Q4_K_M
+  engine:
+    kind: engine_include
+    condition_dimension: engine
+    engine_configs:
+      llama-cpp-cuda: configs/engines/llama_cpp_cuda.yaml
+  kv_cache:
+    kind: overrides
+    condition_dimension: kv_format
+    overrides:
+      - "generation.kv_cache_precision={value}"

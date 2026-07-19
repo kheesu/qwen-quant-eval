@@ -1,15 +1,22 @@
-# NOT YET RUNNABLE — Berkeley Function Calling Leaderboard v4 (spec 10.1). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/bfcl-v4/ is populated by a (not-yet-written) preparation script.
+# BFCL v4 — Berkeley Function-Calling Leaderboard (project map §10.1).
+# Converter: qeval.external.converters.bfcl. Function schemas are embedded in
+# the prompt (textual/prompting mode); scored by the tool_calls evaluator with
+# BFCL possible-answer semantics (expected["tool_calls_possible"]).
+# Prepare with: qeval benchmark prepare --config configs/benchmarks/bfcl_v4.yaml
+# (network-gated). Fails closed until datasets/prepared/bfcl-v4/ exists.
+# Single-turn AST categories only; multi-turn/executable categories are skipped
+# by the converter (counted).
 schema_version: 1
 id: bfcl-v4
 family: tool_calling
-description: Berkeley Function Calling Leaderboard v4 (spec 10.1). Not yet prepared.
+description: BFCL single-turn function-calling (AST) in textual prompting mode.
 revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
 dataset_path: datasets/prepared/bfcl-v4/examples.jsonl
-evaluator: n/a
+evaluator: tool_calls
 external_source:
   manifest_id: bfcl
   revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
 subsets:
   full: {}
+  screening:
+    max_samples: 200

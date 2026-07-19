@@ -1,0 +1,77 @@
+# First real-engine experiment: Qwen3.6-27B Q4_K_M GGUF on llama.cpp CUDA
+# (DGX Spark). This is the vehicle for the first end-to-end run against real
+# weights and, with a BF16 counterpart, for the §3.2 parity checks.
+#
+# It resolves and hashes on any host, but `qeval run` FAILS CLOSED at model
+# verification until the GGUF is deliberately downloaded under
+# $QEVAL_MODEL_ROOT (the file's sha256 must match the frozen manifest) and the
+# llama.cpp CUDA server is built + reachable. Nothing here is validated on
+# hardware yet.
+#
+# Run (on the DGX, after download + build + launching llama-server):
+#   uv run qeval engine health --config configs/engines/llama_cpp_cuda.yaml
+#   uv run qeval run --config configs/experiments/qwen36_q4_llama_cpp.yaml
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: qwen36-q4km-llama-cpp
+  description: Q4_K_M GGUF on llama.cpp CUDA — first real-engine smoke / parity vehicle.
+  seed: 42
+  tags:
+    - real-engine
+    - llama-cpp
+    - gguf
+    - q4_k_m
+
+# Real registered manifest. local_path must be one of the files listed in the
+# manifest for manifest_id, and expected_sha256 must match that file's declared
+# hash (the frozen HF LFS oid). qeval cross-checks both before hashing the file.
+model:
+  manifest_id: qwen36-27b-gguf-q4-k-m
+  local_path: qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf
+  expected_sha256: 8739a0cbb80036e5dbdced2085f142b8ba86e3235db8b8039b3769fe5fc70843
+  format: gguf
+  quantization: Q4_K_M
+  tokenizer_source: embedded
+  revision: "4612927928b49982f8319dc3e2e6f62b9b73b192"
+
+# Experiment-facing benchmark section (BenchmarkSection shape). A standalone
+# `qeval run` of this config evaluates MMLU-Pro; a `qeval suite run` with
+# configs/benchmark_suites/model_core.yaml replaces this per benchmark.
+benchmark:
+  id: mmlu-pro
+  dataset_path: datasets/prepared/mmlu-pro/examples.jsonl
+  split: test
+  max_samples: 64
+
+generation:
+  mode: chat
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_output_tokens: 2048
+  stop: []
+  context_length: 4096
+  concurrency: 1
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

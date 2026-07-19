@@ -38,13 +38,15 @@ On top of the bootstrap harness above, this repository also implements:
 - **External benchmarks**: a converter layer (`qeval.external.converters`)
   turns upstream Hugging Face datasets into canonical
   `datasets/prepared/<id>/examples.jsonl` via `qeval benchmark prepare`
-  (explicit, network-gated). Converters ship for the core set — **MMLU-Pro,
-  GPQA Diamond (gated), AIME 2025, HumanEval+/MBPP+, IFEval, ProcessBench** —
-  each wired to a real evaluator, with frozen screening subsets. The prepared
-  data is gitignored (derived/licensed); a committed `prepare_manifest.json`
-  records provenance. The remaining wrappers (LiveCodeBench, BFCL, RULER,
-  LongBench v2, JSONSchemaBench, m-ifeval-ja) stay pinned-but-fail-closed until
-  a converter is added.
+  (explicit, network-gated). Converters ship for **MMLU-Pro,
+  GPQA Diamond (gated), AIME 2025, HumanEval+/MBPP+, IFEval, ProcessBench,
+  LongBench v2, JSONSchemaBench, LiveCodeBench, and BFCL v4** — each wired to a
+  real evaluator, with frozen screening subsets. The prepared data is
+  gitignored (derived/licensed); a committed `prepare_manifest.json` records
+  provenance. **RULER** is repository-owned instead: a deterministic offline
+  generator (`qeval.benchmarks.ruler_synthetic`, run via
+  `scripts/generate_ruler.py`) produces the needle/multi-key/distractor/
+  variable-tracking shapes with no network or external mirror.
 - **Fidelity (RQ1)**: teacher-forced logprob scoring and perplexity against
   vLLM/llama.cpp (`qeval fidelity perplexity`, `qeval divergence teacher-forced
   trace|compare`) — top-k-truncated KL, top-1 agreement, and top-k overlap
@@ -95,9 +97,11 @@ benchmark and the reference harness end to end against the mock engine.
   carry `validated_on_hardware: false` — see each `README.md`.
 - The fidelity, sweep-run, and mini-SWE-agent paths are implemented and
   mock-tested but not validated against a real engine/model/tool.
-- Remaining external benchmarks (LiveCodeBench, BFCL, RULER, LongBench v2,
-  JSONSchemaBench, m-ifeval-ja) have no converter yet; IFEval converts only the
-  ~52% of rows whose instruction types are implemented. No dashboards, no
+- Benchmark caveats: IFEval converts only the ~52% of rows whose instruction
+  types are implemented; LiveCodeBench and BFCL convert their stdin/stdout and
+  single-turn-AST subsets respectively (functional / multi-turn / executable
+  items are skipped and counted); RULER's synthetic context length is a
+  word-count estimate pending exact-tokenizer alignment. No dashboards, no
   distributed execution, no automated quantization. These are deliberately
   deferred — the goal is a stable, honest foundation, not full coverage.
 

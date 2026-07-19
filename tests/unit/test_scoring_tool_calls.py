@@ -62,3 +62,83 @@ def test_syntax_invalid_when_any_call_malformed() -> None:
     actual = [{"name": "search", "arguments": {"q": "x"}}, {"arguments": {}}]
     score = score_tool_calls(actual, [])
     assert not score.syntax_valid
+
+
+# --- parse_tool_calls -------------------------------------------------------
+
+from qeval.scoring.tool_calls import parse_tool_calls, score_tool_calls_possible  # noqa: E402
+
+
+def test_parse_python_call_syntax() -> None:
+    calls = parse_tool_calls("[get_weather(city='Paris', unit='celsius')]")
+    assert calls == [{"name": "get_weather", "arguments": {"city": "Paris", "unit": "celsius"}}]
+
+
+def test_parse_multiple_python_calls_and_dotted_name() -> None:
+    calls = parse_tool_calls("[math.factorial(n=5), inc(x=1)]")
+    assert [c["name"] for c in calls] == ["math.factorial", "inc"]
+    assert calls[0]["arguments"] == {"n": 5}
+
+
+def test_parse_json_array_and_object() -> None:
+    assert parse_tool_calls('[{"name": "f", "arguments": {"a": 1}}]') == [
+        {"name": "f", "arguments": {"a": 1}}
+    ]
+    assert parse_tool_calls('{"tool": "f", "arguments": {"a": 1}}') == [
+        {"tool": "f", "arguments": {"a": 1}}
+    ]
+
+
+def test_parse_ignores_surrounding_prose() -> None:
+    assert parse_tool_calls("Sure, here you go: [f(a=1)] done") == [
+        {"name": "f", "arguments": {"a": 1}}
+    ]
+
+
+def test_parse_returns_empty_on_garbage() -> None:
+    assert parse_tool_calls("I cannot help with that.") == []
+
+
+# --- score_tool_calls_possible (BFCL acceptable-value lists) -----------------
+
+_GT = [{"get_weather": {"city": ["Paris", "Paris, France"], "unit": ["celsius", ""]}}]
+
+
+def test_possible_exact_and_optional_param() -> None:
+    assert score_tool_calls_possible(
+        [{"name": "get_weather", "arguments": {"city": "Paris", "unit": "celsius"}}], _GT
+    ).arguments_correct
+    # 'unit' acceptable list contains "" -> optional, may be omitted
+    assert score_tool_calls_possible(
+        [{"name": "get_weather", "arguments": {"city": "Paris"}}], _GT
+    ).arguments_correct
+
+
+def test_possible_wrong_value_and_extra_arg_rejected() -> None:
+    assert not score_tool_calls_possible(
+        [{"name": "get_weather", "arguments": {"city": "Berlin"}}], _GT
+    ).arguments_correct
+    assert not score_tool_calls_possible(
+        [{"name": "get_weather", "arguments": {"city": "Paris", "zip": "75000"}}], _GT
+    ).arguments_correct
+
+
+def test_possible_type_tolerant_comparison() -> None:
+    gt = [{"add": {"a": [1], "b": [2]}}]
+    assert score_tool_calls_possible(
+        [{"name": "add", "arguments": {"a": "1", "b": 2}}], gt
+    ).arguments_correct
+
+
+def test_possible_does_not_coerce_booleans_to_numbers() -> None:
+    gt = [{"toggle": {"flag": [1]}}]
+    # True == 1 in Python, but a bool must not satisfy a numeric ground truth
+    assert not score_tool_calls_possible(
+        [{"name": "toggle", "arguments": {"flag": True}}], gt
+    ).arguments_correct
+
+
+def test_possible_missing_and_extra_counts() -> None:
+    score = score_tool_calls_possible([], _GT)
+    assert score.missing_calls == 1
+    assert not score.function_correct

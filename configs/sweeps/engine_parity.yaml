@@ -1,6 +1,17 @@
-# Engine parity sweep (spec section 22.6). Requires both llama.cpp and vLLM
-# validated on the DGX Spark — neither is validated on real hardware yet
-# (see infra/llama_cpp/README.md, infra/vllm/README.md).
+# Engine parity (project map §22.6 / §10.1) — vLLM vs llama.cpp on the DGX at
+# matched BF16 precision.
+#
+# DELIBERATELY plan-only (schema_version 1), NOT `sweep run`-runnable, for two
+# structural reasons:
+#   1. The two engines need DIFFERENT model files (vLLM: BF16 safetensors;
+#      llama.cpp: a BF16 GGUF that has not been produced yet — see
+#      weight_quant_core header). `sweep run`'s dimension_bindings are
+#      independent per dimension, so "model depends on engine" is not
+#      expressible — a single engine dimension cannot also switch the model.
+#   2. Parity is a paired A-vs-B comparison, best run as two standalone
+#      experiment configs and reconciled with `qeval export` + `qeval analyze`.
+# Run the llama.cpp arm from configs/experiments/qwen36_q4_llama_cpp.yaml (swap
+# to a BF16 GGUF once built); author a vLLM BF16 counterpart alongside it.
 schema_version: 1
 id: engine-parity
 description: vLLM vs llama.cpp on the DGX at matched precision, then matched-memory configurations.

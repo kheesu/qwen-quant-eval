@@ -2,7 +2,12 @@
 repository-authored code only — see the module docstring on why nothing
 riskier is ever run here."""
 
-from qeval.scoring.code_execution import run_python_code, run_python_tests
+from qeval.scoring.code_execution import (
+    _normalize_stdout,
+    run_python_code,
+    run_python_stdio_tests,
+    run_python_tests,
+)
 
 
 def test_passing_tests() -> None:
@@ -58,3 +63,54 @@ def test_no_network_module_available_in_isolated_mode() -> None:
     # directory / site-packages environment beyond the stdlib.
     result = run_python_code("import this_module_does_not_exist", "pass")
     assert result.runtime_status == "failure"
+
+
+_SUM = "a, b = map(int, input().split())\nprint(a + b)\n"
+
+
+def test_stdio_all_cases_pass() -> None:
+    tests = [{"input": "1 1\n", "output": "2\n"}, {"input": "2 3\n", "output": "5"}]
+    result = run_python_stdio_tests(_SUM, tests)
+    assert result.compile_status == "success"
+    assert result.tests_passed == 2
+    assert result.tests_total == 2
+    assert result.failure_category == "none"
+
+
+def test_stdio_wrong_output_fails_that_case_only() -> None:
+    tests = [{"input": "1 1\n", "output": "2\n"}, {"input": "2 3\n", "output": "999\n"}]
+    result = run_python_stdio_tests(_SUM, tests)
+    assert result.tests_passed == 1
+    assert result.failure_category == "test_failure"
+
+
+def test_stdio_output_comparison_ignores_trailing_whitespace() -> None:
+    # candidate prints "5\n"; expected has extra trailing spaces/newlines
+    tests = [{"input": "2 3\n", "output": "5   \n\n"}]
+    assert run_python_stdio_tests(_SUM, tests).tests_passed == 1
+
+
+def test_stdio_syntax_error_is_compile_failure() -> None:
+    result = run_python_stdio_tests("def (:\n", [{"input": "", "output": ""}])
+    assert result.compile_status == "failure"
+    assert result.failure_category == "compile_failure"
+    assert result.tests_passed == 0
+
+
+def test_stdio_runtime_crash_on_input_is_a_test_failure() -> None:
+    result = run_python_stdio_tests("raise SystemExit(1)\n", [{"input": "x\n", "output": "y\n"}])
+    assert result.compile_status == "success"
+    assert result.tests_passed == 0
+    assert result.failure_category == "test_failure"
+
+
+def test_stdio_per_case_timeout_counts_as_failure() -> None:
+    code = "import sys\ndata = sys.stdin.read()\nwhile True:\n    pass\n"
+    result = run_python_stdio_tests(code, [{"input": "x\n", "output": "y\n"}], timeout_seconds=1.0)
+    assert result.timeout
+    assert result.tests_passed == 0
+
+
+def test_normalize_stdout_helper() -> None:
+    assert _normalize_stdout("a \nb\n\n\n") == "a\nb"
+    assert _normalize_stdout("x\r\ny\r\n") == "x\ny"

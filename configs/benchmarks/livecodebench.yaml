@@ -1,15 +1,25 @@
-# NOT YET RUNNABLE — LiveCodeBench, fixed 150-250 task subset (spec 8.5). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/livecodebench/ is populated by a (not-yet-written) preparation script.
+# LiveCodeBench — recent competitive-programming code generation (project map §8.5).
+# Converter: qeval.external.converters.livecodebench (livecodebench/code_generation_lite).
+# Scored by the code_execution evaluator via the stdin/stdout harness
+# (expected["stdio_tests"]). stdin-type problems only; functional-type are
+# skipped by the converter (counted).
+# Prepare with: qeval benchmark prepare --config configs/benchmarks/livecodebench.yaml
+# (network-gated). Fails closed until datasets/prepared/livecodebench/ exists.
+# Pin a fixed DATE-STRATIFIED subset (§8.5): freeze on metadata.contest_date
+# with scripts/freeze_subset.py; do not point at a moving partition.
 schema_version: 1
 id: livecodebench
 family: code
-description: LiveCodeBench, fixed 150-250 task subset (spec 8.5). Not yet prepared.
+description: LiveCodeBench stdin/stdout competitive-programming tasks (date-stratified subset).
 revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
 dataset_path: datasets/prepared/livecodebench/examples.jsonl
-evaluator: n/a
+evaluator: code_execution
 external_source:
   manifest_id: livecodebench
   revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
+generation_overrides:
+  max_output_tokens: 2048
 subsets:
   full: {}
+  screening:
+    max_samples: 200

@@ -1,13 +1,61 @@
-# Generation-length sweep (spec sections 13.3, 15.1).
-schema_version: 1
+# Project map §13.3 / §15.1 / Section C — target output-length sweep against the
+# long-generation checkpoint task (error accumulation with generated length).
+#
+# schema_version 2: runnable by `qeval sweep run`. Weight is pinned to the
+# registered Q4_K_M GGUF — this sweep isolates the effect of generation length
+# at one representative aggressive quant; the weight ladder itself is
+# weight_quant_core's job. (A BF16 anchor awaits a BF16 GGUF, see
+# weight_quant_core header.) The map's teacher-forced/free-running divergence
+# curves come from `qeval divergence`, not this length sweep.
+schema_version: 2
 id: generation-length-core
-description: Target output length sweep against custom long-generation tasks and performance workloads.
+description: Output-length sweep on Q4_K_M against long-generation checkpoint tasks (DGX, llama.cpp).
+base_experiment: configs/experiments/smoke.yaml
 dimensions:
   output_length_tokens: [128, 512, 2048, 8192]
 fixed:
-  weight_quant: bf16
+  weight_quant: q4_k_m
   engine: llama-cpp-cuda
   kv_cache: f16_f16
   mtp_depth: 0
+  # context must exceed the largest target output length (8192); the harness
+  # cross-validates max_output_tokens < context_length.
+  context_length: 16384
 benchmarks:
   - configs/benchmarks/custom_long_generation.yaml
+dimension_bindings:
+  output_length_tokens:
+    kind: overrides
+    condition_dimension: output_length_target
+    overrides:
+      - "generation.max_output_tokens={value}"
+  weight_quant:
+    kind: override_map
+    condition_dimension: weight_quant
+    values:
+      q4_k_m:
+        - model.manifest_id=qwen36-27b-gguf-q4-k-m
+        - model.local_path=qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf
+        - model.expected_sha256=8739a0cbb80036e5dbdced2085f142b8ba86e3235db8b8039b3769fe5fc70843
+        - model.format=gguf
+        - model.quantization=Q4_K_M
+  engine:
+    kind: engine_include
+    condition_dimension: engine
+    engine_configs:
+      llama-cpp-cuda: configs/engines/llama_cpp_cuda.yaml
+  kv_cache:
+    kind: overrides
+    condition_dimension: kv_format
+    overrides:
+      - "generation.kv_cache_precision={value}"
+  mtp_depth:
+    kind: overrides
+    condition_dimension: mtp_depth
+    overrides:
+      - "generation.mtp_num_speculative_tokens={value}"
+  context_length:
+    kind: overrides
+    condition_dimension: context_length
+    overrides:
+      - "generation.context_length={value}"

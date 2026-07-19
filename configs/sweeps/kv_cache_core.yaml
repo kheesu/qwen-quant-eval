@@ -1,10 +1,20 @@
-# KV-cache sweep (spec section 16). See src/qeval/performance/kv_cache.py for
-# the engine-confirmation check applied before any request is submitted.
-schema_version: 1
+# Project map §16 / Section D — KV-cache precision x weight precision at a
+# fixed long context. See src/qeval/performance/kv_cache.py for the
+# engine-confirmation check applied before any request is submitted (the engine
+# must report the KV format it actually ran, never inferred from a launch flag).
+#
+# schema_version 2: runnable by `qeval sweep run`. Weight ladder is limited to
+# registered GGUF levels; a high anchor (Q8_0) stands in for BF16 until a BF16
+# GGUF is produced (see weight_quant_core header). The reference tool-loop
+# harness that belonged to the map's Section-D structured/tool checks is NOT a
+# BenchmarkDefinition and cannot ride the `sweep run` benchmark axis — run it
+# separately via `qeval agent run` at the same weight x kv cells.
+schema_version: 2
 id: kv-cache-core
-description: KV-cache format sweep across weight quantizations.
+description: KV-cache format x weight-quant factorial at 32K context (DGX, llama.cpp).
+base_experiment: configs/experiments/smoke.yaml
 dimensions:
-  weight_quant: [bf16, q4_k_m, q3_k_m]
+  weight_quant: [q8_0, q4_k_m, iq2_m]
   kv_cache: [f16_f16, q8_q8, q4_q4]
 fixed:
   engine: llama-cpp-cuda
@@ -13,5 +23,47 @@ fixed:
 benchmarks:
   - configs/benchmarks/ruler.yaml
   - configs/benchmarks/custom_context_retention.yaml
-  - configs/harnesses/reference_tool_loop.yaml
   - configs/benchmarks/jsonschema_bench.yaml
+dimension_bindings:
+  weight_quant:
+    kind: override_map
+    condition_dimension: weight_quant
+    values:
+      q8_0:
+        - model.manifest_id=qwen36-27b-gguf-q8-0
+        - model.local_path=qwen36-27b-gguf-q8-0/Qwen_Qwen3.6-27B-Q8_0.gguf
+        - model.expected_sha256=aca14ee02bc555ce6703fd0e7d4518c92e731bc3b3d05b1af428fd015c28286f
+        - model.format=gguf
+        - model.quantization=Q8_0
+      q4_k_m:
+        - model.manifest_id=qwen36-27b-gguf-q4-k-m
+        - model.local_path=qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf
+        - model.expected_sha256=8739a0cbb80036e5dbdced2085f142b8ba86e3235db8b8039b3769fe5fc70843
+        - model.format=gguf
+        - model.quantization=Q4_K_M
+      iq2_m:
+        - model.manifest_id=qwen36-27b-gguf-iq2-m
+        - model.local_path=qwen36-27b-gguf-iq2-m/Qwen_Qwen3.6-27B-IQ2_M.gguf
+        - model.expected_sha256=df70ee8d55f6fa6e3e12ebbd5752657540d187b507883904a351379b217748ee
+        - model.format=gguf
+        - model.quantization=IQ2_M
+  kv_cache:
+    kind: overrides
+    condition_dimension: kv_format
+    overrides:
+      - "generation.kv_cache_precision={value}"
+  engine:
+    kind: engine_include
+    condition_dimension: engine
+    engine_configs:
+      llama-cpp-cuda: configs/engines/llama_cpp_cuda.yaml
+  mtp_depth:
+    kind: overrides
+    condition_dimension: mtp_depth
+    overrides:
+      - "generation.mtp_num_speculative_tokens={value}"
+  context_length:
+    kind: overrides
+    condition_dimension: context_length
+    overrides:
+      - "generation.context_length={value}"

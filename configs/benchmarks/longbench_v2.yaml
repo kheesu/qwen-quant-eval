@@ -1,15 +1,20 @@
-# NOT YET RUNNABLE — LongBench v2, fixed ~150-example subset (spec 12.2). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/longbench-v2/ is populated by a (not-yet-written) preparation script.
+# LongBench v2 — four-way multiple-choice long-context (project map §12.2).
+# Converter: qeval.external.converters.longbench_v2 (THUDM/LongBench-v2).
+# Prepare with: qeval benchmark prepare --config configs/benchmarks/longbench_v2.yaml
+# (network-gated). Fails closed until datasets/prepared/longbench-v2/ exists.
+# Rendered/scored as multiple_choice (letter answer); it is a long-context task
+# by nature but multiple-choice by mechanics.
 schema_version: 1
 id: longbench-v2
-family: long_context
-description: LongBench v2, fixed ~150-example subset (spec 12.2). Not yet prepared.
+family: multiple_choice
+description: LongBench v2 four-way multiple-choice long-context questions.
 revision: 2e00731f8d0bff23dc4325161044d0ed8af94c1e
 dataset_path: datasets/prepared/longbench-v2/examples.jsonl
-evaluator: n/a
+evaluator: multiple_choice
 external_source:
   manifest_id: longbench-v2
   revision: 2e00731f8d0bff23dc4325161044d0ed8af94c1e
 subsets:
   full: {}
+  screening:
+    max_samples: 150

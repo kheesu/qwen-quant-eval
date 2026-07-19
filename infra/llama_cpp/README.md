@@ -37,6 +37,32 @@ Both scripts are idempotent: re-running them re-fetches the pinned commit,
 re-verifies it, and rebuilds. Output binaries land in
 `.vendor/llama.cpp/build-{cuda,metal}/bin/`.
 
+## Producing the controlled GGUF track (project map §4.1)
+
+`produce_controlled_gguf.sh` builds the **causal weight-quantization
+experiment's** files from one BF16 source, one toolchain, and one importance
+matrix — BF16 safetensors → BF16 GGUF → the full quant ladder
+(Q8_0, Q6_K, Q5_K_M, Q4_K_M, IQ4_XS, Q3_K_M, IQ3_XS, IQ2_M), matching the
+`configs/models/qwen36-27b-gguf-*.yaml` manifests. This is distinct from the
+*community* GGUF track (§4.2), whose files are downloaded and whose hashes are
+the bartowski LFS oids currently frozen in those manifests.
+
+```bash
+export QEVAL_MODEL_ROOT=/path/to/models        # holds qwen36-27b-bf16/ (safetensors)
+./infra/llama_cpp/build_cuda.sh                # or build_metal.sh, first
+./infra/llama_cpp/produce_controlled_gguf.sh \
+    --backend cuda \
+    --calib datasets/calibration/qeval_imatrix_calib.txt
+```
+
+It is fail-closed: it refuses to run without the built binaries, the BF16
+checkpoint, and (for the IQ levels) a calibration corpus for the imatrix
+(`--skip-imatrix` builds only the K-quant levels). After writing each file it
+prints the `sha256`/size to record in the matching manifest; then
+`qeval model verify` can check it. **Locally-built files will not match the
+frozen community oids** — the controlled track has its own hashes, so record
+them into controlled-track manifests, not over the community ones.
+
 ## Health checks
 
 Once built, launch the server manually to confirm it serves before wiring up

@@ -1,16 +1,18 @@
-# NOT YET RUNNABLE — Official JSONSchemaBench, fixed 500-schema subset (spec 11.1). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/jsonschema-bench/ is populated by a (not-yet-written) preparation script.
+# JSONSchemaBench — JSON-Schema-conformant generation (project map §11.1).
+# Converter: qeval.external.converters.jsonschema_bench (epfl-dlab/JSONSchemaBench).
+# Prepare with: qeval benchmark prepare --config configs/benchmarks/jsonschema_bench.yaml
+# (network-gated). Fails closed until datasets/prepared/jsonschema-bench/ exists.
 schema_version: 1
 id: jsonschema-bench
 family: structured_output
-description: Official JSONSchemaBench, fixed 500-schema subset (spec 11.1). Not yet
-  prepared.
+description: JSONSchemaBench — generate a JSON value that validates against a given schema.
 revision: ba103c73756198dd9b149ddc7db7867da7a077f6
 dataset_path: datasets/prepared/jsonschema-bench/examples.jsonl
-evaluator: n/a
+evaluator: json_schema_validity
 external_source:
   manifest_id: jsonschemabench
   revision: ba103c73756198dd9b149ddc7db7867da7a077f6
 subsets:
   full: {}
+  screening:
+    max_samples: 500

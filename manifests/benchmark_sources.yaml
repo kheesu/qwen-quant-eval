@@ -9,9 +9,10 @@
 # and writes datasets/prepared/<id>/. Those converters do NOT need the git
 # clones below; the clones remain the pinned reference for the official runners.
 # GPQA is gated: accept its terms on the Hub and provide HF_TOKEN (or a cached
-# huggingface token) before preparing it. The remaining sources (LiveCodeBench,
-# LongBench v2, BFCL, JSONSchemaBench, RULER, terminal-bench, swe-bench,
-# m-ifeval-ja) have no converter yet and stay clone-only / fail-closed.
+# huggingface token) before preparing it. LiveCodeBench, LongBench v2, BFCL, and
+# JSONSchemaBench now have converters too (RULER is repository-owned — generated
+# offline by scripts/generate_ruler.py, no clone). Only the agent-benchmark
+# sources (terminal-bench, swe-bench) remain clone-only / fail-closed.
 # Nothing here triggers a download automatically (spec 5: "no silent downloads").
 sources:
   - id: lm-evaluation-harness
@@ -125,19 +126,6 @@ sources:
       full monorepo for one subdirectory is wasteful but this is the canonical
       upstream location; a sparse checkout should be used in prepare_ifeval.py.
       Not yet installed or run.
-
-  - id: m-ifeval-ja
-    repository: REPLACE_WITH_EXACT_REPOSITORY
-    commit: REPLACE_WITH_COMMIT
-    license: REPLACE_WITH_LICENSE
-    local_path: .vendor/m-ifeval-ja
-    acquisition:
-      method: git
-    validation:
-      required_files: []
-    notes: >
-      Not resolved — multiple Japanese IFEval-derivative benchmarks exist and this
-      needs a human decision on which exact one to pin before implementation.
 
   - id: terminal-bench
     repository: https://github.com/laude-institute/terminal-bench.git

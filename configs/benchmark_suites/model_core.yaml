@@ -1,0 +1,30 @@
+# Model-core benchmark suite (project map Section A / §5) — the standardized
+# capability battery run against every weight-quant condition at concurrency 1,
+# highest-precision cache, MTP off.
+#
+# This is the baseline capability battery only (knowledge/reasoning/math/code/
+# instruction following). Long-context (RULER, LongBench v2), structured output
+# (JSONSchemaBench), tool use (BFCL), and recent code (LiveCodeBench) are wired
+# too but belong to their own sweeps/sections, not this core battery — see
+# README §2 and the configs/sweeps/*.yaml.
+#
+# NOTE: this suite is consumed by `qeval suite run/plan`. `qeval sweep run` does
+# NOT expand suites — its `benchmarks:` axis takes individual BenchmarkDefinition
+# configs (see the core sweeps, which list the same definitions explicitly).
+schema_version: 1
+suite:
+  id: model-core-v1
+  description: Core capability battery (knowledge, reasoning, math, code, instruction following).
+benchmarks:
+  - config: configs/benchmarks/mmlu_pro.yaml        # general knowledge
+  - config: configs/benchmarks/gpqa_diamond.yaml    # hard reasoning (gated dataset)
+  - config: configs/benchmarks/aime_2025.yaml       # mathematics
+  - config: configs/benchmarks/humaneval_plus.yaml  # code (sandboxed execution)
+  - config: configs/benchmarks/mbpp_plus.yaml       # code (sandboxed execution)
+  - config: configs/benchmarks/ifeval.yaml          # instruction following
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

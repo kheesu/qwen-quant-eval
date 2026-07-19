@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "qeval human calibration label",
+  "description": "One human annotation of one reasoning trace (project map Section H/I). The authoritative (adjudicated) record maps onto CalibrationLabel.actual_* for `qeval judge calibrate`. See docs/human_calibration_protocol.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "example_id",
+    "annotator_id",
+    "role",
+    "trace_valid",
+    "first_error_step",
+    "error_type",
+    "severity",
+    "later_recovery",
+    "answer_supported_by_trace",
+    "looping",
+    "annotator_confidence"
+  ],
+  "properties": {
+    "example_id": {
+      "type": "string",
+      "description": "Pairing key back to the frozen subset and the captured trace."
+    },
+    "annotator_id": {
+      "type": "string",
+      "description": "Stable pseudonymous id of the labeler (never a real name in the data)."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["primary", "secondary", "adjudicator"],
+      "description": "Double-annotation role; the adjudicator record is authoritative when present."
+    },
+    "trace_valid": {
+      "type": "boolean",
+      "description": "Is the reasoning valid as a whole? -> CalibrationLabel.actual_trace_valid"
+    },
+    "first_error_step": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "1-based earliest genuinely-erroneous step against the shared segmentation; null if valid. -> CalibrationLabel.actual_first_error_step"
+    },
+    "error_type": {
+      "type": ["string", "null"],
+      "enum": [
+        null,
+        "invalid_inference",
+        "unsupported_assumption",
+        "constraint_loss",
+        "arithmetic_or_algebra_error",
+        "contradiction",
+        "failed_self_correction",
+        "forgotten_information",
+        "entity_substitution",
+        "retrieval_failure",
+        "distractor_capture",
+        "incorrect_state_update",
+        "repetition",
+        "oscillation",
+        "premature_termination",
+        "language_switch",
+        "syntax_corruption",
+        "wrong_tool",
+        "invalid_tool_arguments",
+        "ignored_tool_result",
+        "repeated_tool_calls",
+        "failure_to_terminate",
+        "other"
+      ],
+      "description": "Section-I failure taxonomy; null iff trace_valid is true."
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["none", "minor", "major", "critical"]
+    },
+    "later_recovery": {
+      "type": "boolean",
+      "description": "Did the model recover after the first error?"
+    },
+    "answer_supported_by_trace": {
+      "type": "boolean",
+      "description": "Does the final answer actually follow from the reasoning? The hidden-degradation signal."
+    },
+    "looping": {
+      "type": "boolean",
+      "description": "Repetition / oscillation / endless self-correction present."
+    },
+    "annotator_confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

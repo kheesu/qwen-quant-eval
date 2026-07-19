@@ -53,8 +53,147 @@ def test_registry_has_all_expected_converters() -> None:
         "mbpp-plus",
         "processbench",
         "ifeval",
+        "longbench-v2",
+        "jsonschema-bench",
+        "livecodebench",
+        "bfcl-v4",
     }
     assert get_converter("mmlu-pro").hf_repo == "TIGER-Lab/MMLU-Pro"
+
+
+def test_bfcl_maps_embeds_functions_and_scores() -> None:
+    from qeval.external.converters import bfcl
+
+    row = {
+        "id": "simple_42",
+        "question": [[{"role": "user", "content": "Weather in Paris in celsius?"}]],
+        "function": [
+            {
+                "name": "get_weather",
+                "description": "w",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"city": {"type": "string"}, "unit": {"type": "string"}},
+                    "required": ["city"],
+                },
+            }
+        ],
+        "ground_truth": [{"get_weather": {"city": ["Paris"], "unit": ["celsius", ""]}}],
+    }
+    ex = bfcl.map_row(row)
+    assert ex is not None
+    Example.model_validate(ex)
+    # function schema is embedded in the prompt (textual mode) and kept as tools
+    assert "get_weather" in ex["messages"][0]["content"]
+    assert [t["name"] for t in ex["tools"]] == ["get_weather"]
+    assert ex["expected"]["tool_calls_possible"] == row["ground_truth"]
+
+    # scored via the tool_calls evaluator with possible-answer semantics
+    assert _score(ex, "tool_calls", "[get_weather(city='Paris', unit='celsius')]") == 1.0
+    # optional 'unit' may be omitted (its acceptable list includes "")
+    assert _score(ex, "tool_calls", "[get_weather(city='Paris')]") == 1.0
+    assert _score(ex, "tool_calls", "[get_weather(city='Berlin')]") == 0.0
+    assert _score(ex, "tool_calls", "no tool call here") == 0.0
+
+    # rows without a question/function/ground-truth are skipped (counted)
+    assert bfcl.map_row({**row, "ground_truth": None}) is None
+    assert bfcl.map_row({**row, "function": []}) is None
+
+
+def test_livecodebench_maps_decodes_and_scores() -> None:
+    import base64 as _b64
+    import json as _json
+    import zlib as _zlib
+
+    from qeval.external.converters import livecodebench
+
+    private = [{"input": "2 3\n", "output": "5\n", "testtype": "stdin"}]
+    private_blob = _b64.b64encode(_zlib.compress(_json.dumps(private).encode())).decode()
+    row = {
+        "question_id": "q1",
+        "question_content": "Read two integers and print their sum.",
+        "platform": "codeforces",
+        "contest_date": "2025-06-01",
+        "difficulty": "easy",
+        "public_test_cases": _json.dumps(
+            [{"input": "1 1\n", "output": "2\n", "testtype": "stdin"}]
+        ),
+        "private_test_cases": private_blob,
+        "starter_code": "",
+    }
+    ex = livecodebench.map_row(row)
+    assert ex is not None
+    Example.model_validate(ex)
+    # public + base64+zlib-decoded private stdin cases both present
+    assert len(ex["expected"]["stdio_tests"]) == 2
+
+    correct = "```python\na, b = map(int, input().split())\nprint(a + b)\n```"
+    wrong = "```python\na, b = map(int, input().split())\nprint(a * b)\n```"
+    assert _score(ex, "code_execution", correct) == 1.0
+    assert _score(ex, "code_execution", wrong) == 0.0
+
+    # Functional-only problems are skipped (counted), not silently under-scored.
+    functional_cases = [{"input": "[1,2]", "output": "3", "testtype": "functional"}]
+    functional = dict(
+        row,
+        public_test_cases=_json.dumps(functional_cases),
+        private_test_cases="",
+    )
+    assert livecodebench.map_row(functional) is None
+    assert livecodebench.map_row({**row, "question_content": ""}) is None
+
+
+def test_longbench_v2_maps_and_scores() -> None:
+    from qeval.external.converters import longbench_v2
+
+    row = {
+        "_id": "q1",
+        "context": "A long document about colors and other topics.",
+        "question": "Which color is mentioned as the sky?",
+        "choice_A": "red",
+        "choice_B": "blue",
+        "choice_C": "green",
+        "choice_D": "black",
+        "answer": "B",
+        "domain": "single-doc",
+        "difficulty": "easy",
+    }
+    ex = longbench_v2.map_row(row)
+    assert ex is not None
+    Example.model_validate(ex)
+    assert ex["expected"]["choice_index"] == 1
+    assert ex["choices"] == ["red", "blue", "green", "black"]
+    assert _score(ex, "multiple_choice", "Final answer: B") == 1.0
+    assert _score(ex, "multiple_choice", "Final answer: A") == 0.0
+    # A row missing any option or the gold letter is skipped (counted), not
+    # partially converted.
+    assert longbench_v2.map_row({**row, "answer": "Z"}) is None
+    assert longbench_v2.map_row({**row, "choice_C": None}) is None
+    assert longbench_v2.map_row({**row, "context": ""}) is None
+
+
+def test_jsonschema_bench_maps_and_scores() -> None:
+    import json as _json
+
+    from qeval.external.converters import jsonschema_bench
+
+    schema = {
+        "type": "object",
+        "properties": {"n": {"type": "integer"}},
+        "required": ["n"],
+        "additionalProperties": False,
+    }
+    ex = jsonschema_bench.map_row({"unique_id": "s1", "json_schema": _json.dumps(schema)})
+    assert ex is not None
+    Example.model_validate(ex)
+    assert ex["expected"]["json_schema"]["required"] == ["n"]
+    assert _score(ex, "json_schema_validity", '{"n": 7}') == 1.0
+    assert _score(ex, "json_schema_validity", '{"n": "seven"}') == 0.0
+    # Absent / unparseable / structurally-invalid schemas are skipped, so the
+    # evaluator never sees a schema it would refuse to score.
+    assert jsonschema_bench.map_row({"unique_id": "x"}) is None
+    assert jsonschema_bench.map_row({"json_schema": "{not json"}) is None
+    assert jsonschema_bench.map_row({"json_schema": _json.dumps({"type": "not-a-type"})}) is None
 
 
 def test_mmlu_pro_maps_and_scores() -> None:

@@ -43,9 +43,10 @@ def test_sweep_plan_writes_output_file(tmp_path: Path) -> None:
 def test_sweep_run_fails_closed_on_unbound_v1_sweep() -> None:
     # A schema_version-1 sweep has no dimension_bindings/base_experiment, so
     # `sweep run` must refuse it — per-dimension, naming what is missing.
-    result = runner.invoke(
-        app, ["sweep", "run", "--config", str(REPO_ROOT / "configs" / "sweeps" / "mtp_core.yaml")]
-    )
+    # harness_quant_core is deliberately plan-only (agent harnesses run via
+    # `qeval agent run`, not `sweep run` — see its header).
+    sweep = REPO_ROOT / "configs" / "sweeps" / "harness_quant_core.yaml"
+    result = runner.invoke(app, ["sweep", "run", "--config", str(sweep)])
     assert result.exit_code != 0
     assert "dimension_bindings" in result.output or "base_experiment" in result.output
 

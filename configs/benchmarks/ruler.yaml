@@ -1,15 +1,18 @@
-# NOT YET RUNNABLE — RULER long-context suite (spec 12.1). Not yet prepared.
-# `qeval suite plan`/`qeval benchmark prepare` will fail closed until
-# datasets/prepared/ruler/ is populated by a (not-yet-written) preparation script.
+# RULER-style synthetic long-context retrieval (project map §6 / §12.1).
+# REPOSITORY-OWNED: data is generated deterministically offline by
+# qeval.benchmarks.ruler_synthetic (no network, no external mirror), so its
+# provenance is fully controlled. NVIDIA/RULER is the design reference for the
+# task shapes only.
+# Generate with:  uv run python scripts/generate_ruler.py
+# Fails closed until datasets/prepared/ruler/examples.jsonl exists.
 schema_version: 1
 id: ruler
 family: long_context
-description: RULER long-context suite (spec 12.1). Not yet prepared.
-revision: 38da79d79519ef87aa46ae804f838e1eab7f86d7
+description: Synthetic needle/multi-key/distractor/variable-tracking long-context retrieval.
+revision: repository-owned-v1
 dataset_path: datasets/prepared/ruler/examples.jsonl
-evaluator: n/a
-external_source:
-  manifest_id: ruler
-  revision: 38da79d79519ef87aa46ae804f838e1eab7f86d7
+evaluator: retrieval
 subsets:
   full: {}
+  screening:
+    max_samples: 120
