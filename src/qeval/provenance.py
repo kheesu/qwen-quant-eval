@@ -84,6 +84,17 @@ def collect_software_provenance() -> dict[str, Any]:
     }
 
 
+def _maybe_int(value: str) -> int | None:
+    """Parse an nvidia-smi field to int, or None when the value is unavailable.
+    Some platforms report non-numeric placeholders (e.g. the DGX Spark's
+    unified-memory GPU returns '[N/A]' for memory.total) — those must be
+    recorded as a missing value, never crash provenance collection."""
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
+
+
 def _gpu_provenance() -> list[dict[str, Any]]:
     if shutil.which("nvidia-smi") is None:
         return []
@@ -97,16 +108,17 @@ def _gpu_provenance() -> list[dict[str, Any]]:
     if not query:
         return []
     gpus = []
-    for line in query.splitlines():
+    for position, line in enumerate(query.splitlines()):
         parts = [p.strip() for p in line.split(",")]
         if len(parts) != 4:
             continue
         index, name, mem_total, driver = parts
+        parsed_index = _maybe_int(index)
         gpus.append(
             {
-                "index": int(index),
+                "index": parsed_index if parsed_index is not None else position,
                 "name": name,
-                "memory_total_mib": int(mem_total),
+                "memory_total_mib": _maybe_int(mem_total),
                 "driver_version": driver,
             }
         )
