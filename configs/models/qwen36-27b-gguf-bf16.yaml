@@ -13,10 +13,10 @@ quantization:
   family: gguf-full
   name: BF16
 files:
-- path: qwen36-27b-gguf-bf16/Qwen3.6-27B-BF16-00001-of-00002.gguf
+- path: qwen36-27b-gguf-bf16/BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf
   sha256: 897fb005062c86d71d86b4aabc702af46e2c2c81643bad3a77ce2bb5745b73f1
   size_bytes: 50004497824
-- path: qwen36-27b-gguf-bf16/Qwen3.6-27B-BF16-00002-of-00002.gguf
+- path: qwen36-27b-gguf-bf16/BF16/Qwen3.6-27B-BF16-00002-of-00002.gguf
   sha256: 75fd5ed66db232ef1526e7d18ac3e057af6fda8fb7d4802a4541e1972e5bd25e
   size_bytes: 3803783936
 tokenizer:
