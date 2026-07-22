@@ -1,0 +1,77 @@
+# BF16 reference experiment: Qwen3.6-27B BF16 GGUF (Unsloth) on llama.cpp CUDA.
+# The full-precision llama.cpp baseline — the reference the weight-quant ladder
+# is measured against, and the llama.cpp arm of the §3.2 BF16 parity check.
+#
+# Generation settings mirror configs/experiments/qwen36_q4_llama_cpp.yaml
+# EXACTLY so BF16-vs-Q4 is apples-to-apples. Fails closed at model verification
+# until both BF16 shards are downloaded under the model root and the CUDA server
+# is built + reachable.
+#
+# Run (after downloading both shards to models/qwen36-27b-gguf-bf16/):
+#   uv run qeval model verify --config configs/models/qwen36-27b-gguf-bf16.yaml
+#   uv run qeval suite run \
+#     --suite configs/benchmark_suites/model_core.yaml \
+#     --experiment configs/experiments/qwen36_bf16_llama_cpp.yaml \
+#     --suite-manifest runs/bf16-model-core.manifest.json
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: qwen36-bf16-llama-cpp
+  description: BF16 GGUF on llama.cpp CUDA — full-precision reference / parity vehicle.
+  seed: 42
+  tags:
+    - real-engine
+    - llama-cpp
+    - gguf
+    - bf16
+    - reference
+
+# BF16 is sharded (2 files). local_path points at the FIRST shard — llama.cpp
+# loads the rest automatically — and its expected_sha256 is that shard's hash;
+# `qeval model verify` still checks BOTH shards via the registered manifest.
+model:
+  manifest_id: qwen36-27b-gguf-bf16
+  local_path: qwen36-27b-gguf-bf16/Qwen3.6-27B-BF16-00001-of-00002.gguf
+  expected_sha256: 897fb005062c86d71d86b4aabc702af46e2c2c81643bad3a77ce2bb5745b73f1
+  format: gguf
+  quantization: BF16
+  tokenizer_source: embedded
+  revision: "82d411acf4a06cfb8d9b073a5211bf410bfc29bf"
+
+benchmark:
+  id: mmlu-pro
+  dataset_path: datasets/prepared/mmlu-pro/examples.jsonl
+  split: test
+  max_samples: 64
+
+generation:
+  mode: chat
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_output_tokens: 2048
+  stop: []
+  context_length: 4096
+  concurrency: 1
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

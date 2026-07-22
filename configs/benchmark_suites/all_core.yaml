@@ -1,0 +1,34 @@
+# Full standard-context benchmark suite — the capability battery PLUS structured
+# output, tool use, and recent code. Everything here runs correctly at the
+# experiment's normal context window, so a single `qeval suite run` covers it
+# against one model.
+#
+# DELIBERATELY EXCLUDED: RULER and LongBench v2. They are long-context
+# benchmarks (LongBench v2 needs 128K+ context) and would be silently truncated
+# at a capability-battery context window — a single suite has ONE context
+# setting for all its benchmarks. Run those via the context-length path instead
+# (configs/sweeps/context_length_core.yaml, or a dedicated large-context
+# experiment). ProcessBench is judge-calibration data, not a model benchmark.
+#
+# Each benchmark's own generation_overrides still apply (e.g. LiveCodeBench's
+# max_output_tokens), so per-family needs are respected within the shared run.
+schema_version: 1
+suite:
+  id: all-core-v1
+  description: Capability battery + structured output + tool use + recent code (standard context).
+benchmarks:
+  - config: configs/benchmarks/mmlu_pro.yaml        # general knowledge
+  - config: configs/benchmarks/gpqa_diamond.yaml    # hard reasoning (gated dataset)
+  - config: configs/benchmarks/aime_2025.yaml       # mathematics
+  - config: configs/benchmarks/humaneval_plus.yaml  # code (sandboxed execution)
+  - config: configs/benchmarks/mbpp_plus.yaml       # code (sandboxed execution)
+  - config: configs/benchmarks/livecodebench.yaml   # recent code (stdin/stdout)
+  - config: configs/benchmarks/ifeval.yaml          # instruction following
+  - config: configs/benchmarks/jsonschema_bench.yaml  # structured output
+  - config: configs/benchmarks/bfcl_v4.yaml         # tool / function calling
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

@@ -7,21 +7,22 @@
 # cell resolves and hashes on any host but fails closed at model verification
 # until the GGUF is deliberately downloaded under $QEVAL_MODEL_ROOT.
 #
-# The ladder below is exactly the frozen GGUF candidate set that exists in
-# manifests/models.yaml (bartowski imatrix). BF16 is NOT in this llama.cpp
-# ladder: no BF16 GGUF has been produced yet (project map §4.1 asks for one to
-# be generated from source). Until then the BF16 reference lives on the vLLM /
-# safetensors side and the llama.cpp<->vLLM BF16 anchor is engine_parity's job.
+# The ladder is the registered GGUF set in manifests/models.yaml. bf16 is the
+# full-precision reference (Unsloth BF16 GGUF, qwen36-27b-gguf-bf16) — the
+# `--reference` for BF16-relative degradation; the quantized rungs are the
+# bartowski imatrix set. NOTE the mixed provenance (Unsloth BF16 vs bartowski
+# quants): a from-source `produce_controlled_gguf.sh` BF16 would be a purer
+# control — worth a footnote in the writeup.
 #
 # `sweep run` does not expand benchmark suites, so the model-core battery is
 # listed here as explicit BenchmarkDefinition configs (mirrors
 # configs/benchmark_suites/model_core.yaml).
 schema_version: 2
 id: weight-quant-core
-description: Controlled GGUF weight-quant ladder against the model-core battery (DGX, llama.cpp).
+description: Weight-quant ladder (BF16 reference + GGUF quants) vs the model-core battery (DGX, llama.cpp).
 base_experiment: configs/experiments/smoke.yaml
 dimensions:
-  weight_quant: [q8_0, q6_k, q5_k_m, q4_k_m, iq4_xs, q3_k_m, iq3_xs, iq2_m]
+  weight_quant: [bf16, q8_0, q6_k, q5_k_m, q4_k_m, iq4_xs, q3_k_m, iq3_xs, iq2_m]
 fixed:
   engine: llama-cpp-cuda
   kv_cache: f16_f16
@@ -39,6 +40,12 @@ dimension_bindings:
     kind: override_map
     condition_dimension: weight_quant
     values:
+      bf16:
+        - model.manifest_id=qwen36-27b-gguf-bf16
+        - model.local_path=qwen36-27b-gguf-bf16/Qwen3.6-27B-BF16-00001-of-00002.gguf
+        - model.expected_sha256=897fb005062c86d71d86b4aabc702af46e2c2c81643bad3a77ce2bb5745b73f1
+        - model.format=gguf
+        - model.quantization=BF16
       q8_0:
         - model.manifest_id=qwen36-27b-gguf-q8-0
         - model.local_path=qwen36-27b-gguf-q8-0/Qwen_Qwen3.6-27B-Q8_0.gguf
