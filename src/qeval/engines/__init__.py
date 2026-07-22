@@ -8,10 +8,43 @@ concrete adapter class — benchmarks and the run pipeline never import
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import urlparse
 
 from qeval.engines.base import EngineAdapter
 from qeval.errors import ConfigError
 from qeval.schemas import EngineSection
+
+
+def render_launch_command(
+    launch_args: list[str],
+    *,
+    model_path: str,
+    context_length: int,
+    concurrency: int,
+    endpoint: str,
+) -> list[str]:
+    """Fill managed-launch placeholders from the resolved experiment so each
+    condition of a sweep launches its OWN model. Supported tokens:
+    ``{model_path}``, ``{ctx_size}``, ``{n_parallel}``, ``{host}``, ``{port}``.
+
+    This is what makes a weight-quant sweep autonomous: the engine config is
+    shared, but the model file, context length, and parallelism come from each
+    resolved condition rather than being hardcoded in launch_args.
+    """
+    parsed = urlparse(endpoint)
+    subs = {
+        "{model_path}": str(model_path),
+        "{ctx_size}": str(context_length),
+        "{n_parallel}": str(concurrency),
+        "{host}": parsed.hostname or "127.0.0.1",
+        "{port}": str(parsed.port) if parsed.port else "",
+    }
+    rendered = []
+    for arg in launch_args:
+        for token, value in subs.items():
+            arg = arg.replace(token, value)
+        rendered.append(arg)
+    return rendered
 
 
 def build_engine_adapter(

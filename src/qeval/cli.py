@@ -559,8 +559,23 @@ def execute_resolved_run(resolved: Any, previous_run_id: str | None = None) -> R
             return run
 
         run.transition(RunState.STARTING_ENGINE)
+        engine_section = resolved.engine
+        if engine_section.launch_managed and engine_section.launch_args:
+            from qeval.engines import render_launch_command
+
+            engine_section = engine_section.model_copy(
+                update={
+                    "launch_args": render_launch_command(
+                        engine_section.launch_args,
+                        model_path=str(models_mod.resolve_model_path(resolved.model.local_path)),
+                        context_length=resolved.generation.context_length,
+                        concurrency=resolved.generation.concurrency,
+                        endpoint=engine_section.endpoint,
+                    )
+                }
+            )
         engine = build_engine_adapter(
-            resolved.engine, run_dir=run.dir, mock_responses=mock_responses
+            engine_section, run_dir=run.dir, mock_responses=mock_responses
         )
         capabilities = engine.capabilities()
         violations = check_generation_requirements(

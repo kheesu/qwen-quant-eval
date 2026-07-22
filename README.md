@@ -340,6 +340,38 @@ uv run qeval run validate --run-dir runs/<run-id>
 uv run qeval run archive  --run-dir runs/<run-id>
 ```
 
+### 7.11 Running autonomously (unattended campaign)
+
+Once weights are downloaded+verified, the engine is built, and datasets are
+prepared (7.2–7.5), a whole campaign runs hands-off. The key enabler: with a
+**managed** llama.cpp engine (`launch_managed: true`, the default in
+`configs/engines/llama_cpp_*.yaml`), the harness starts `llama-server` for each
+condition, health-checks it, runs the benchmarks, and tears it down — and the
+`{model_path}`/`{ctx_size}`/`{n_parallel}` placeholders are filled from each
+resolved condition, so a weight/KV/MTP ladder **launches each model in turn on
+its own**. No per-model babysitting.
+
+```bash
+# One sweep, unattended (resumable — re-run to continue after an interruption):
+uv run qeval sweep run --config configs/sweeps/weight_quant_core.yaml
+
+# A full campaign of sweeps + a normalized result table, walk-away style:
+nohup ./scripts/evaluations/run_campaign.sh > /dev/null 2>&1 &
+tail -f runs/campaigns/latest/campaign.log
+```
+
+`run_campaign.sh` runs the core sweeps (or the ones you name), **continues past
+any failing condition**, exports the combined `long.jsonl` result table, and
+writes `runs/campaigns/<stamp>/summary.txt`. Come back to one immutable run dir
+per condition plus the aggregated table; then run the fast `qeval analyze`
+step (7.8). Notes:
+
+- Only **llama.cpp** supports managed launch. vLLM/MLX must be started manually
+  (7.4), so autonomous multi-model sweeps on those engines aren't supported yet
+  — run one model per manual server there.
+- Each condition is a fresh server process; a crash in one condition is logged
+  and skipped, not fatal to the campaign.
+
 ## 8. Where results are stored
 
 Every run gets its own directory under `runs/<UTC-timestamp>__<experiment-name>__<config-hash-prefix>/`,

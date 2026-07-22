@@ -23,6 +23,8 @@ models:
     config: configs/models/qwen36-27b-autoround-int4.yaml  # AutoRound int4 (GPTQ-slot stand-in)
 
   # --- GGUF ladder / both platforms (bartowski imatrix) --------------------
+  - id: qwen36-27b-gguf-bf16
+    config: configs/models/qwen36-27b-gguf-bf16.yaml       # Unsloth BF16 GGUF (llama.cpp reference)
   - id: qwen36-27b-gguf-q8-0
     config: configs/models/qwen36-27b-gguf-q8-0.yaml
   - id: qwen36-27b-gguf-q6-k

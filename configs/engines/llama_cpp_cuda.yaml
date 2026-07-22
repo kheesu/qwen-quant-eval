@@ -1,6 +1,8 @@
-# llama.cpp server, CUDA backend (DGX Spark). Template — replace the model
-# path and source_commit before use; see infra/llama_cpp/source.lock.yaml and
-# infra/llama_cpp/build_cuda.sh.
+# llama.cpp server, CUDA backend (DGX Spark). Managed launch: the harness
+# starts/stops llama-server per run. The {…} placeholders are filled from each
+# resolved condition (see qeval.engines.render_launch_command), so a weight
+# sweep launches each model in turn — do NOT hardcode a model path here.
+# Set source_commit after building (infra/llama_cpp/source.lock.yaml).
 manifest_id: llama-cpp-cuda
 engine_kind: llama_cpp
 endpoint: http://127.0.0.1:8080
@@ -9,13 +11,13 @@ request_timeout_seconds: 300
 launch_args:
   - .vendor/llama.cpp/build-cuda/bin/llama-server
   - --model
-  - REPLACE_WITH_QEVAL_MODEL_ROOT/qwen36-27b-q4_k_m.gguf
+  - "{model_path}"
   - --host
-  - "127.0.0.1"
+  - "{host}"
   - --port
-  - "8080"
+  - "{port}"
   - --ctx-size
-  - "4096"
+  - "{ctx_size}"
   - --parallel
-  - "1"
+  - "{n_parallel}"
 source_commit: REPLACE_WITH_VALIDATED_COMMIT
