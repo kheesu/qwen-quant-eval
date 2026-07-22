@@ -42,7 +42,7 @@ dimension_bindings:
     values:
       bf16:
         - model.manifest_id=qwen36-27b-gguf-bf16
-        - model.local_path=qwen36-27b-gguf-bf16/Qwen3.6-27B-BF16-00001-of-00002.gguf
+        - model.local_path=qwen36-27b-gguf-bf16/BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf
         - model.expected_sha256=897fb005062c86d71d86b4aabc702af46e2c2c81643bad3a77ce2bb5745b73f1
         - model.format=gguf
         - model.quantization=BF16
