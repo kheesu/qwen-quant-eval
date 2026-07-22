@@ -45,7 +45,8 @@ CONVERT_PY="${VENDOR_DIR}/convert_hf_to_gguf.py"
 QUANTIZE_BIN="${BUILD_DIR}/bin/llama-quantize"
 IMATRIX_BIN="${BUILD_DIR}/bin/llama-imatrix"
 
-: "${QEVAL_MODEL_ROOT:?set QEVAL_MODEL_ROOT to the directory holding the model files}"
+# Defaults to the repo's gitignored models/ dir (matches qeval's model_root()).
+QEVAL_MODEL_ROOT="${QEVAL_MODEL_ROOT:-${REPO_ROOT}/models}"
 SRC_DIR="${QEVAL_MODEL_ROOT}/qwen36-27b-bf16"
 OUT_ROOT="${QEVAL_MODEL_ROOT}"
 

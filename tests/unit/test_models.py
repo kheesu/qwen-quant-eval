@@ -130,3 +130,51 @@ def test_verify_full_forces_rehash(tmp_path: Path) -> None:
     verify_model_manifest(manifest, cache_dir=cache_dir)
     result = verify_model_manifest(manifest, full=True, cache_dir=cache_dir)
     assert result.files[0].sha256_matches is True
+
+
+def test_model_root_defaults_to_gitignored_models_dir(monkeypatch: pytest.MonkeyPatch) -> None:
+    from qeval.models import DEFAULT_MODEL_ROOT, model_root
+
+    monkeypatch.delenv("QEVAL_MODEL_ROOT", raising=False)
+    assert model_root() == DEFAULT_MODEL_ROOT == Path("models")
+
+
+def test_model_root_honors_env_var(monkeypatch: pytest.MonkeyPatch) -> None:
+    from qeval.models import model_root
+
+    monkeypatch.setenv("QEVAL_MODEL_ROOT", "/data/weights")
+    assert model_root() == Path("/data/weights")
+
+
+def test_resolve_model_path_absolute_is_verbatim(monkeypatch: pytest.MonkeyPatch) -> None:
+    from qeval.models import resolve_model_path
+
+    monkeypatch.setenv("QEVAL_MODEL_ROOT", "/data/weights")
+    assert resolve_model_path("/abs/model.gguf") == Path("/abs/model.gguf")
+
+
+def test_resolve_model_path_prefers_model_root(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from qeval.models import resolve_model_path
+
+    root = tmp_path / "models"
+    (root / "q4").mkdir(parents=True)
+    (root / "q4" / "w.gguf").write_bytes(b"x")
+    monkeypatch.setenv("QEVAL_MODEL_ROOT", str(root))
+    assert resolve_model_path("q4/w.gguf") == root / "q4" / "w.gguf"
+
+
+def test_resolve_model_path_falls_back_to_cwd_then_root(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from qeval.models import resolve_model_path
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "models").mkdir()
+    # exists relative to CWD only (like the committed smoke fixture) -> used
+    (tmp_path / "fixture.bin").write_bytes(b"x")
+    monkeypatch.delenv("QEVAL_MODEL_ROOT", raising=False)
+    assert resolve_model_path("fixture.bin") == Path("fixture.bin")
+    # exists nowhere -> the model-root location (so errors point at models/)
+    assert resolve_model_path("q4/w.gguf") == Path("models") / "q4" / "w.gguf"

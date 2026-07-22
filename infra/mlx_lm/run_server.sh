@@ -6,8 +6,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-: "${QEVAL_MODEL_ROOT:?set QEVAL_MODEL_ROOT to the directory containing the registered Qwen3.6 MLX weights}"
+# Defaults to the repo's gitignored models/ dir (matches qeval's model_root()).
+QEVAL_MODEL_ROOT="${QEVAL_MODEL_ROOT:-${REPO_ROOT}/models}"
 MODEL_DIR="${1:-${QEVAL_MODEL_ROOT}/REPLACE_WITH_QWEN36_MLX_MODEL_DIR}"
 PORT="${QEVAL_MLX_PORT:-8080}"
 

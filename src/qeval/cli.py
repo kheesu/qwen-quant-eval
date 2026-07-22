@@ -118,12 +118,19 @@ def _doctor_core() -> list[DoctorCheck]:
     checks.append(_check("uv_present", uv_path is not None, uv_path or "not found"))
     git_path = shutil.which("git")
     checks.append(_check("git_present", git_path is not None, git_path or "not found"))
-    model_root = os.environ.get("QEVAL_MODEL_ROOT")
+    env_root = os.environ.get("QEVAL_MODEL_ROOT")
+    root = models_mod.model_root()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        root_ok = True
+    except OSError:
+        root_ok = False
+    source = "from QEVAL_MODEL_ROOT" if env_root else "default, gitignored"
     checks.append(
         _check(
             "model_root_configured",
-            model_root is not None,
-            model_root or "QEVAL_MODEL_ROOT not set",
+            root_ok,
+            f"{root} ({source})",
             required=False,
         )
     )

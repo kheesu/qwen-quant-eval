@@ -164,29 +164,33 @@ a gate by accident. There is intentionally no single "do everything" script —
 run the steps below in order.
 
 Throughout, `$QEVAL_MODEL_ROOT` is the directory that holds model files (never
-committed), and `HF_TOKEN` must be exported for any gated download.
+committed). **It is optional: if unset it defaults to a gitignored `models/`
+directory in the repo** (created by `qeval doctor`), so you can just drop
+weights there. `HF_TOKEN` must be exported for any gated download.
 
 ### 7.1 One-time setup
 
 ```bash
 uv sync --locked --all-groups          # core + prepare + dev groups
 uv sync --group prepare                # ensure datasets/huggingface_hub present
-export QEVAL_MODEL_ROOT=/path/to/models
 export HF_TOKEN=hf_...                  # only needed for gated repos/datasets
-uv run qeval doctor --profile core     # must report "ready"
+# Optional — defaults to ./models (gitignored) if unset:
+# export QEVAL_MODEL_ROOT=/path/to/models
+uv run qeval doctor --profile core     # creates the model root; must report "ready"
 ```
 
 ### 7.2 Fetch the weights (manual, by design)
 
 Weights are **never** downloaded by the harness. Download them yourself into
-`$QEVAL_MODEL_ROOT`, laying files out to match the `files[].path` in the model
+the model root, laying files out to match the `files[].path` in the model
 manifest you intend to use (`configs/models/qwen36-*.yaml`; registry:
-`manifests/models.yaml`). Example for one GGUF:
+`manifests/models.yaml`). Example for one GGUF (`${QEVAL_MODEL_ROOT:-models}`
+uses your override or the default `models/`):
 
 ```bash
 huggingface-cli download bartowski/Qwen_Qwen3.6-27B-GGUF \
   Qwen_Qwen3.6-27B-Q4_K_M.gguf \
-  --local-dir "$QEVAL_MODEL_ROOT/qwen36-27b-gguf-q4-k-m"
+  --local-dir "${QEVAL_MODEL_ROOT:-models}/qwen36-27b-gguf-q4-k-m"
 ```
 
 Some repos (the BF16 checkpoint, and datasets like GPQA) are **gated** — accept
@@ -212,11 +216,11 @@ record their own hashes into the manifest first; see the llama.cpp README.)
 # llama.cpp — build once per backend, then launch a server
 ./infra/llama_cpp/build_cuda.sh        # DGX Spark    (or build_metal.sh on Mac)
 .vendor/llama.cpp/build-cuda/bin/llama-server \
-  --model "$QEVAL_MODEL_ROOT/qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf" \
+  --model "${QEVAL_MODEL_ROOT:-models}/qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf" \
   --host 127.0.0.1 --port 8080
 
-# vLLM — pinned uv env (see infra/vllm/README.md)
-./infra/vllm/run_server.sh "$QEVAL_MODEL_ROOT/qwen36-27b-bf16"
+# vLLM — pinned uv env (see infra/vllm/README.md; defaults the model root to ./models)
+./infra/vllm/run_server.sh "${QEVAL_MODEL_ROOT:-models}/qwen36-27b-bf16"
 
 # Confirm the harness can reach it (and, for KV/MTP runs, that the engine
 # CONFIRMS the requested settings — validation fails closed otherwise):
@@ -351,7 +355,9 @@ uv run qeval run validate --run-dir runs/<run-id>
 
 ## 9. Registering a model
 
-1. Put the file(s) somewhere under `$QEVAL_MODEL_ROOT` (never committed to git).
+1. Put the file(s) under the model root (`$QEVAL_MODEL_ROOT`, or the default
+   gitignored `models/`) — never committed to git. `files[].path` in the
+   manifest is resolved relative to that root.
 2. Hash it: `./scripts/hash_file.sh /path/to/file`.
 3. Write a `configs/models/<name>.yaml` manifest (copy
    `configs/models/example_model.yaml` as a template — `id`, `source`,
