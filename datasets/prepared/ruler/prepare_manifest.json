@@ -7,13 +7,16 @@
   "seed": "ruler-v1",
   "lengths": [
     4096,
-    16384
+    16384,
+    32768,
+    65536,
+    131072
   ],
   "samples_per_task": 2,
   "examples_path": "datasets/prepared/ruler/examples.jsonl",
-  "examples_sha256": "c13fd28a1a973af037ee5d8d1d8e0f2922c18006b7f151b549a3b5faa7feb5e6",
-  "row_count": 32,
+  "examples_sha256": "4473c5542d1bc6094f86ad32ea55a1c00cd5085231c3cc84629810d4a3493f41",
+  "row_count": 80,
   "length_basis": "word_estimate",
-  "created_at": "2026-07-18T13:50:11.224Z",
+  "created_at": "2026-07-22T09:41:20.624Z",
   "validated_on_hardware": false
 }
