@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import httpx
@@ -17,6 +19,24 @@ from qeval.schemas import GenerationRequest, GenerationResponse, ResponseError
 
 MAX_RETRIES = 3
 BACKOFF_BASE_SECONDS = 0.5
+
+
+def concurrent_map(
+    fn: Callable[[GenerationRequest], GenerationResponse],
+    requests: Sequence[GenerationRequest],
+    concurrency: int,
+) -> list[GenerationResponse]:
+    """Apply ``fn`` to each request, up to ``concurrency`` in flight at once,
+    preserving input order. ``httpx.Client`` is safe to share across threads, so
+    this is how an adapter turns a server's ``--parallel`` slots into actual
+    throughput (a plain list comprehension keeps only one request in flight and
+    leaves the other slots idle). Falls back to a sequential loop at
+    concurrency<=1.
+    """
+    if concurrency <= 1 or len(requests) <= 1:
+        return [fn(req) for req in requests]
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        return list(pool.map(fn, requests))
 
 
 class OpenAIHTTPTransport:

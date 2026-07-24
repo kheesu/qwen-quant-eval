@@ -7,7 +7,11 @@ manifest_id: llama-cpp-cuda
 engine_kind: llama_cpp
 endpoint: http://127.0.0.1:8080
 launch_managed: true
-request_timeout_seconds: 300
+# Generous per-request timeout: under high concurrency the GPU is shared across
+# --parallel slots, so each request decodes slower and long (max-token)
+# generations can exceed a short timeout — dropping the longest items and
+# biasing results. 5400s covers a long ~32k-token reasoning trace at ~8-way sharing.
+request_timeout_seconds: 5400
 launch_args:
   - .vendor/llama.cpp/build-cuda/bin/llama-server
   - --model
@@ -20,4 +24,6 @@ launch_args:
   - "{ctx_size}"
   - --parallel
   - "{n_parallel}"
+  - --n-gpu-layers
+  - "99"
 source_commit: REPLACE_WITH_VALIDATED_COMMIT

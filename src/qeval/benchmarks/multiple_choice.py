@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from pathlib import Path
 
-from qeval.benchmarks.base import RenderedRequest
+from qeval.benchmarks.base import RenderedRequest, apply_subset
 from qeval.errors import ConfigError
 from qeval.evaluators import get_evaluator
 from qeval.io import read_jsonl
@@ -31,9 +31,7 @@ class MultipleChoiceBenchmark:
         if not path.exists():
             raise ConfigError(f"benchmark dataset not found: {path}")
         examples = [Example.model_validate(r) for r in read_jsonl(path)]
-        if config.max_samples is not None:
-            examples = examples[: config.max_samples]
-        return examples
+        return apply_subset(examples, config)
 
     def build_request(self, example: Example, generation: GenerationSection) -> RenderedRequest:
         if not example.choices:

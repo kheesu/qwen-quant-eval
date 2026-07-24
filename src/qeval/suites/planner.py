@@ -7,6 +7,7 @@ count, token estimate, and required capability must be knowable up front
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -42,13 +43,20 @@ class ExecutionPlan(Strict):
     plan_hash: str
 
 
-def _example_count(dataset_path: Path, subset_max_samples: int | None) -> int:
+def _example_count(
+    dataset_path: Path, subset_max_samples: int | None, subset_ids_file: Path | None = None
+) -> int:
     if not dataset_path.exists():
         raise FileNotFoundError(
             f"prepared dataset not found: {dataset_path} — run `qeval benchmark prepare` first "
             "(dataset acquisition is never triggered implicitly)"
         )
     count = sum(1 for _ in read_jsonl(dataset_path))
+    # A frozen id-list caps the count at its length (matches apply_subset).
+    if subset_ids_file is not None:
+        if not subset_ids_file.exists():
+            raise FileNotFoundError(f"subset id-list not found: {subset_ids_file}")
+        count = min(count, len(json.loads(subset_ids_file.read_text())))
     if subset_max_samples is not None:
         count = min(count, subset_max_samples)
     return count
@@ -70,7 +78,10 @@ def plan_suite(
     planned: list[PlannedBenchmark] = []
     for definition, subset_name in load_suite_benchmarks(suite, base_dir):
         subset = definition.subsets[subset_name]
-        example_count = _example_count(base_dir / definition.dataset_path, subset.max_samples)
+        ids_path = (base_dir / subset.ids_file) if subset.ids_file else None
+        example_count = _example_count(
+            base_dir / definition.dataset_path, subset.max_samples, ids_path
+        )
         repetitions = suite.execution.repetitions
         max_tokens = _max_output_tokens(definition, experiment.generation)
         missing_capabilities = [

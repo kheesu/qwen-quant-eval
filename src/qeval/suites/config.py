@@ -35,6 +35,10 @@ BenchmarkFamily = Literal[
 class BenchmarkSubset(Strict):
     max_samples: int | None = None
     filter: dict[str, Any] = Field(default_factory=dict)
+    # Path to a frozen JSON id-list (scripts/freeze_subset.py output). A
+    # deterministic, stratified subset — preferred over max_samples, which just
+    # takes the first N in file order.
+    ids_file: str | None = None
 
 
 class ExternalSourceRef(Strict):

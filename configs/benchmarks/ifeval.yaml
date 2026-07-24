@@ -14,3 +14,5 @@ external_source:
   revision: 95e3a1da2d27cb9c8289f6fd3076cfed608c3c94
 subsets:
   full: {}
+  screening:
+    ids_file: datasets/prepared/ifeval/subsets/screen_150.json

@@ -1,0 +1,19 @@
+# Screening battery — HALF A (for 2-GPU data-parallel with _b).
+# Balanced by estimated generation cost: MMLU-Pro's 200 long-reasoning items
+# roughly equal the four shorter benchmarks in half B. Run this on one GPU and
+# model_core_screen_b.yaml on another (separate ports); union == model_core_screen.
+schema_version: 1
+suite:
+  id: model-core-screen-a
+  description: Screening battery half A (mmlu-pro + ifeval) — 2-GPU split.
+benchmarks:
+  - config: configs/benchmarks/mmlu_pro.yaml
+    subset: screening
+  - config: configs/benchmarks/ifeval.yaml
+    subset: screening
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

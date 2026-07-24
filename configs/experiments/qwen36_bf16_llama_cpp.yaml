@@ -52,10 +52,18 @@ generation:
   temperature: 0.0
   top_p: 1.0
   seed: 42
-  max_output_tokens: 2048
+  # Qwen3.6 reasons long: at 16384 the hardest 13/64 MMLU-Pro items still hit
+  # the cap (finish_reason=length -> scored 0). 32768 captures the long tail;
+  # context holds prompt + output. KV ~0.08 MB/token, so 36864*8 total fits.
+  max_output_tokens: 32768
   stop: []
-  context_length: 4096
-  concurrency: 1
+  context_length: 36864
+  # Concurrency 8: past GPU saturation, higher concurrency doesn't add
+  # throughput — it just starves long reasoning generations until they time
+  # out. 8 keeps the GPU busy while giving each request enough compute to
+  # finish a long (up to 16k-token) trace. Launcher sizes total KV to
+  # context_length * concurrency; KV is ~0.08 MB/token so this fits easily.
+  concurrency: 8
   kv_cache_precision: f16_f16
   mtp_enabled: false
   mtp_num_speculative_tokens: 0

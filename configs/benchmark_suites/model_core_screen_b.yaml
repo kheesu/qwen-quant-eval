@@ -1,0 +1,22 @@
+# Screening battery — HALF B (for 2-GPU data-parallel with _a).
+# The four shorter benchmarks; run on a second GPU / port concurrently with
+# model_core_screen_a.yaml. Union == model_core_screen.yaml.
+schema_version: 1
+suite:
+  id: model-core-screen-b
+  description: Screening battery half B (gpqa + aime + humaneval + mbpp) — 2-GPU split.
+benchmarks:
+  - config: configs/benchmarks/gpqa_diamond.yaml
+    subset: screening
+  - config: configs/benchmarks/aime_2025.yaml
+    subset: screening
+  - config: configs/benchmarks/humaneval_plus.yaml
+    subset: screening
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: screening
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

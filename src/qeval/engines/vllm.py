@@ -13,7 +13,7 @@ import httpx
 
 from qeval.engines.base import EngineInspection, HealthStatus
 from qeval.engines.capabilities import EngineCapabilities
-from qeval.engines.openai_http import OpenAIHTTPTransport
+from qeval.engines.openai_http import OpenAIHTTPTransport, concurrent_map
 from qeval.errors import EngineError, VersionUnknownError
 from qeval.run import utc_now_iso
 from qeval.schemas import GenerationRequest, GenerationResponse
@@ -27,6 +27,7 @@ class VLLMAdapter:
         api_model: str,
         launch_managed: bool = False,
         engine_version_pin: str | None = None,
+        concurrency: int = 1,
     ) -> None:
         if launch_managed:
             raise NotImplementedError(
@@ -38,6 +39,7 @@ class VLLMAdapter:
         self.timeout_seconds = timeout_seconds
         self.api_model = api_model
         self.engine_version_pin = engine_version_pin
+        self.concurrency = max(1, concurrency)
         self._transport = OpenAIHTTPTransport(
             base_url=f"{self.endpoint}", timeout_seconds=timeout_seconds
         )
@@ -94,7 +96,11 @@ class VLLMAdapter:
         return HealthStatus(healthy=healthy, checked_at=utc_now_iso(), detail=detail)
 
     def generate(self, requests: list[GenerationRequest]) -> list[GenerationResponse]:
-        return [self._transport.chat_completion(req, model=self.api_model) for req in requests]
+        return concurrent_map(
+            lambda req: self._transport.chat_completion(req, model=self.api_model),
+            requests,
+            self.concurrency,
+        )
 
     def start(self) -> None:
         raise EngineError(

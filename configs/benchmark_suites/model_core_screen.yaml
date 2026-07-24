@@ -1,0 +1,34 @@
+# Model-core SCREENING suite — the capability battery on frozen, stratified
+# screening subsets so it's feasible on a slow full-precision model. Same
+# benchmarks as model_core.yaml, but each uses its `screening` subset:
+#   mmlu-pro 200 (stratified by category), gpqa-diamond 100, ifeval 150,
+#   mbpp-plus 150 (frozen via scripts/freeze_subset.py); aime-2025 (30) and
+#   humaneval-plus (164) run in full — already small.
+# Total ~794 items vs ~13k for the full battery. Frozen id-lists live in
+# datasets/prepared/<id>/subsets/ and are committed; the examples are not.
+#
+# Use for a first, trustworthy pass (especially on BF16, which is slow). For
+# final numbers, switch to model_core.yaml (full datasets).
+schema_version: 1
+suite:
+  id: model-core-screen-v1
+  description: Capability battery on frozen screening subsets (feasible first pass).
+benchmarks:
+  - config: configs/benchmarks/mmlu_pro.yaml
+    subset: screening
+  - config: configs/benchmarks/gpqa_diamond.yaml
+    subset: screening
+  - config: configs/benchmarks/aime_2025.yaml
+    subset: screening
+  - config: configs/benchmarks/humaneval_plus.yaml
+    subset: screening
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: screening
+  - config: configs/benchmarks/ifeval.yaml
+    subset: screening
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

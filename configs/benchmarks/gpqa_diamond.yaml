@@ -14,3 +14,5 @@ external_source:
   revision: f4d4b3de3ee6741a7151a9fe74945ee515262f4c
 subsets:
   full: {}
+  screening:
+    ids_file: datasets/prepared/gpqa-diamond/subsets/screen_100.json

@@ -3,6 +3,7 @@ benchmark:
   id: smoke-exact-match
   max_samples: 10
   split: test
+  subset_ids_file: null
 engine:
   api_model: local
   endpoint: mock://local

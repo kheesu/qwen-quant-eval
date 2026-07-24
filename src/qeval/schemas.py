@@ -71,6 +71,10 @@ class BenchmarkSection(Strict):
     dataset_path: str
     split: str = "test"
     max_samples: int | None = None
+    # Path to a frozen JSON id-list (from scripts/freeze_subset.py). When set,
+    # only examples whose id is in the list are loaded — a deterministic,
+    # stratified subset, applied before max_samples.
+    subset_ids_file: str | None = None
 
 
 class EvaluationSection(Strict):

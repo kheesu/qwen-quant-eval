@@ -14,3 +14,5 @@ external_source:
   revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
 subsets:
   full: {}
+  screening:
+    ids_file: datasets/prepared/mbpp-plus/subsets/screen_150.json

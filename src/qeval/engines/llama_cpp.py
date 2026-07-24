@@ -16,7 +16,7 @@ import httpx
 
 from qeval.engines.base import EngineInspection, HealthStatus
 from qeval.engines.capabilities import EngineCapabilities
-from qeval.engines.openai_http import OpenAIHTTPTransport
+from qeval.engines.openai_http import OpenAIHTTPTransport, concurrent_map
 from qeval.errors import EngineError, VersionUnknownError
 from qeval.run import utc_now_iso
 from qeval.schemas import GenerationRequest, GenerationResponse
@@ -33,11 +33,13 @@ class LlamaCppAdapter:
         stderr_path: Path | None = None,
         source_commit: str | None = None,
         health_timeout_seconds: float = 60.0,
+        concurrency: int = 1,
     ) -> None:
         self.endpoint = endpoint.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self.launch_managed = launch_managed
         self.launch_command = launch_command or []
+        self.concurrency = max(1, concurrency)
         self.stdout_path = stdout_path
         self.stderr_path = stderr_path
         self.source_commit = source_commit
@@ -102,7 +104,11 @@ class LlamaCppAdapter:
         return HealthStatus(healthy=healthy, checked_at=utc_now_iso(), detail=detail)
 
     def generate(self, requests: list[GenerationRequest]) -> list[GenerationResponse]:
-        return [self._transport.chat_completion(req, model="local") for req in requests]
+        return concurrent_map(
+            lambda req: self._transport.chat_completion(req, model="local"),
+            requests,
+            self.concurrency,
+        )
 
     def start(self) -> None:
         if not self.launch_managed:

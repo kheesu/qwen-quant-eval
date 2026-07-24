@@ -575,7 +575,10 @@ def execute_resolved_run(resolved: Any, previous_run_id: str | None = None) -> R
                 }
             )
         engine = build_engine_adapter(
-            engine_section, run_dir=run.dir, mock_responses=mock_responses
+            engine_section,
+            run_dir=run.dir,
+            mock_responses=mock_responses,
+            concurrency=resolved.generation.concurrency,
         )
         capabilities = engine.capabilities()
         violations = check_generation_requirements(
@@ -1026,6 +1029,7 @@ def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subse
         dataset_path=definition.dataset_path,
         split="test",
         max_samples=subset.max_samples,
+        subset_ids_file=subset.ids_file,
     )
     generation = base_experiment.generation
     if definition.generation_overrides:
