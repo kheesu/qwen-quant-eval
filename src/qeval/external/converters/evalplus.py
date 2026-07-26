@@ -77,10 +77,22 @@ def _mbpp_row(raw: dict[str, Any]) -> dict[str, Any] | None:
         "except Exception:\n"
         "    pass\n"
     )
+    # CRITICAL: MBPP tests call a specific function name that lives ONLY in the
+    # test, not the natural-language prompt. Without showing it, the model names
+    # its function arbitrarily and every test fails on a name mismatch. The
+    # standard MBPP prompt appends example assertions (which reveal the exact
+    # name + signature). Prefer the clean test_list; fall back to the first
+    # asserts parsed from the harness.
+    examples = [str(t) for t in (raw.get("test_list") or []) if "assert" in str(t)]
+    if not examples:
+        examples = [ln.strip() for ln in str(test).splitlines() if ln.strip().startswith("assert")]
+    tests_hint = ""
+    if examples:
+        tests_hint = "\n\nYour function must pass tests like:\n" + "\n".join(examples[:3])
     return {
         "id": f"mbpp-plus-{str(raw['task_id']).replace('/', '-')}",
         "benchmark_id": "mbpp-plus",
-        "messages": [{"role": "user", "content": str(prompt) + _PROMPT_SUFFIX}],
+        "messages": [{"role": "user", "content": str(prompt) + tests_hint + _PROMPT_SUFFIX}],
         "expected": {"code_test_program": program},
         "metadata": {
             "task_id": raw["task_id"],

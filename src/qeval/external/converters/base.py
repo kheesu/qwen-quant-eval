@@ -37,6 +37,12 @@ class ConverterSpec:
     license: str = ""
     notes: str = ""
     trust_remote_code: bool = False
+    # Explicit JSONL data files to read from the repo instead of
+    # ``load_dataset``. Needed for datasets published with a loading *script*
+    # (modern ``datasets`` refuses those), and it also pins exactly which files
+    # were used — better provenance than a moving "latest" config.
+    hf_data_files: tuple[str, ...] = ()
+    hf_repo_type: str = "dataset"
 
 
 class ConversionReport(BaseModel):
@@ -71,9 +77,44 @@ def require_datasets() -> Any:
     return datasets
 
 
+def _load_raw_files(
+    spec: ConverterSpec, revision: str | None, token: str | None
+) -> Iterable[dict[str, Any]]:
+    """Read explicit JSONL files from the repo via hf_hub_download."""
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError as exc:  # pragma: no cover
+        raise ConverterUnavailable(
+            "reading explicit data files needs the 'prepare' dependency group "
+            "(`uv sync --group prepare`)."
+        ) from exc
+    rows: list[dict[str, Any]] = []
+    for filename in spec.hf_data_files:
+        try:
+            path = hf_hub_download(
+                repo_id=spec.hf_repo,
+                filename=filename,
+                repo_type=spec.hf_repo_type,
+                revision=revision,
+                token=token,
+            )
+        except Exception as exc:  # noqa: BLE001 - surfaced as ConverterUnavailable
+            raise ConverterUnavailable(
+                f"could not download {spec.hf_repo}:{filename}: {exc}"
+            ) from exc
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
+    return rows
+
+
 def load_raw(
     spec: ConverterSpec, revision: str | None, token: str | None
 ) -> Iterable[dict[str, Any]]:
+    if spec.hf_data_files:
+        return _load_raw_files(spec, revision, token)
     datasets = require_datasets()
     try:
         ds = datasets.load_dataset(

@@ -31,8 +31,8 @@ dimension_bindings:
     values:
       q8_0:
         - model.manifest_id=qwen36-27b-gguf-q8-0
-        - model.local_path=qwen36-27b-gguf-q8-0/Qwen_Qwen3.6-27B-Q8_0.gguf
-        - model.expected_sha256=aca14ee02bc555ce6703fd0e7d4518c92e731bc3b3d05b1af428fd015c28286f
+        - model.local_path=qwen36-27b-gguf-q8-0/Qwen3.6-27B-Q8_0.gguf
+        - model.expected_sha256=f93f517f38e696d35a1a7df2c0e3155a64f4c4dcd662107a146ae263f7fb14ce
         - model.format=gguf
         - model.quantization=Q8_0
       q4_k_m:

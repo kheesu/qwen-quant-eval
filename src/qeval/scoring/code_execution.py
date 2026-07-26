@@ -31,7 +31,34 @@ FailureCategory = Literal[
 ]
 
 _CPU_SECONDS_LIMIT = 5
-_MEMORY_BYTES_LIMIT = 256 * 1024 * 1024
+# 2 GiB address space: EvalPlus/HumanEval+ test harnesses import numpy, and
+# OpenBLAS reserves a large virtual arena on init — 256 MiB made it fail
+# ("OpenBLAS Memory allocation ... giving up"), crashing every code test. This
+# is virtual (RLIMIT_AS); actual residency stays small.
+_MEMORY_BYTES_LIMIT = 2 * 1024 * 1024 * 1024
+
+# Minimal env for the sandboxed subprocess: pin BLAS/OpenMP to one thread so
+# numpy doesn't spawn a thread-per-core and balloon memory. (env is otherwise
+# empty — no inherited environment.)
+_SANDBOX_ENV = {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+}
+
+# Standard preamble prepended before running candidate code (the EvalPlus
+# convention). Reasoning models often emit a self-contained function that USES
+# ``List``/``math``/etc. from the prompt's imports without re-importing them;
+# because Python evaluates annotations at def-time, ``def f(x: List[int])``
+# then raises NameError and the whole program can't run. Providing the common
+# imports here makes such completions runnable (a missing import is a harness
+# gap, not a wrong answer).
+_COMMON_IMPORTS = (
+    "from typing import *\n"
+    "import math, re, collections, itertools, functools, operator, heapq, "
+    "bisect, string, random\n"
+)
 
 
 class CodeExecutionResult(BaseModel):
@@ -130,7 +157,7 @@ def run_python_stdio_tests(
     last_stderr = ""
     with tempfile.TemporaryDirectory(prefix="qeval-code-stdio-") as tmp_dir:
         script_path = Path(tmp_dir) / "candidate.py"
-        script_path.write_text(candidate_code)
+        script_path.write_text(f"{_COMMON_IMPORTS}\n{candidate_code}")
         for test in stdio_tests:
             stdin_data = str(test.get("input", ""))
             expected = _normalize_stdout(str(test.get("output", "")))
@@ -142,7 +169,7 @@ def run_python_stdio_tests(
                     text=True,
                     timeout=timeout_seconds,
                     cwd=tmp_dir,
-                    env={},
+                    env=_SANDBOX_ENV,
                     preexec_fn=_limit_resources,  # noqa: PLW1509 - Unix-only sandbox
                     check=False,
                 )
@@ -209,7 +236,7 @@ def run_python_code(
 
     marker = "QEVAL_TESTS_PASSED:"
     harness = (
-        f"{candidate_code}\n\n{test_code}\n\n"
+        f"{_COMMON_IMPORTS}\n{candidate_code}\n\n{test_code}\n\n"
         f"print('{marker}', _qeval_tests_passed, _qeval_tests_total)\n"
     )
 
@@ -223,7 +250,7 @@ def run_python_code(
                 text=True,
                 timeout=timeout_seconds,
                 cwd=tmp_dir,
-                env={},
+                env=_SANDBOX_ENV,
                 preexec_fn=_limit_resources,  # noqa: PLW1509 - Unix-only, acceptable for this sandbox
                 check=False,
             )

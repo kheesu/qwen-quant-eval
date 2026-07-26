@@ -1,0 +1,26 @@
+# Coding-focused evaluation target (the current active target).
+# Three code benchmarks, all scored by the sandboxed code_execution evaluator:
+#   HumanEval+ (function completion), MBPP+ (function completion), LiveCodeBench
+#   (recent competitive-programming, stdin/stdout harness).
+# AIME and the general-knowledge/reasoning benchmarks are intentionally out of
+# scope here — see model_core.yaml / model_core_screen.yaml for the full battery.
+#
+# Prereqs: MBPP+ must be RE-PREPARED (the prompt fix that reveals the function
+# name), and LiveCodeBench must be prepared (`qeval benchmark prepare`).
+schema_version: 1
+suite:
+  id: code-core-v1
+  description: Coding-focused target — HumanEval+, MBPP+, LiveCodeBench.
+benchmarks:
+  - config: configs/benchmarks/humaneval_plus.yaml
+    subset: screening          # 164 (full)
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: screening          # frozen 150
+  - config: configs/benchmarks/livecodebench.yaml
+    subset: screening          # 200
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

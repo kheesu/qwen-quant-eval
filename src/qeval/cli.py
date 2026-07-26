@@ -1034,10 +1034,17 @@ def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subse
     generation = base_experiment.generation
     if definition.generation_overrides:
         generation = generation.model_copy(update=definition.generation_overrides)
+    # Each benchmark is scored by ITS OWN evaluator (from the definition), plus
+    # latency — not the base experiment's fixed evaluator list. A suite is
+    # heterogeneous (mmlu->multiple_choice, aime->math_answer, code->code_execution,
+    # ...), so using the base list would leave non-matching benchmarks unscored.
+    evaluators = list(dict.fromkeys([definition.evaluator, "latency"]))
+    evaluation = base_experiment.evaluation.model_copy(update={"evaluators": evaluators})
     return base_experiment.model_copy(
         update={
             "benchmark": benchmark_section,
             "generation": generation,
+            "evaluation": evaluation,
             "experiment": base_experiment.experiment.model_copy(
                 update={"name": f"{base_experiment.experiment.name}__{definition.id}"}
             ),

@@ -18,7 +18,8 @@ us) can pick up the thread.
 - [2026-07-18](journal/2026-07-18.md) — Stage 1 infrastructure (W1–W9)
 - [2026-07-19](journal/2026-07-19.md) — benchmark evaluators, pipeline README, DGX GPU-provenance fix
 - [2026-07-22](journal/2026-07-22.md) — model-root default, Unsloth BF16 GGUF manifests
-- [2026-07-23](journal/2026-07-23.md) — sweep wiring, converters, autonomy, first real BF16 run + concurrency tuning
+- [2026-07-23](journal/2026-07-23.md) — sweep wiring, converters, autonomy, first real BF16 run + concurrency tuning; Q8 screening results (24–25th)
+- [2026-07-26](journal/2026-07-26.md) — coding-focused target (AIME excluded), LiveCodeBench prepared, Q8 code results
 
 ## Status at last update (2026-07-23)
 - Harness runs end-to-end on real hardware (8× RTX PRO 6000 Blackwell box); first

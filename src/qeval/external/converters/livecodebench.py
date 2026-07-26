@@ -109,14 +109,19 @@ def map_row(raw: dict[str, Any]) -> dict[str, Any] | None:
 SPEC = ConverterSpec(
     benchmark_id="livecodebench",
     hf_repo="livecodebench/code_generation_lite",
-    hf_config="release_latest",
+    hf_config=None,
     hf_split="test",
     map_row=map_row,
     evaluator="code_execution",
     license="MIT",
+    # The repo ships a loading *script* (modern `datasets` refuses it), so read
+    # the JSONL shards directly. test6.jsonl is the newest release increment —
+    # the most recent contests, which is the point of LiveCodeBench (§8.5:
+    # pin a fixed, immutable slice; never a moving "latest" partition).
+    hf_data_files=("test6.jsonl",),
     notes=(
         "stdin-type problems only (functional-type skipped, counted). Private "
-        "cases decoded from base64+zlib when needed; <=20 tests/problem. Pin the "
-        "hf_config/revision to a fixed date-stratified subset (§8.5)."
+        "cases decoded from base64+zlib when needed; <=20 tests/problem. Reads "
+        "pinned JSONL shards directly (test6.jsonl = newest contests)."
     ),
 )

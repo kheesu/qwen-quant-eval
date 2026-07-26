@@ -1,0 +1,68 @@
+# Q8_0 experiment: Qwen3.6-27B Q8_0 GGUF on llama.cpp CUDA.
+# Near-lossless 8-bit (~29GB, ~1.8x smaller/faster than BF16), stays on the
+# tuned llama.cpp path. Generation settings mirror the BF16 experiment exactly
+# so Q8-vs-BF16 is apples-to-apples.
+#
+# Run (managed launch starts llama-server itself):
+#   uv run qeval model verify --config configs/models/qwen36-27b-gguf-q8-0.yaml
+#   uv run qeval suite run --suite configs/benchmark_suites/model_core_screen.yaml \
+#     --experiment configs/experiments/qwen36_q8_llama_cpp.yaml \
+#     --suite-manifest runs/q8-screen.manifest.json
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: qwen36-q8-llama-cpp
+  description: Q8_0 GGUF on llama.cpp CUDA — near-lossless practical run.
+  seed: 42
+  tags:
+    - real-engine
+    - llama-cpp
+    - gguf
+    - q8_0
+
+model:
+  manifest_id: qwen36-27b-gguf-q8-0
+  local_path: qwen36-27b-gguf-q8-0/Qwen3.6-27B-Q8_0.gguf
+  expected_sha256: f93f517f38e696d35a1a7df2c0e3155a64f4c4dcd662107a146ae263f7fb14ce
+  format: gguf
+  quantization: Q8_0
+  tokenizer_source: embedded
+  revision: "82d411acf4a06cfb8d9b073a5211bf410bfc29bf"
+
+benchmark:
+  id: mmlu-pro
+  dataset_path: datasets/prepared/mmlu-pro/examples.jsonl
+  split: test
+  max_samples: 64
+
+generation:
+  mode: chat
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_output_tokens: 32768
+  stop: []
+  context_length: 36864
+  concurrency: 8
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs
