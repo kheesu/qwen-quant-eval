@@ -1,0 +1,10 @@
+# Coding target shard 1 (GPU 1): MBPP+ shard A.
+schema_version: 1
+suite:
+  id: code-shard1
+  description: MBPP+ shard A (75).
+benchmarks:
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: shard_a
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}

@@ -26,3 +26,7 @@ subsets:
   full: {}
   screening:
     max_samples: 200
+  shard_a:
+    ids_file: datasets/prepared/livecodebench/subsets/shard_a.json
+  shard_b:
+    ids_file: datasets/prepared/livecodebench/subsets/shard_b.json

@@ -1,0 +1,15 @@
+# Coding target shard 0 (GPU 0): HumanEval+ (light) + LiveCodeBench shard A.
+# Shards are balanced by LONG-REASONING item count, not item count — an
+# item-count split previously left one GPU running 19h while another finished
+# in 9.7h.
+schema_version: 1
+suite:
+  id: code-shard0
+  description: HumanEval+ (164) + LiveCodeBench shard A (56).
+benchmarks:
+  - config: configs/benchmarks/humaneval_plus.yaml
+    subset: screening
+  - config: configs/benchmarks/livecodebench.yaml
+    subset: shard_a
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}

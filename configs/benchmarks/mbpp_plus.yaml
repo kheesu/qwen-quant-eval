@@ -16,3 +16,7 @@ subsets:
   full: {}
   screening:
     ids_file: datasets/prepared/mbpp-plus/subsets/screen_150.json
+  shard_a:
+    ids_file: datasets/prepared/mbpp-plus/subsets/shard_a.json
+  shard_b:
+    ids_file: datasets/prepared/mbpp-plus/subsets/shard_b.json

@@ -22,6 +22,19 @@ from qeval.errors import ProvenanceError
 # appear in provenance output.
 _SECRET_ENV_VAR_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL")
 
+# Captured verbatim in addition to QEVAL_*/HF_*: these change which hardware a
+# run used and how it was threaded, so they belong to the run's identity.
+_RUNTIME_ENV_VARS = frozenset(
+    {
+        "CUDA_VISIBLE_DEVICES",
+        "CUDA_DEVICE_ORDER",
+        "NVIDIA_VISIBLE_DEVICES",
+        "OMP_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "MKL_NUM_THREADS",
+    }
+)
+
 
 def _run(cmd: list[str]) -> str | None:
     try:
@@ -66,7 +79,11 @@ def collect_software_provenance() -> dict[str, Any]:
             packages[dist] = None
     redacted_env: dict[str, str] = {}
     for key, value in os.environ.items():
-        if not key.startswith("QEVAL_") and not key.startswith("HF_"):
+        # Device/thread pinning is part of the experimental condition: without
+        # CUDA_VISIBLE_DEVICES a run cannot be attributed to a physical GPU, so
+        # its telemetry can't be audited for interference from other processes
+        # (which would invalidate any timing/throughput result).
+        if key not in _RUNTIME_ENV_VARS and not key.startswith(("QEVAL_", "HF_")):
             continue
         if any(marker in key.upper() for marker in _SECRET_ENV_VAR_MARKERS):
             redacted_env[key] = "<redacted>"
