@@ -10,8 +10,8 @@ launch_managed: true
 # Generous per-request timeout: under high concurrency the GPU is shared across
 # --parallel slots, so each request decodes slower and long (max-token)
 # generations can exceed a short timeout — dropping the longest items and
-# biasing results. 5400s covers a long ~32k-token reasoning trace at ~8-way sharing.
-request_timeout_seconds: 5400
+# biasing results. 21600s covers a full ~127k-token reasoning trace at ~4-way sharing.
+request_timeout_seconds: 21600
 launch_args:
   - .vendor/llama.cpp/build-cuda/bin/llama-server
   - --model

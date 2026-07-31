@@ -17,8 +17,11 @@ evaluator: code_execution
 external_source:
   manifest_id: livecodebench
   revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
-generation_overrides:
-  max_output_tokens: 2048
+# NOTE: no max_output_tokens override here. An earlier 2048 cap silently
+# overrode the experiment's budget and truncated 112/112 responses -> 0.0
+# accuracy. Qwen3.6-class reasoning models need the experiment's full budget
+# (32k+); leave generation to the experiment config.
+generation_overrides: {}
 subsets:
   full: {}
   screening:
