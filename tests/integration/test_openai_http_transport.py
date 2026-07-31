@@ -123,3 +123,61 @@ def test_no_duplicate_requests_reach_server_on_success(
         transport.chat_completion(_request(f"req-{i}"), model="mock-model")
     assert len(mock_server.script.received_bodies) == n_requests
     transport.close()
+
+
+def test_reasoning_content_is_captured_separately(mock_server: MockOpenAIServer) -> None:
+    """Reasoning models emit chain-of-thought in `reasoning_content`. It must be
+    captured (it's the artifact trace analysis needs) but NEVER merged into
+    `text`, which evaluators score."""
+    mock_server.script.push(
+        status=200, body=ok_body("final answer", reasoning="step 1\nstep 2")
+    )
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.text == "final answer"
+    assert response.reasoning_text == "step 1\nstep 2"
+    transport.close()
+
+
+def test_truncated_mid_reasoning_keeps_the_trace(mock_server: MockOpenAIServer) -> None:
+    """The real failure we hit: cut off mid-thought, so `content` is empty and
+    only `reasoning_content` has anything. The trace must survive."""
+    mock_server.script.push(
+        status=200, body=ok_body("", reasoning="thinking...", finish_reason="length")
+    )
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.text == ""
+    assert response.finish_reason == "length"
+    assert response.reasoning_text == "thinking..."
+    transport.close()
+
+
+def test_absent_reasoning_channel_is_none(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body=ok_body("plain"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    response = transport.chat_completion(_request(), model="mock-model")
+    assert response.reasoning_text is None
+    transport.close()
+
+
+def test_reasoning_budget_is_sent_when_configured(mock_server: MockOpenAIServer) -> None:
+    """A thinking budget makes the model close its reasoning and answer, instead
+    of being cut mid-thought with no answer at all."""
+    mock_server.script.push(status=200, body=ok_body("answer", reasoning="short think"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    req = _request()
+    req = req.model_copy(
+        update={"generation": req.generation.model_copy(update={"reasoning_budget_tokens": 4096})}
+    )
+    transport.chat_completion(req, model="mock-model")
+    assert mock_server.script.received_bodies[-1]["reasoning_budget_tokens"] == 4096
+    transport.close()
+
+
+def test_reasoning_budget_omitted_when_unset(mock_server: MockOpenAIServer) -> None:
+    mock_server.script.push(status=200, body=ok_body("answer"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    transport.chat_completion(_request(), model="mock-model")
+    assert "reasoning_budget_tokens" not in mock_server.script.received_bodies[-1]
+    transport.close()

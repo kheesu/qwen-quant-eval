@@ -37,6 +37,7 @@ generation:
   mode: chat
   mtp_enabled: false
   mtp_num_speculative_tokens: null
+  reasoning_budget_tokens: null
   seed: 42
   stop: []
   temperature: 0.0

@@ -34,11 +34,16 @@ class Script:
             return self.behaviors.pop(0)
 
 
-def ok_body(text: str) -> dict[str, Any]:
+def ok_body(
+    text: str, reasoning: str | None = None, finish_reason: str = "stop"
+) -> dict[str, Any]:
+    message: dict[str, Any] = {"role": "assistant", "content": text}
+    if reasoning is not None:
+        message["reasoning_content"] = reasoning
     return {
         "id": "chatcmpl-test",
         "model": "mock-model",
-        "choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
+        "choices": [{"message": message, "finish_reason": finish_reason}],
         "usage": {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5},
     }
 

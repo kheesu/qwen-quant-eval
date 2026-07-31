@@ -64,6 +64,13 @@ class GenerationSection(Strict):
     kv_cache_precision: str | None = None
     mtp_enabled: bool = False
     mtp_num_speculative_tokens: int | None = None
+    # Token budget for a reasoning model's chain-of-thought (llama.cpp
+    # ``reasoning_budget_tokens``): None/-1 = unrestricted, 0 = end thinking
+    # immediately, N>0 = at most N thinking tokens. Unlike max_output_tokens —
+    # which cuts mid-thought and yields NO answer (a spurious 0) — this makes the
+    # model close its reasoning and commit an answer. Hold it constant across
+    # quantizations, since lower-bit models inflate chain-of-thought length.
+    reasoning_budget_tokens: int | None = None
 
 
 class BenchmarkSection(Strict):
@@ -197,6 +204,11 @@ class GenerationResponse(Strict):
     request_id: str
     engine_request_id: str | None = None
     text: str
+    # Chain-of-thought from a reasoning model's separate channel
+    # (``reasoning_content``). Kept apart from ``text`` so evaluators only ever
+    # score the committed answer, while trace analysis (project map Sections
+    # H/I) still has the reasoning. None when the engine reports no such channel.
+    reasoning_text: str | None = None
     finish_reason: str | None = None
     prompt_tokens: int | None = None
     completion_tokens: int | None = None

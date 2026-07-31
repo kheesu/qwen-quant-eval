@@ -162,12 +162,18 @@ class OpenAIHTTPTransport:
         }
         if request.generation.stop:
             payload["stop"] = request.generation.stop
+        # llama.cpp per-request thinking budget (no server relaunch needed).
+        # Only sent when explicitly configured, so engines that don't know the
+        # field are unaffected.
+        if request.generation.reasoning_budget_tokens is not None:
+            payload["reasoning_budget_tokens"] = request.generation.reasoning_budget_tokens
 
         started_at = utc_now_iso()
         start_perf = time.perf_counter()
         raw_response: dict[str, Any] = {}
         error: ResponseError | None = None
         text = ""
+        reasoning_text: str | None = None
         finish_reason = None
         prompt_tokens = completion_tokens = total_tokens = None
 
@@ -210,7 +216,16 @@ class OpenAIHTTPTransport:
             else:
                 try:
                     choice = body["choices"][0]
-                    text = choice["message"]["content"] or ""
+                    message = choice["message"]
+                    text = message["content"] or ""
+                    # Reasoning models (Qwen3.6 et al.) emit chain-of-thought in a
+                    # SEPARATE channel; llama.cpp/vLLM surface it as
+                    # ``reasoning_content``. Capture it verbatim: it is the primary
+                    # artifact for trace analysis (project map Sections H/I), and
+                    # without it a response truncated mid-thought looks empty.
+                    # Deliberately NOT merged into ``text`` — scoring must only see
+                    # what the model actually committed as its answer.
+                    reasoning_text = message.get("reasoning_content") or None
                     finish_reason = choice.get("finish_reason")
                     usage = body.get("usage", {})
                     prompt_tokens = usage.get("prompt_tokens")
@@ -230,6 +245,7 @@ class OpenAIHTTPTransport:
             request_id=request.request_id,
             engine_request_id=engine_request_id,
             text=text,
+            reasoning_text=reasoning_text,
             finish_reason=finish_reason,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
