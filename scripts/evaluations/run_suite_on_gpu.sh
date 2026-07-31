@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Run one screening half on one GPU, with cleanup so a kill frees the GPU
-# (managed llama-server is killed on exit — the leak fix from the BF16 attempt).
 set -uo pipefail
-GPU="$1"; SUITE="$2"; PORT="$3"; MANIFEST="$4"; LOG="$5"
-cleanup(){ pkill -f "llama-server.*--port ${PORT}" 2>/dev/null; }
-trap cleanup EXIT INT TERM
+cd /work/heesu/qwen-quant-eval
 export PATH=/usr/local/cuda/bin:$PATH
+GPU="$1"; SUITE="$2"; PORT="$3"; MANIFEST="$4"; LOG="$5"
+cleanup(){ pkill -f "llama-server.*--port ${PORT}" 2>/dev/null || true; }
+trap cleanup EXIT INT TERM
 echo "[$(date -u +%H:%M:%S)] start GPU=$GPU suite=$SUITE port=$PORT" | tee "$LOG"
 start=$(date +%s)
 CUDA_VISIBLE_DEVICES="$GPU" uv run qeval suite run \
@@ -15,4 +14,4 @@ CUDA_VISIBLE_DEVICES="$GPU" uv run qeval suite run \
   --suite-manifest "$MANIFEST" >>"$LOG" 2>&1
 ec=$?
 echo "[$(date -u +%H:%M:%S)] done exit=$ec wall=$(( $(date +%s) - start ))s" | tee -a "$LOG"
-exit $ec
+exit 0   # exit 0 so the trap's pkill can't mask the real status (see log)

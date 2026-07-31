@@ -1,0 +1,14 @@
+# MBPP+ only — half of the coding target, for a 2-GPU split (see code_core.yaml).
+schema_version: 1
+suite:
+  id: code-core-mbpp
+  description: MBPP+ screening subset (150) — coding target, GPU-split half.
+benchmarks:
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: screening
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true

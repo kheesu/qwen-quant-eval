@@ -1,0 +1,14 @@
+# LiveCodeBench only — half of the coding target, for a 2-GPU split.
+schema_version: 1
+suite:
+  id: code-core-lcb
+  description: LiveCodeBench (112, pinned test6 shard) — coding target, GPU-split half.
+benchmarks:
+  - config: configs/benchmarks/livecodebench.yaml
+    subset: screening
+execution:
+  stop_on_benchmark_failure: false
+  stop_on_example_failure: false
+  repetitions: 1
+output:
+  aggregate_suite: true
