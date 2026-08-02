@@ -45,7 +45,9 @@ class LlamaCppAdapter:
         self.source_commit = source_commit
         self.health_timeout_seconds = health_timeout_seconds
         self._transport = OpenAIHTTPTransport(
-            base_url=f"{self.endpoint}/v1", timeout_seconds=timeout_seconds
+            base_url=f"{self.endpoint}/v1",
+            timeout_seconds=timeout_seconds,
+            repetition_penalty_key="repeat_penalty",
         )
         self._process: subprocess.Popen[bytes] | None = None
 

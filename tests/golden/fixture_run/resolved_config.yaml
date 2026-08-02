@@ -32,15 +32,20 @@ experiment:
 generation:
   concurrency: 1
   context_length: 4096
+  frequency_penalty: null
   kv_cache_precision: null
   max_output_tokens: 128
+  min_p: null
   mode: chat
   mtp_enabled: false
   mtp_num_speculative_tokens: null
+  presence_penalty: null
   reasoning_budget_tokens: null
+  repetition_penalty: null
   seed: 42
   stop: []
   temperature: 0.0
+  top_k: null
   top_p: 1.0
 judge: null
 metadata: {}

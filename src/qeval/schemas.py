@@ -56,6 +56,16 @@ class GenerationSection(Strict):
     mode: Literal["chat", "completion"] = "chat"
     temperature: float = 0.0
     top_p: float = 1.0
+    # Truncation/penalty samplers. None means "omit from the request" so the
+    # engine's own default applies — an explicit 0 is a real value and is sent.
+    # Model cards specify these (Qwen3.6 coding: temp 0.6 / top_p 0.95 /
+    # top_k 20), and greedy decoding on reasoning models provokes endless
+    # repetition, so they are part of the condition, not incidental tuning.
+    top_k: int | None = None
+    min_p: float | None = None
+    presence_penalty: float | None = None
+    frequency_penalty: float | None = None
+    repetition_penalty: float | None = None
     seed: int
     max_output_tokens: int
     stop: list[str] = Field(default_factory=list)

@@ -45,11 +45,22 @@ class OpenAIHTTPTransport:
     response was received) is never retried — retrying after partial output
     could duplicate side effects on the engine."""
 
-    def __init__(self, base_url: str, timeout_seconds: float, api_key: str | None = None) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout_seconds: float,
+        api_key: str | None = None,
+        repetition_penalty_key: str = "repetition_penalty",
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self._client = httpx.Client(timeout=timeout_seconds)
         self._api_key = api_key
+        # top_k/min_p/repetition-penalty are extensions, not OpenAI fields, and
+        # the servers disagree on the spelling: llama.cpp parses `repeat_penalty`
+        # (tools/server/server-schema.cpp), vLLM parses `repetition_penalty`.
+        # Sending the wrong one is silently ignored, so the adapter picks.
+        self._repetition_penalty_key = repetition_penalty_key
 
     def close(self) -> None:
         self._client.close()
@@ -160,6 +171,16 @@ class OpenAIHTTPTransport:
             "max_tokens": request.generation.max_output_tokens,
             "seed": request.seed,
         }
+        gen = request.generation
+        for key, value in (
+            ("top_k", gen.top_k),
+            ("min_p", gen.min_p),
+            ("presence_penalty", gen.presence_penalty),
+            ("frequency_penalty", gen.frequency_penalty),
+            (self._repetition_penalty_key, gen.repetition_penalty),
+        ):
+            if value is not None:
+                payload[key] = value
         if request.generation.stop:
             payload["stop"] = request.generation.stop
         # llama.cpp per-request thinking budget (no server relaunch needed).

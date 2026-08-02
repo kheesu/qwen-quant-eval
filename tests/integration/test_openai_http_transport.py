@@ -181,3 +181,72 @@ def test_reasoning_budget_omitted_when_unset(mock_server: MockOpenAIServer) -> N
     transport.chat_completion(_request(), model="mock-model")
     assert "reasoning_budget_tokens" not in mock_server.script.received_bodies[-1]
     transport.close()
+
+
+def _with_sampling(req: GenerationRequest, **fields: object) -> GenerationRequest:
+    return req.model_copy(update={"generation": req.generation.model_copy(update=fields)})
+
+
+def test_official_sampling_params_are_sent(mock_server: MockOpenAIServer) -> None:
+    """The Qwen3.6 coding preset must reach the engine — a silently dropped
+    top_k/min_p would leave us running greedy while the config claims otherwise."""
+    mock_server.script.push(status=200, body=ok_body("answer"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    req = _with_sampling(
+        _request(),
+        temperature=0.6,
+        top_p=0.95,
+        top_k=20,
+        min_p=0.0,
+        presence_penalty=0.0,
+        repetition_penalty=1.0,
+    )
+    transport.chat_completion(req, model="mock-model")
+    body = mock_server.script.received_bodies[-1]
+    assert body["temperature"] == 0.6
+    assert body["top_p"] == 0.95
+    assert body["top_k"] == 20
+    assert body["min_p"] == 0.0
+    assert body["presence_penalty"] == 0.0
+    assert body["repetition_penalty"] == 1.0
+    transport.close()
+
+
+def test_sampling_params_omitted_when_unset(mock_server: MockOpenAIServer) -> None:
+    """Unset means "use the engine default", not "send a zero" — sending
+    top_k=0 or min_p=0 would silently change the sampler."""
+    mock_server.script.push(status=200, body=ok_body("answer"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    transport.chat_completion(_request(), model="mock-model")
+    body = mock_server.script.received_bodies[-1]
+    for key in ("top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty"):
+        assert key not in body
+    transport.close()
+
+
+def test_explicit_zero_is_sent_not_treated_as_unset(mock_server: MockOpenAIServer) -> None:
+    """min_p=0.0 is the value the Qwen card specifies, so it must survive the
+    None-check rather than being dropped as falsy."""
+    mock_server.script.push(status=200, body=ok_body("answer"))
+    transport = OpenAIHTTPTransport(base_url=mock_server.base_url, timeout_seconds=5)
+    transport.chat_completion(_with_sampling(_request(), min_p=0.0), model="mock-model")
+    assert mock_server.script.received_bodies[-1]["min_p"] == 0.0
+    transport.close()
+
+
+def test_llama_cpp_spells_repetition_penalty_its_own_way(
+    mock_server: MockOpenAIServer,
+) -> None:
+    """llama.cpp parses `repeat_penalty`; vLLM/MLX parse `repetition_penalty`.
+    A wrong key is accepted and ignored, so the penalty would silently vanish."""
+    mock_server.script.push(status=200, body=ok_body("answer"))
+    transport = OpenAIHTTPTransport(
+        base_url=mock_server.base_url,
+        timeout_seconds=5,
+        repetition_penalty_key="repeat_penalty",
+    )
+    transport.chat_completion(_with_sampling(_request(), repetition_penalty=1.05), model="m")
+    body = mock_server.script.received_bodies[-1]
+    assert body["repeat_penalty"] == 1.05
+    assert "repetition_penalty" not in body
+    transport.close()

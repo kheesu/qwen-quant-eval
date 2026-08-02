@@ -40,8 +40,27 @@ benchmark:
 
 generation:
   mode: chat
-  temperature: 0.0
-  top_p: 1.0
+  # Qwen3.6-27B card, "thinking mode, precise coding tasks". We ran greedy
+  # (temp 0.0 / top_p 1.0) through 2026-08-02 for determinism; that is the
+  # regime Qwen explicitly warns against — "greedy decoding ... can lead to
+  # performance degradation and endless repetitions" — and it showed up as
+  # degenerate looping, not as noise: at a 128k budget MBPP+ still truncated
+  # 48% of items, and 93% of those truncations were loops (median 12-gram
+  # duplication 92%), pinning MBPP+ at 0.416 against a field saturated at 97%+.
+  # LiveCodeBench, which looped least (10%), matched Qwen's published 0.839 at
+  # 0.867 — so the harness was sound and the sampler was the artifact.
+  # Artificial Analysis likewise evaluates reasoning models at temperature 0.6.
+  # Determinism is preserved via the fixed seed below, not via temp 0.
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  # Left at the card's defaults deliberately. presence_penalty can be raised to
+  # 2 to suppress repetition, but it also causes language mixing and a small
+  # accuracy loss, which would confound a quantization comparison. If looping
+  # survives this change, reach for reasoning_budget_tokens instead.
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
   seed: 42
   # 128k context. At 32k, 52-59% of code items truncated mid-reasoning and every
   # truncated item scores 0 (finished items scored 0.845-0.978), so the budget —
@@ -50,6 +69,10 @@ generation:
   #   131072 x 4 slots = 524k tok = ~34GB KV + ~27GB model = ~61GB  (fits 96GB)
   #   131072 x 8 slots would be ~97GB and does NOT fit — scale out over GPUs,
   #   not up in concurrency, on a single card.
+  # Held at 126976 rather than the card's suggested 81920 for competition
+  # programming: 126976 is strictly more generous, so it never binds where the
+  # card's advice would, and keeping it unchanged makes the sampling switch the
+  # only variable against the 2026-08-02 board.
   max_output_tokens: 126976
   stop: []
   context_length: 131072

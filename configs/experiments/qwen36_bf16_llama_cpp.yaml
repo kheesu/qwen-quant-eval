@@ -49,8 +49,16 @@ benchmark:
 
 generation:
   mode: chat
-  temperature: 0.0
-  top_p: 1.0
+  # Qwen3.6-27B card, "thinking mode, precise coding tasks". Must stay identical
+  # to the Q8/Q4 experiments — the sampler has to be held constant across
+  # quantizations or a precision comparison is partly measuring loop propensity.
+  # See qwen36_q8_llama_cpp.yaml for why greedy was abandoned.
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
   seed: 42
   # Qwen3.6 reasons long: at 16384 the hardest 13/64 MMLU-Pro items still hit
   # the cap (finish_reason=length -> scored 0). 32768 captures the long tail;
