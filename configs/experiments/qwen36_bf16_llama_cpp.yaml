@@ -60,18 +60,21 @@ generation:
   presence_penalty: 0.0
   repetition_penalty: 1.0
   seed: 42
-  # Qwen3.6 reasons long: at 16384 the hardest 13/64 MMLU-Pro items still hit
-  # the cap (finish_reason=length -> scored 0). 32768 captures the long tail;
-  # context holds prompt + output. KV ~0.08 MB/token, so 36864*8 total fits.
-  max_output_tokens: 32768
+  # Must match qwen36_q8_llama_cpp.yaml exactly — at 32768 more than half of the
+  # code items truncated mid-reasoning and every truncated item scores 0, so a
+  # BF16-vs-Q8 comparison at unequal budgets would measure the budget. See the
+  # Q8 config for the KV arithmetic.
+  max_output_tokens: 126976
   stop: []
-  context_length: 36864
-  # Concurrency 8: past GPU saturation, higher concurrency doesn't add
-  # throughput — it just starves long reasoning generations until they time
-  # out. 8 keeps the GPU busy while giving each request enough compute to
-  # finish a long (up to 16k-token) trace. Launcher sizes total KV to
-  # context_length * concurrency; KV is ~0.08 MB/token so this fits easily.
-  concurrency: 8
+  context_length: 131072
+  # Concurrency 3, NOT the 4 used at Q8 — this is the one knob that cannot match,
+  # because BF16 weights are 51GB against Q8's 27GB. At ~0.065 MB/token of KV:
+  #   131072 x 4 slots = 34GB KV + 51GB weights = 85GB of 96GB — too tight
+  #   131072 x 3 slots = 26GB KV + 51GB weights = 77GB           — fits
+  # Concurrency changes throughput, not what tokens get generated, so accuracy
+  # stays comparable; only the timing columns are affected, and they are already
+  # not comparable across precisions.
+  concurrency: 3
   kv_cache_precision: f16_f16
   mtp_enabled: false
   mtp_num_speculative_tokens: 0
