@@ -12,6 +12,15 @@ evaluator: code_execution
 external_source:
   manifest_id: evalplus
   revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
+# Thinking budget, NOT an output cap — max_output_tokens stays with the
+# experiment (126976). Set at the p99 of *finished* completion lengths measured
+# on the Q8 board (17045 tokens, run 20260801T0151*), rounded up with headroom,
+# so it binds on ~1% of legitimately-finishing items but stops a loop dead.
+# Held identical across quantizations on purpose: lower-bit models inflate
+# chain-of-thought, so an unequal thinking allowance would measure budget rather
+# than precision. Re-derive from the reference precision if the sampler changes.
+generation_overrides:
+  reasoning_budget_tokens: 24576
 subsets:
   full: {}
   screening: {}  # 164 items — small enough to run in full for a screening pass

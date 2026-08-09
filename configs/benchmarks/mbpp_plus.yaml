@@ -12,6 +12,13 @@ evaluator: code_execution
 external_source:
   manifest_id: evalplus
   revision: 26d6d00bb1fd0fa37f39c99d5290da67891d1c5e
+# Thinking budget, NOT an output cap — see humaneval_plus.yaml for the rationale.
+# p99 of finished completion lengths under the official sampling preset was
+# 35540 tokens (runs 20260803T0134*), where 25% of items still looped to the
+# full 126976 budget and scored 0. 49152 clears the p99 with headroom and cuts
+# the loops off at roughly a third of what they were consuming.
+generation_overrides:
+  reasoning_budget_tokens: 49152
 subsets:
   full: {}
   screening:

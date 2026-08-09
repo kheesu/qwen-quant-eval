@@ -1021,7 +1021,7 @@ def suite_plan(
 
 
 def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subset_name: str) -> Any:
-    from qeval.schemas import BenchmarkSection
+    from qeval.schemas import BenchmarkSection, GenerationSection
 
     subset = definition.subsets[subset_name]
     benchmark_section = BenchmarkSection(
@@ -1033,7 +1033,13 @@ def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subse
     )
     generation = base_experiment.generation
     if definition.generation_overrides:
-        generation = generation.model_copy(update=definition.generation_overrides)
+        # Merge as plain data and re-validate, rather than model_copy(update=...)
+        # which does NOT validate and would let a wrong type ride all the way to
+        # the request body. An override that silently outranks the experiment
+        # config has to be at least as well-checked as the config it outranks.
+        merged = generation.model_dump()
+        merged.update(definition.generation_overrides)
+        generation = GenerationSection.model_validate(merged)
     # Each benchmark is scored by ITS OWN evaluator (from the definition), plus
     # latency — not the base experiment's fixed evaluator list. A suite is
     # heterogeneous (mmlu->multiple_choice, aime->math_answer, code->code_execution,

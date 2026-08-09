@@ -17,11 +17,23 @@ evaluator: code_execution
 external_source:
   manifest_id: livecodebench
   revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
-# NOTE: no max_output_tokens override here. An earlier 2048 cap silently
+# NOTE: still no max_output_tokens override here. An earlier 2048 cap silently
 # overrode the experiment's budget and truncated 112/112 responses -> 0.0
 # accuracy. Qwen3.6-class reasoning models need the experiment's full budget
-# (32k+); leave generation to the experiment config.
-generation_overrides: {}
+# (126976); leave the output cap to the experiment config.
+#
+# The thinking budget below is a different mechanism and does not have that
+# failure mode: max_output_tokens cuts mid-thought and yields no answer at all,
+# whereas this makes the model close its reasoning and commit one. See
+# humaneval_plus.yaml for the cross-quant rationale.
+#
+# LCB needs by far the largest allowance of the three — p99 of finished
+# completions is 92734 tokens and the median is 31023 (runs 2026080[12]*), i.e.
+# competition problems legitimately reason ~5x longer than MBPP+ ones. 98304
+# clears that p99 and still leaves ~28k of the 126976 output budget for the
+# answer itself.
+generation_overrides:
+  reasoning_budget_tokens: 98304
 subsets:
   full: {}
   screening:

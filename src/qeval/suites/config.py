@@ -14,10 +14,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, field_validator
 
 from qeval.errors import ConfigError
-from qeval.schemas import Strict
+from qeval.schemas import GenerationSection, Strict
 
 BenchmarkFamily = Literal[
     "multiple_choice",
@@ -64,6 +64,24 @@ class BenchmarkDefinition(Strict):
     subsets: dict[str, BenchmarkSubset] = Field(default_factory=lambda: {"full": BenchmarkSubset()})
     generation_overrides: dict[str, Any] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("generation_overrides")
+    @classmethod
+    def _reject_unknown_generation_fields(cls, value: dict[str, Any]) -> dict[str, Any]:
+        """A per-benchmark override silently beats the experiment config, so a
+        key that lands nowhere is invisible rather than loud. That is not
+        hypothetical: a stale ``max_output_tokens: 2048`` here truncated 112/112
+        LiveCodeBench responses to 0.0 accuracy before anyone noticed. A
+        *misspelled* key fails the other way — it does nothing, and the run looks
+        like it honoured an override it never received. Fail closed on both."""
+        unknown = sorted(set(value) - set(GenerationSection.model_fields))
+        if unknown:
+            known = ", ".join(sorted(GenerationSection.model_fields))
+            raise ValueError(
+                f"generation_overrides has no such GenerationSection field(s): "
+                f"{', '.join(unknown)}. Known fields: {known}"
+            )
+        return value
 
 
 class SuiteBenchmarkRef(Strict):

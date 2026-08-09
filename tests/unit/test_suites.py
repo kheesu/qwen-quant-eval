@@ -51,6 +51,60 @@ benchmarks:
         load_suite_benchmarks(suite, REPO_ROOT)
 
 
+_BENCHMARK_STUB = """
+schema_version: 1
+id: smoke-exact-match
+family: custom_generation
+revision: v1
+dataset_path: datasets/fixtures/smoke.jsonl
+evaluator: exact_match
+generation_overrides: {overrides}
+"""
+
+
+def test_generation_overrides_reject_unknown_field(tmp_path: Path) -> None:
+    # A misspelled override is silently dropped rather than applied, so the run
+    # looks like it honoured a setting it never received.
+    path = tmp_path / "typo.yaml"
+    path.write_text(_BENCHMARK_STUB.format(overrides="{max_output_token: 4096}"))
+    with pytest.raises(ConfigError, match="max_output_token"):
+        load_benchmark_definition(path)
+
+
+def test_generation_overrides_accept_known_field(tmp_path: Path) -> None:
+    path = tmp_path / "ok.yaml"
+    path.write_text(_BENCHMARK_STUB.format(overrides="{reasoning_budget_tokens: 49152}"))
+    definition = load_benchmark_definition(path)
+    assert definition.generation_overrides == {"reasoning_budget_tokens": 49152}
+
+
+def test_generation_overrides_wrong_type_is_rejected_at_merge(tmp_path: Path) -> None:
+    # model_copy(update=...) does not validate; the merge site must.
+    from pydantic import ValidationError as PydanticValidationError
+
+    from qeval.cli import _build_per_benchmark_experiment
+
+    path = tmp_path / "badtype.yaml"
+    path.write_text(_BENCHMARK_STUB.format(overrides="{reasoning_budget_tokens: not-a-number}"))
+    definition = load_benchmark_definition(path)
+    experiment = resolve_experiment_config(SMOKE_EXPERIMENT)
+    with pytest.raises(PydanticValidationError, match="reasoning_budget_tokens"):
+        _build_per_benchmark_experiment(experiment, definition, "full")
+
+
+def test_generation_overrides_reach_the_generation_section(tmp_path: Path) -> None:
+    from qeval.cli import _build_per_benchmark_experiment
+
+    path = tmp_path / "budget.yaml"
+    path.write_text(_BENCHMARK_STUB.format(overrides="{reasoning_budget_tokens: 49152}"))
+    definition = load_benchmark_definition(path)
+    experiment = resolve_experiment_config(SMOKE_EXPERIMENT)
+    merged = _build_per_benchmark_experiment(experiment, definition, "full")
+    assert merged.generation.reasoning_budget_tokens == 49152
+    # Untouched fields survive the merge.
+    assert merged.generation.max_output_tokens == experiment.generation.max_output_tokens
+
+
 def test_plan_suite_counts_examples_and_estimates_tokens() -> None:
     suite = load_suite_config(SUITE_CONFIG)
     experiment = resolve_experiment_config(SMOKE_EXPERIMENT)
