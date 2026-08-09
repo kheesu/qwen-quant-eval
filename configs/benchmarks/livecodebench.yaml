@@ -30,3 +30,9 @@ subsets:
     ids_file: datasets/prepared/livecodebench/subsets/shard_a.json
   shard_b:
     ids_file: datasets/prepared/livecodebench/subsets/shard_b.json
+  third_0:
+    ids_file: datasets/prepared/livecodebench/subsets/third_0.json
+  third_1:
+    ids_file: datasets/prepared/livecodebench/subsets/third_1.json
+  third_2:
+    ids_file: datasets/prepared/livecodebench/subsets/third_2.json

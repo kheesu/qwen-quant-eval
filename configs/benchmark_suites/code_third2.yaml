@@ -1,0 +1,17 @@
+# Coding target — third 2 of every benchmark (one GPU).
+# Sharded as thirds of EACH benchmark rather than whole benchmarks per GPU, so
+# every shard carries the same mix of short and long-reasoning work. Whole-
+# benchmark splits previously left one GPU running 19h and another 9.7h.
+schema_version: 1
+suite:
+  id: code-third2
+  description: HumanEval+/MBPP+/LiveCodeBench third 2.
+benchmarks:
+  - config: configs/benchmarks/humaneval_plus.yaml
+    subset: third_2
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: third_2
+  - config: configs/benchmarks/livecodebench.yaml
+    subset: third_2
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}

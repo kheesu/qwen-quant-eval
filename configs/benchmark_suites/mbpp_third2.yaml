@@ -1,0 +1,15 @@
+# MBPP+ only — third 2 of the benchmark (one GPU).
+# Re-run of MBPP+ under the Qwen3.6 official coding sampler (temp 0.6 /
+# top_p 0.95 / top_k 20). Under greedy decoding MBPP+ scored 0.416 with 48% of
+# items truncated and 93% of those truncations degenerate loops, against a field
+# saturated at 97%+. HumanEval+ and LiveCodeBench already agree with published
+# numbers, so only MBPP+ needs re-measuring.
+schema_version: 1
+suite:
+  id: mbpp-third2
+  description: MBPP+ third 2, official sampling preset.
+benchmarks:
+  - config: configs/benchmarks/mbpp_plus.yaml
+    subset: third_2
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}

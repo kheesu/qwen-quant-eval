@@ -15,3 +15,9 @@ external_source:
 subsets:
   full: {}
   screening: {}  # 164 items — small enough to run in full for a screening pass
+  third_0:
+    ids_file: datasets/prepared/humaneval-plus/subsets/third_0.json
+  third_1:
+    ids_file: datasets/prepared/humaneval-plus/subsets/third_1.json
+  third_2:
+    ids_file: datasets/prepared/humaneval-plus/subsets/third_2.json
