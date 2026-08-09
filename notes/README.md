@@ -21,8 +21,18 @@ us) can pick up the thread.
 - [2026-07-23](journal/2026-07-23.md) — sweep wiring, converters, autonomy, first real BF16 run + concurrency tuning; Q8 screening results (24–25th)
 - [2026-07-26](journal/2026-07-26.md) — coding-focused target (AIME excluded), LiveCodeBench prepared, Q8 code results
 - [2026-08-03](journal/2026-08-03.md) — full-coverage 128k code board, greedy decoding identified as the MBPP+ artifact, official sampling preset adopted (covers 08-01 → 08-04)
+- [2026-08-09](journal/2026-08-09.md) — ladder prerequisites: per-benchmark thinking budgets, override guards, BF16/Q4 brought on-condition, Q4 downloaded; campaign launched
 
-## Status at last update (2026-08-03)
+## Status at last update (2026-08-09)
+- **BF16/Q8/Q4 coding ladder running** on GPUs 0–5 (~200 GPU-h, ~2 days). All
+  three precisions on one condition: card sampling preset, 126,976 output
+  budget, and a per-benchmark thinking budget held constant across quants.
+- Three prior measurement artifacts are now controlled rather than discovered
+  after the fact: output budget, sampler, and thinking budget. The pattern each
+  time was a setting that silently outranked the intended one — hence the
+  `generation_overrides` guards added on 08-09.
+
+## Status at 2026-08-03
 - Q8_0 has a full-coverage coding board at a 128k output budget. LiveCodeBench
   0.848 pass@1 against Qwen's published 0.839 is the control that validates the
   datasets, sandbox, and scoring.
