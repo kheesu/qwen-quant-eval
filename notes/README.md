@@ -20,11 +20,17 @@ us) can pick up the thread.
 - [2026-07-22](journal/2026-07-22.md) — model-root default, Unsloth BF16 GGUF manifests
 - [2026-07-23](journal/2026-07-23.md) — sweep wiring, converters, autonomy, first real BF16 run + concurrency tuning; Q8 screening results (24–25th)
 - [2026-07-26](journal/2026-07-26.md) — coding-focused target (AIME excluded), LiveCodeBench prepared, Q8 code results
+- [2026-08-03](journal/2026-08-03.md) — full-coverage 128k code board, greedy decoding identified as the MBPP+ artifact, official sampling preset adopted (covers 08-01 → 08-04)
 
-## Status at last update (2026-07-23)
-- Harness runs end-to-end on real hardware (8× RTX PRO 6000 Blackwell box); first
-  real model (Qwen3.6-27B BF16 GGUF) loaded and evaluated on GPU 2.
-- Active tuning: request concurrency + output/context sizing for the reasoning
-  model (see 2026-07-23).
-- **Uncommitted**: the autonomy + concurrency work is validated but not yet
-  committed (see the 2026-07-23 entry's "Open / next" section).
+## Status at last update (2026-08-03)
+- Q8_0 has a full-coverage coding board at a 128k output budget. LiveCodeBench
+  0.848 pass@1 against Qwen's published 0.839 is the control that validates the
+  datasets, sandbox, and scoring.
+- Two measurement artifacts found and fixed, in order: the **output budget**
+  (32k truncated 52–59% of code items, every truncated item scoring 0) and then
+  the **sampler** (greedy decoding looped; MBPP+ 0.416 → 0.649 on the card's
+  coding preset). Both were larger than any plausible quantization effect.
+- Working tree is clean and 394 tests pass.
+- Next: re-run HumanEval+/LiveCodeBench under the preset so the board shares one
+  sampler, then `reasoning_budget_tokens`, then the BF16 baseline and the actual
+  quantization ladder (see the 2026-08-03 entry's "Open / next").

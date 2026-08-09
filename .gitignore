@@ -53,3 +53,6 @@ datasets/prepared/*/examples.jsonl
 .DS_Store
 .idea/
 .vscode/
+
+# Agent tool scratch (git worktrees created by Claude Code)
+.claude/worktrees/
