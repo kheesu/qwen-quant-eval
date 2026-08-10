@@ -1,0 +1,89 @@
+# IQ3_XS experiment: Qwen3.6-27B IQ3_XS GGUF on llama.cpp CUDA.
+# 3-bit i-quant (imatrix), ~13.5GB. Different quantization FAMILY to Q3_K_M at
+# similar size — isolates scheme from bit-width.
+#
+# Generation settings are IDENTICAL to qwen36_q8_llama_cpp.yaml and the rest of
+# the ladder — sampler, output budget and concurrency all held constant, because
+# the 08-10 board showed measurement settings outweigh precision by ~20x.
+#
+# Run:
+#   uv run qeval model verify --config configs/models/qwen36-27b-gguf-iq3-xs.yaml
+#   ./scripts/evaluations/run_suite_on_gpu.sh <gpu> \
+#     configs/benchmark_suites/code_third0.yaml <port> <manifest> <log> \
+#     configs/experiments/qwen36_iq3xs_llama_cpp.yaml
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: qwen36-iq3xs-llama-cpp
+  description: IQ3_XS GGUF on llama.cpp CUDA — lower rung of the weight-quant ladder.
+  seed: 42
+  tags:
+    - real-engine
+    - llama-cpp
+    - gguf
+    - iq3_xs
+
+# Real registered manifest. local_path must be one of the files listed in the
+# manifest for manifest_id, and expected_sha256 must match that file's declared
+# hash (the frozen HF LFS oid). qeval cross-checks both before hashing the file.
+model:
+  manifest_id: qwen36-27b-gguf-iq3-xs
+  local_path: qwen36-27b-gguf-iq3-xs/Qwen_Qwen3.6-27B-IQ3_XS.gguf
+  expected_sha256: b292c79087a31301befef54907ca9f7f6950cf037bee25cb7dc4002e9df23623
+  format: gguf
+  quantization: IQ3_XS
+  tokenizer_source: embedded
+  revision: "4612927928b49982f8319dc3e2e6f62b9b73b192"
+
+# Experiment-facing benchmark section (BenchmarkSection shape). A standalone
+# `qeval run` of this config evaluates MMLU-Pro; a `qeval suite run` with
+# configs/benchmark_suites/model_core.yaml replaces this per benchmark.
+benchmark:
+  id: mmlu-pro
+  dataset_path: datasets/prepared/mmlu-pro/examples.jsonl
+  split: test
+  max_samples: 64
+
+generation:
+  mode: chat
+  # Qwen3.6-27B card, "thinking mode, precise coding tasks". Must stay identical
+  # to the Q8/BF16 experiments — see qwen36_q8_llama_cpp.yaml.
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
+  seed: 42
+  # Matches qwen36_q8_llama_cpp.yaml exactly. IQ3_XS weights are
+  # 13.5GB, so at ~0.065 MB/token of KV, 131072 x 4 slots =
+  # 34GB KV + 14GB = 48GB of 96GB. Concurrency stays at 4 rather than
+  # rising with the spare headroom: it changes throughput, not which tokens are
+  # generated, and holding it constant keeps the ladder's timing columns
+  # comparable between the quantized rungs.
+  max_output_tokens: 126976
+  stop: []
+  context_length: 131072
+  concurrency: 4
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs
