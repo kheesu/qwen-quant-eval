@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "bfcl-v4",
+  "hf_repo": "https://github.com/ShishirPatil/gorilla.git",
+  "hf_config": null,
+  "hf_split": "n/a",
+  "hf_revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "examples_path": "datasets/prepared/bfcl-v4/examples.jsonl",
+  "examples_sha256": "b034ac0bbe072f42eeff200f49ac25eb3aaa147c415fc71deac3c4dc3b4d2e95",
+  "row_count": 2351,
+  "skipped_count": 0,
+  "max_samples": null,
+  "evaluator": "tool_calls",
+  "license": "Apache-2.0",
+  "created_at": "2026-08-10T21:52:17.597Z",
+  "validated_on_hardware": false
+}

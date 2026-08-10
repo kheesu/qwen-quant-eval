@@ -16,15 +16,25 @@ def test_benchmark_verify_succeeds_on_real_dataset(monkeypatch) -> None:  # noqa
     assert result.exit_code == 0, result.output
 
 
-def test_benchmark_verify_fails_closed_on_unprepared_external(monkeypatch) -> None:  # noqa: ANN001
+def test_benchmark_verify_fails_closed_on_unprepared_external(  # noqa: ANN001
+    monkeypatch, tmp_path: Path
+) -> None:
     monkeypatch.chdir(REPO_ROOT)
-    # BFCL v4 still has no converter and no prepared dataset, so verify must
-    # fail closed. (RULER now has a repository-owned generator; MMLU-Pro,
-    # LongBench v2, JSONSchemaBench, etc. now have converters and may have a
-    # locally-prepared, gitignored dataset present.)
-    result = runner.invoke(
-        app, ["benchmark", "verify", "--config", "configs/benchmarks/bfcl_v4.yaml"]
+    # Point at a dataset path that cannot exist, rather than at whichever real
+    # benchmark happens to be unprepared today. This test previously used BFCL
+    # v4 and started failing the moment BFCL was prepared — the assertion was
+    # about the harness failing closed, but the fixture made it about the state
+    # of one benchmark. Preparing a dataset must never break a test.
+    config = tmp_path / "unprepared.yaml"
+    config.write_text(
+        "schema_version: 1\n"
+        "id: bfcl-v4\n"
+        "family: tool_calling\n"
+        "revision: v1\n"
+        f"dataset_path: {tmp_path / 'definitely-not-prepared'}/examples.jsonl\n"
+        "evaluator: tool_calls\n"
     )
+    result = runner.invoke(app, ["benchmark", "verify", "--config", str(config)])
     assert result.exit_code != 0
 
 

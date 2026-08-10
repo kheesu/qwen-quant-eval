@@ -23,9 +23,73 @@ question + possible_answer file pairs, and HF mirrors vary in column naming.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 from qeval.external.converters.base import ConverterSpec
+
+# Single-turn AST categories: the model emits function call(s) in one shot and
+# they are scored against a possible-answer table. These are the only ones this
+# converter can carry, because everything else needs machinery we do not have:
+#
+#   multi_turn_* / memory / web_search  — need a live tool runtime and a dialogue
+#       loop (that is the agent harness, not this benchmark path)
+#   irrelevance / live_relevance        — ship NO possible_answer file; scored on
+#       whether the model *declines* to call anything, which is a different
+#       metric than possible-answer matching
+#   format_sensitivity                  — same, and only 9 rows
+#   simple_java / simple_javascript     — ground truth is in Java/JS call syntax;
+#       parse_tool_calls reads Python-style calls, so these would score as
+#       parse failures rather than as model errors
+#
+# Skipping is counted and reported, so the coverage claim stays honest.
+_AST_CATEGORIES = (
+    "simple_python",
+    "multiple",
+    "parallel",
+    "parallel_multiple",
+    "live_simple",
+    "live_multiple",
+    "live_parallel",
+    "live_parallel_multiple",
+)
+
+_DATA_SUBDIR = "berkeley-function-call-leaderboard/bfcl_eval/data"
+
+
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open(encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                rows.append(json.loads(line))
+    return rows
+
+
+def load_rows(root: Path) -> Iterator[dict[str, Any]]:
+    """Join each category's question file with its possible_answer file on ``id``.
+
+    BFCL keeps prompts and ground truth in separate files, so a row is only
+    usable when both halves are present. The two are not always the same length
+    upstream (live_simple ships 257 questions against 258 answers), so this joins
+    by id and drops unmatched questions rather than zipping by position — which
+    would silently pair a prompt with someone else's ground truth.
+    """
+    data = root / _DATA_SUBDIR
+    for category in _AST_CATEGORIES:
+        qpath = data / f"BFCL_v4_{category}.json"
+        apath = data / "possible_answer" / f"BFCL_v4_{category}.json"
+        if not qpath.exists() or not apath.exists():
+            continue
+        answers = {r.get("id"): r.get("ground_truth") for r in _read_jsonl(apath)}
+        for row in _read_jsonl(qpath):
+            gt = answers.get(row.get("id"))
+            if gt is None:
+                continue  # unmatched question — counted as skipped by the caller
+            yield {**row, "ground_truth": gt, "_category": category}
+
 
 _INSTRUCTION = (
     "\n\nYou have access to the following functions (JSON Schema):\n{functions}\n\n"
@@ -103,9 +167,11 @@ def map_row(raw: dict[str, Any]) -> dict[str, Any] | None:
         "tools": tools,
         "expected": {"tool_calls_possible": gt},
         "metadata": {
-            "category": str(raw.get("id", "")).rsplit("_", 1)[0] if raw.get("id") else "",
+            "category": raw.get("_category")
+            or (str(raw.get("id", "")).rsplit("_", 1)[0] if raw.get("id") else ""),
             "n_functions": len(tools),
-            "source": "gorilla BFCL",
+            "n_expected_calls": len(gt),
+            "source": "gorilla BFCL v4",
             "license": "Apache-2.0",
         },
     }
@@ -113,15 +179,22 @@ def map_row(raw: dict[str, Any]) -> dict[str, Any] | None:
 
 SPEC = ConverterSpec(
     benchmark_id="bfcl-v4",
-    hf_repo="gorilla-llm/Berkeley-Function-Calling-Leaderboard",
-    hf_config="default",
-    hf_split="train",
+    # Provenance is the gorilla monorepo, not the Hub: the HF mirror
+    # (gorilla-llm/Berkeley-Function-Calling-Leaderboard) is stale at v3, while
+    # the pinned commit carries v4. These fields are recorded in the conversion
+    # report; the rows come from local_root.
+    hf_repo="https://github.com/ShishirPatil/gorilla.git",
+    hf_config=None,
+    hf_split="n/a",
+    local_root=".vendor/gorilla",
+    local_loader=load_rows,
     map_row=map_row,
     evaluator="tool_calls",
     license="Apache-2.0",
     notes=(
-        "Single-turn AST categories in textual/prompting mode. Multi-turn and "
-        "executable categories (need a live tool runtime) are skipped (counted). "
-        "Confirm hf_repo/config/split and field names at prepare time."
+        "BFCL v4 single-turn AST categories in textual/prompting mode, read from "
+        "the pinned gorilla checkout. Multi-turn, memory, web_search, "
+        "irrelevance/relevance, format_sensitivity and Java/JavaScript categories "
+        "are skipped (counted) — see _AST_CATEGORIES for why each is excluded."
     ),
 )

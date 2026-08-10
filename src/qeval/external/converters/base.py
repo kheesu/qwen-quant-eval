@@ -43,6 +43,15 @@ class ConverterSpec:
     # were used — better provenance than a moving "latest" config.
     hf_data_files: tuple[str, ...] = ()
     hf_repo_type: str = "dataset"
+    # Rows read from a vendored source checkout (the ``local_path`` of a
+    # manifests/benchmark_sources.yaml entry) instead of the Hub. Needed for
+    # benchmarks distributed as a git repository rather than as a dataset, and
+    # for ones whose rows must be assembled from more than one file — BFCL ships
+    # question files alongside a parallel ``possible_answer/`` directory that
+    # has to be joined by id. The loader lives with its converter so that
+    # per-benchmark assembly logic stays out of here.
+    local_root: str | None = None
+    local_loader: Callable[[Path], Iterable[dict[str, Any]]] | None = None
 
 
 class ConversionReport(BaseModel):
@@ -110,9 +119,50 @@ def _load_raw_files(
     return rows
 
 
+def _load_local(spec: ConverterSpec, revision: str | None) -> Iterable[dict[str, Any]]:
+    """Read rows from a vendored source checkout, refusing to proceed unless it
+    sits at the pinned revision. A benchmark converted from whatever happened to
+    be checked out is unreproducible, and silently so — the report would record
+    the pin while the rows came from somewhere else."""
+    assert spec.local_loader is not None
+    root = Path(spec.local_root or "")
+    if not root.exists():
+        raise ConverterUnavailable(
+            f"{spec.benchmark_id}: source checkout not found at {root}. Clone the "
+            f"manifests/benchmark_sources.yaml entry for this benchmark first."
+        )
+    if revision:
+        head = _git_head(root)
+        if head is None:
+            raise ConverterUnavailable(f"{spec.benchmark_id}: {root} is not a git checkout")
+        if head != revision:
+            raise ConverterUnavailable(
+                f"{spec.benchmark_id}: {root} is at {head[:12]}, but the config pins "
+                f"{revision[:12]}. Check out the pinned commit before preparing."
+            )
+    return spec.local_loader(root)
+
+
+def _git_head(root: Path) -> str | None:
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip() or None
+
+
 def load_raw(
     spec: ConverterSpec, revision: str | None, token: str | None
 ) -> Iterable[dict[str, Any]]:
+    if spec.local_loader is not None:
+        return _load_local(spec, revision)
     if spec.hf_data_files:
         return _load_raw_files(spec, revision, token)
     datasets = require_datasets()

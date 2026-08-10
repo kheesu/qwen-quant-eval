@@ -1663,9 +1663,20 @@ def benchmark_prepare(
         spec = get_converter(definition.id)
         out_dir = Path(definition.dataset_path).parent
         token = os.environ.get("HF_TOKEN")
+        # The upstream pin. external_source.revision is the revision OF THE DATA;
+        # definition.revision describes the benchmark definition, so prefer the
+        # former and fall back only when a benchmark has no external source.
+        # Until this was passed through, every prepare recorded hf_revision=null
+        # and silently took whatever "latest" the Hub was serving — the pins in
+        # configs/benchmarks/*.yaml were decorative.
+        revision = (
+            definition.external_source.revision
+            if definition.external_source is not None
+            else definition.revision
+        )
         console.print(
-            f"converting {definition.id} from Hugging Face {spec.hf_repo} "
-            f"(config={spec.hf_config}, split={spec.hf_split}) -> {out_dir}"
+            f"converting {definition.id} from {spec.hf_repo} "
+            f"(config={spec.hf_config}, split={spec.hf_split}, rev={revision}) -> {out_dir}"
         )
         if spec.gated and not token:
             console.print(
@@ -1673,7 +1684,9 @@ def benchmark_prepare(
                 "fail. Accept its terms on the Hub and export HF_TOKEN.[/yellow]"
             )
         try:
-            report = run_conversion(spec, out_dir, token=token, max_samples=max_samples)
+            report = run_conversion(
+                spec, out_dir, revision=revision, token=token, max_samples=max_samples
+            )
         except ConverterUnavailable as exc:
             err_console.print(f"[red]{exc}[/red]")
             raise typer.Exit(code=1) from exc

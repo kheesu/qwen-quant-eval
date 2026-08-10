@@ -8,6 +8,11 @@ network-gated step (`qeval benchmark prepare`).
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import pytest
+
 from qeval.evaluators import get_evaluator
 from qeval.external.converters import (
     aime,
@@ -307,3 +312,117 @@ def test_ifeval_skips_unsupported_instruction() -> None:
         "kwargs": [{}],
     }
     assert ifeval.map_row(raw) is None
+
+
+def test_bfcl_joins_questions_to_answers_by_id(tmp_path: Path) -> None:
+    """BFCL keeps prompts and ground truth in separate files whose lengths do
+    not always match upstream, so the join must be by id — zipping by position
+    would pair a prompt with someone else's ground truth."""
+    from qeval.external.converters.bfcl import load_rows
+
+    data = tmp_path / "berkeley-function-call-leaderboard" / "bfcl_eval" / "data"
+    (data / "possible_answer").mkdir(parents=True)
+    (data / "BFCL_v4_simple_python.json").write_text(
+        json.dumps(
+            {
+                "id": "simple_python_0",
+                "question": [[{"role": "user", "content": "q0"}]],
+                "function": [{"name": "f", "parameters": {}}],
+            }
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "id": "simple_python_1",
+                "question": [[{"role": "user", "content": "q1"}]],
+                "function": [{"name": "g", "parameters": {}}],
+            }
+        )
+        + "\n"
+    )
+    # Answers are out of order AND include an id with no question — both of which
+    # a positional zip would mis-pair.
+    (data / "possible_answer" / "BFCL_v4_simple_python.json").write_text(
+        json.dumps({"id": "simple_python_1", "ground_truth": [{"g": {}}]})
+        + "\n"
+        + json.dumps({"id": "orphan", "ground_truth": [{"zzz": {}}]})
+        + "\n"
+        + json.dumps({"id": "simple_python_0", "ground_truth": [{"f": {}}]})
+        + "\n"
+    )
+    rows = {r["id"]: r for r in load_rows(tmp_path)}
+    assert set(rows) == {"simple_python_0", "simple_python_1"}
+    assert rows["simple_python_0"]["ground_truth"] == [{"f": {}}]
+    assert rows["simple_python_1"]["ground_truth"] == [{"g": {}}]
+
+
+def test_bfcl_skips_question_without_ground_truth(tmp_path: Path) -> None:
+    from qeval.external.converters.bfcl import load_rows
+
+    data = tmp_path / "berkeley-function-call-leaderboard" / "bfcl_eval" / "data"
+    (data / "possible_answer").mkdir(parents=True)
+    (data / "BFCL_v4_simple_python.json").write_text(
+        json.dumps(
+            {
+                "id": "simple_python_0",
+                "question": [[{"role": "user", "content": "q"}]],
+                "function": [{"name": "f", "parameters": {}}],
+            }
+        )
+        + "\n"
+    )
+    (data / "possible_answer" / "BFCL_v4_simple_python.json").write_text("")
+    assert list(load_rows(tmp_path)) == []
+
+
+def test_local_loader_refuses_wrong_revision(tmp_path: Path) -> None:
+    """A benchmark converted from an unpinned checkout is unreproducible, and
+    the manifest would record the pin while the rows came from elsewhere."""
+    import subprocess
+
+    from qeval.external.converters.base import ConverterSpec, ConverterUnavailable, load_raw
+
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "f.txt").write_text("x")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(tmp_path),
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "user.name=t",
+            "commit",
+            "-qm",
+            "c",
+        ],
+        check=True,
+    )
+    spec = ConverterSpec(
+        benchmark_id="x",
+        hf_repo="r",
+        hf_split="s",
+        map_row=lambda r: r,
+        local_root=str(tmp_path),
+        local_loader=lambda root: [{"id": 1}],
+    )
+    assert list(load_raw(spec, None, None)) == [{"id": 1}]  # no pin -> no check
+    with pytest.raises(ConverterUnavailable, match="pins"):
+        load_raw(spec, "0" * 40, None)
+
+
+def test_local_loader_reports_missing_checkout(tmp_path: Path) -> None:
+    from qeval.external.converters.base import ConverterSpec, ConverterUnavailable, load_raw
+
+    spec = ConverterSpec(
+        benchmark_id="x",
+        hf_repo="r",
+        hf_split="s",
+        map_row=lambda r: r,
+        local_root=str(tmp_path / "nope"),
+        local_loader=lambda root: [],
+    )
+    with pytest.raises(ConverterUnavailable, match="source checkout not found"):
+        load_raw(spec, None, None)
