@@ -142,3 +142,62 @@ def test_possible_missing_and_extra_counts() -> None:
     score = score_tool_calls_possible([], _GT)
     assert score.missing_calls == 1
     assert not score.function_correct
+
+
+def test_relevance_scores_withholding_a_call() -> None:
+    """Irrelevance items: the correct behaviour is to call nothing."""
+    from qeval.scoring.tool_calls import parse_tool_calls, score_tool_call_relevance
+
+    refused = score_tool_call_relevance(parse_tool_calls("NONE"), should_call=False)
+    assert refused.function_correct and refused.arguments_correct
+    assert refused.detail == {"should_call": False, "did_call": False, "n_calls": 0}
+
+    called = score_tool_call_relevance(parse_tool_calls("[f(a=1)]"), should_call=False)
+    assert not called.function_correct
+    assert called.extra_calls == 1
+
+
+def test_relevance_scores_making_a_call() -> None:
+    """Relevance items: the correct behaviour is to call something; WHICH
+    function is not scored, because BFCL ships no ground truth for these."""
+    from qeval.scoring.tool_calls import parse_tool_calls, score_tool_call_relevance
+
+    called = score_tool_call_relevance(parse_tool_calls("[anything(x=1)]"), should_call=True)
+    assert called.function_correct and called.arguments_correct
+    silent = score_tool_call_relevance(parse_tool_calls("NONE"), should_call=True)
+    assert not silent.function_correct
+    assert silent.missing_calls == 1
+
+
+def test_evaluator_routes_relevance_expectation() -> None:
+    from qeval.evaluators import get_evaluator
+    from qeval.schemas import Example, GenerationResponse
+
+    def _resp(text: str) -> GenerationResponse:
+        return GenerationResponse(
+            request_id="r",
+            engine_request_id=None,
+            text=text,
+            finish_reason="stop",
+            prompt_tokens=1,
+            completion_tokens=1,
+            total_tokens=2,
+            started_at="2026-01-01T00:00:00.000Z",
+            completed_at="2026-01-01T00:00:00.100Z",
+            latency_seconds=0.1,
+            content_hash="h",
+        )
+
+    ex = Example(
+        id="x",
+        benchmark_id="bfcl-v4",
+        messages=[{"role": "user", "content": "q"}],
+        expected={"tool_call_expected": False},
+    )
+    evaluator = get_evaluator("tool_calls")
+    assert {o.metric: o.value for o in evaluator.evaluate(ex, _resp("NONE"))}[
+        "tool_call_correct"
+    ] == 1.0
+    assert {o.metric: o.value for o in evaluator.evaluate(ex, _resp("[f(a=1)]"))}[
+        "tool_call_correct"
+    ] == 0.0

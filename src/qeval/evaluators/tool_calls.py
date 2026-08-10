@@ -2,12 +2,15 @@
 qeval.scoring.tool_calls: it parses the actual calls out of the model's text
 (JSON or BFCL Python-call syntax) and scores them against the expected calls.
 
-Two expected shapes are supported, chosen by which key is present:
+Three expected shapes are supported, chosen by which key is present:
   * ``expected["tool_calls_possible"]`` — BFCL ground truth
     ``[{func_name: {param: [acceptable values]}}]`` (per-parameter acceptable
     value lists) -> score_tool_calls_possible.
   * ``expected["tool_calls"]`` — exact-match calls ``[{name, arguments}]``
     (e.g. deterministic reference tasks) -> score_tool_calls.
+  * ``expected["tool_call_expected"]`` — a bool, for BFCL's relevance and
+    irrelevance categories, which ship no ground truth and ask only whether the
+    model should have called anything at all -> score_tool_call_relevance.
 
 Reports overall correctness plus the sub-signals the map asks for (function vs.
 argument correctness, extra/missing/repeated call counts), never collapsing to
@@ -21,6 +24,7 @@ from qeval.schemas import Example, GenerationResponse
 from qeval.scoring.tool_calls import (
     ToolCallScore,
     parse_tool_calls,
+    score_tool_call_relevance,
     score_tool_calls,
     score_tool_calls_possible,
 )
@@ -43,7 +47,11 @@ class ToolCallEvaluator:
 
         possible = example.expected.get("tool_calls_possible")
         exact = example.expected.get("tool_calls")
-        if possible is None and exact is None:
+        # BFCL's relevance/irrelevance categories ship no ground truth: the whole
+        # question is whether to call anything at all. Explicitly `is not None`
+        # because the interesting case is False (should NOT call).
+        should_call = example.expected.get("tool_call_expected")
+        if possible is None and exact is None and should_call is None:
             return [
                 EvaluatorOutput(
                     metric="tool_call_correct",
@@ -56,12 +64,16 @@ class ToolCallEvaluator:
         actual = parse_tool_calls(response.text)
         if possible is not None:
             score: ToolCallScore = score_tool_calls_possible(actual, possible)
+        elif should_call is not None:
+            score = score_tool_call_relevance(actual, bool(should_call))
         else:
             score = score_tool_calls(actual, exact or [])
 
-        overall = 1.0 if (
-            score.syntax_valid and score.function_correct and score.arguments_correct
-        ) else 0.0
+        overall = (
+            1.0
+            if (score.syntax_valid and score.function_correct and score.arguments_correct)
+            else 0.0
+        )
         shared = {
             "parsed_call_count": len(actual),
             "syntax_valid": score.syntax_valid,

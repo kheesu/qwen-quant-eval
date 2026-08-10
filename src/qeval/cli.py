@@ -1663,17 +1663,33 @@ def benchmark_prepare(
         spec = get_converter(definition.id)
         out_dir = Path(definition.dataset_path).parent
         token = os.environ.get("HF_TOKEN")
-        # The upstream pin. external_source.revision is the revision OF THE DATA;
-        # definition.revision describes the benchmark definition, so prefer the
-        # former and fall back only when a benchmark has no external source.
-        # Until this was passed through, every prepare recorded hf_revision=null
-        # and silently took whatever "latest" the Hub was serving — the pins in
-        # configs/benchmarks/*.yaml were decorative.
-        revision = (
+        # external_source.revision pins the repository named in
+        # manifests/benchmark_sources.yaml — which for most benchmarks is the
+        # TOOL that defines them (lm-evaluation-harness, evalplus, ...), not the
+        # Hugging Face dataset repo the rows are downloaded from. Those are
+        # different namespaces: evalplus commit 26d6d00b is not a revision of
+        # evalplus/humanevalplus, and passing it to load_dataset 404s.
+        #
+        # So the pin is only forwarded when the converter reads that same
+        # repository directly (local_loader, i.e. a git checkout). For Hub
+        # datasets there is currently NO revision pin anywhere in the config, and
+        # prepare takes whatever "latest" the Hub serves — which is recorded
+        # honestly as hf_revision=null rather than papered over with a pin that
+        # refers to something else. Fixing that properly needs a separate
+        # data_revision field carrying real dataset shas.
+        source_revision = (
             definition.external_source.revision
             if definition.external_source is not None
             else definition.revision
         )
+        pins_the_data = spec.local_loader is not None
+        revision = source_revision if pins_the_data else None
+        if not pins_the_data:
+            console.print(
+                f"[yellow]note: {definition.id} is prepared from the Hub with no revision "
+                f"pin (config revision {source_revision} pins the defining tool, not the "
+                f"dataset). Contents may differ from a previous prepare.[/yellow]"
+            )
         console.print(
             f"converting {definition.id} from {spec.hf_repo} "
             f"(config={spec.hf_config}, split={spec.hf_split}, rev={revision}) -> {out_dir}"

@@ -153,7 +153,7 @@ def _value_acceptable(actual: Any, acceptable: Any) -> bool:
 
 def _matches_ground_truth(call: ToolCall, gt_entry: dict[str, Any]) -> bool:
     """gt_entry is ``{func_name: {param: [acceptable...]}}`` (one BFCL call)."""
-    (gt_name, gt_params), = gt_entry.items()
+    ((gt_name, gt_params),) = gt_entry.items()
     if call.name != gt_name:
         return False
     for param, acceptable in gt_params.items():
@@ -202,9 +202,11 @@ def score_tool_calls_possible(
         else:
             seen.append(call)
 
-    function_correct = all(
-        any(a.name == next(iter(gt)) for a in actual_calls) for gt in ground_truth
-    ) if ground_truth else len(actual_calls) == 0
+    function_correct = (
+        all(any(a.name == next(iter(gt)) for a in actual_calls) for gt in ground_truth)
+        if ground_truth
+        else len(actual_calls) == 0
+    )
     arguments_correct = missing_calls == 0 and extra_calls == 0
 
     return ToolCallScore(
@@ -262,4 +264,37 @@ def score_tool_calls(
         extra_calls=extra_calls,
         missing_calls=missing_calls,
         repeated_calls=repeated_calls,
+    )
+
+
+def score_tool_call_relevance(actual_raw: list[dict[str, Any]], should_call: bool) -> ToolCallScore:
+    """Score BFCL's relevance/irrelevance categories, which ship no ground truth.
+
+    These test *whether to act at all*: irrelevance items offer only functions
+    that cannot answer the question, so the correct behaviour is to call nothing
+    and say so; relevance items offer a function that can, so the correct
+    behaviour is to call something. Which function, with which arguments, is not
+    scored — BFCL provides no possible-answer table for these.
+
+    This is the category that most directly probes format adherence under
+    quantization: a model that has lost the ability to *withhold* a call emits a
+    plausible-looking call for an unanswerable request, which is indistinguishable
+    from a hallucinated tool use in an agent loop.
+    """
+    canonical = [canonicalize_call(c) for c in actual_raw]
+    syntax_valid = all(c is not None for c in canonical)
+    calls = [c for c in canonical if c is not None]
+    called = len(calls) > 0
+    correct = called == should_call
+    return ToolCallScore(
+        syntax_valid=syntax_valid,
+        # There is no expected function or argument set, so the sub-signals
+        # collapse onto the single decision being tested. Reporting them as
+        # separate judgements would imply a check that did not happen.
+        function_correct=correct,
+        arguments_correct=correct,
+        extra_calls=len(calls) if not should_call else 0,
+        missing_calls=0 if called or should_call is False else 1,
+        repeated_calls=0,
+        detail={"should_call": should_call, "did_call": called, "n_calls": len(calls)},
     )

@@ -20,3 +20,8 @@ subsets:
   full: {}
   screening:
     max_samples: 200
+  # BFCL's own format-sensitivity set: 200 items it re-runs under varied prompt
+  # phrasings. The most direct probe available for whether quantization erodes
+  # format adherence, and small enough to run across the whole ladder cheaply.
+  format_sensitivity:
+    ids_file: datasets/prepared/bfcl-v4/subsets/format_sensitivity.json
