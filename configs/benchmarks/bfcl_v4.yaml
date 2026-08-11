@@ -16,10 +16,43 @@ evaluator: tool_calls
 external_source:
   manifest_id: bfcl
   revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+# Thinking budget, NOT an output cap — max_output_tokens stays with the
+# experiment. A 2026-08-11 probe (44 items, Q8, no budget) found the median tool
+# call takes 844 tokens and finished items top out at 8345, but 3 of 44 (7%)
+# looped to the full 126976 cap producing ZERO answer characters — 310k-427k
+# chars of reasoning at 12-gram duplication 0.91-0.94, each with a correct-looking
+# call visible in the trace followed by "I will output this" and then more
+# looping. Those scored 0 for never answering, not for being wrong.
+#
+# 16384 rather than the 12288 the p99 alone would suggest: the runaways
+# demonstrably had answers still forming past 8345, and headroom is nearly free
+# when the median item is 844 tokens.
+generation_overrides:
+  reasoning_budget_tokens: 16384
 subsets:
   full: {}
   screening:
     max_samples: 200
+  # BFCL's own format-sensitivity set: 200 items it re-runs under varied prompt
+  # phrasings. The most direct probe available for whether quantization erodes
+  # format adherence, and small enough to run across the whole ladder cheaply.
+  format_sensitivity:
+    ids_file: datasets/prepared/bfcl-v4/subsets/format_sensitivity.json
+  # The ladder subset: 316 items, seed 42, stratified with per-category caps.
+  # Running all 3487 would cost ~934 GPU-h unbudgeted and ~186 budgeted, and the
+  # LiveCodeBench difficulty analysis showed items every rung solves identically
+  # contribute nothing — so sample breadth, not depth. Small categories are taken
+  # whole; live_relevance (16 "do call") is kept entire against a capped 60 "do
+  # not call" so the relevance metric is 21/79 rather than the full pool's
+  # 1.4/98.6, where a model that never calls anything would score 98.6%.
+  ladder:
+    ids_file: datasets/prepared/bfcl-v4/subsets/ladder_316.json
+  ladder_third_0:
+    ids_file: datasets/prepared/bfcl-v4/subsets/ladder_third_0.json
+  ladder_third_1:
+    ids_file: datasets/prepared/bfcl-v4/subsets/ladder_third_1.json
+  ladder_third_2:
+    ids_file: datasets/prepared/bfcl-v4/subsets/ladder_third_2.json
   # BFCL's own format-sensitivity set: 200 items it re-runs under varied prompt
   # phrasings. The most direct probe available for whether quantization erodes
   # format adherence, and small enough to run across the whole ladder cheaply.

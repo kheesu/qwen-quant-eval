@@ -1,0 +1,12 @@
+# BFCL v4 tool-calling — third 2 of the frozen 316-item ladder subset.
+# Thirds are stratified within each category, so every third carries the same
+# category mix and no GPU gets all the expensive parallel_multiple items.
+schema_version: 1
+suite:
+  id: bfcl-third2
+  description: BFCL v4 ladder subset, third 2.
+benchmarks:
+  - config: configs/benchmarks/bfcl_v4.yaml
+    subset: ladder_third_2
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}
