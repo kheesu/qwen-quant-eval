@@ -22,21 +22,29 @@ us) can pick up the thread.
 - [2026-07-26](journal/2026-07-26.md) — coding-focused target (AIME excluded), LiveCodeBench prepared, Q8 code results
 - [2026-08-03](journal/2026-08-03.md) — full-coverage 128k code board, greedy decoding identified as the MBPP+ artifact, official sampling preset adopted (covers 08-01 → 08-04)
 - [2026-08-09](journal/2026-08-09.md) — ladder prerequisites: per-benchmark thinking budgets, override guards, BF16/Q4 brought on-condition, Q4 downloaded; campaign launched
-- [2026-08-10](journal/2026-08-10.md) — **the ladder result**: BF16 ≈ Q8_0 ≈ Q4_K_M on code (all 9 pairwise tests null); answer-channel loops found; CoT inflation absent
+- [2026-08-10](journal/2026-08-10.md) — BF16 ≈ Q8_0 ≈ Q4_K_M on code (all 9 pairwise tests null); answer-channel loops found; CoT inflation absent
+- [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 
-## Status at last update (2026-08-10)
-- **First quantization result is in.** Qwen3.6-27B is lossless on code down to
-  Q4_K_M — 27 cells, all nine pairwise sign tests null, 90–99% item-level
-  concordance. Resolution is ~±3 items (~2 points); a smaller effect would be
-  invisible at these n.
-- For scale: measurement artifacts moved MBPP+ 47 points this week (0.416 →
-  0.885); the precision effect across the whole ladder is 0–1 points. The
-  methodology was ~20x the size of the thing being measured.
-- Open lead: **loops in the answer channel** (BF16 0, Q8 2, Q4 2) — the same
-  repetition pathology as the July reasoning loops, in the one channel a
-  thinking budget cannot bound. Contaminates the only comparison that looked
-  interesting (BF16 vs Q8 on LiveCodeBench).
-- Next: extend the ladder down (Q3/IQ3/IQ2) to find where losslessness stops.
+## Status at last update (2026-08-11)
+- **Six-rung ladder complete, 51 GB → 11.1 GB, 81 cells.** Qwen3.6-27B is
+  lossless on code down to **3 bits**; **IQ2_M (2-bit) breaks** — 0.7768 vs
+  BF16's 0.9286 on LiveCodeBench, losing to all five higher rungs at p < 0.005.
+  Everything above 2 bits is mutually indistinguishable.
+- **The benchmark decided the answer.** HumanEval+ scored IQ2_M 0.9509 —
+  identical to Q8 — and would have licensed "2-bit is lossless". Only the
+  unsaturated benchmark caught it; on LCB, 52 of 112 items were solved
+  identically by every rung and carried zero information.
+- **Mechanism: 2 bits destroys reasoning calibration**, not code quality. IQ2_M
+  reasons 1/4 as long as BF16 on MBPP+ and 3x as long on LCB, hits the thinking
+  budget on 70% of LCB items (others 4–9%), and produces 18 answer-channel loops
+  (others 0–2). It is also the second most expensive rung to run despite being
+  the smallest.
+- Scheme matters as much as bit-width: IQ3_XS (13.5 GB) ≥ Q3_K_M (14.8 GB) on
+  both discriminating benchmarks. Do not index the ladder by file size.
+- **BFCL v4 prepared** (3487 items; frozen 316-item ladder subset) and running
+  on GPUs 0–2 — the project's first tool-calling data.
+- Untested and still the biggest open claim: multi-turn agentic use.
+  `mini_swe.py` has never run against real weights.
 
 ## Status at 2026-08-03
 - Q8_0 has a full-coverage coding board at a 128k output budget. LiveCodeBench
