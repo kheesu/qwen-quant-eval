@@ -1,0 +1,87 @@
+# IQ2_M at full native context — a deliberate off-condition re-measurement.
+# NOT part of the six-rung ladder board; see the generation section for why.
+# Pair with configs/benchmarks/livecodebench_bigbudget.yaml, which raises the
+# thinking budget from 98304 to 245760.
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: qwen36-iq2m-bigctx-llama-cpp
+  description: IQ2_M at the model's full 262144 context — unbinding the thinking budget.
+  seed: 42
+  tags:
+    - real-engine
+    - llama-cpp
+    - gguf
+    - iq2_m
+
+# Real registered manifest. local_path must be one of the files listed in the
+# manifest for manifest_id, and expected_sha256 must match that file's declared
+# hash (the frozen HF LFS oid). qeval cross-checks both before hashing the file.
+model:
+  manifest_id: qwen36-27b-gguf-iq2-m
+  local_path: qwen36-27b-gguf-iq2-m/Qwen_Qwen3.6-27B-IQ2_M.gguf
+  expected_sha256: df70ee8d55f6fa6e3e12ebbd5752657540d187b507883904a351379b217748ee
+  format: gguf
+  quantization: IQ2_M
+  tokenizer_source: embedded
+  revision: "4612927928b49982f8319dc3e2e6f62b9b73b192"
+
+# Experiment-facing benchmark section (BenchmarkSection shape). A standalone
+# `qeval run` of this config evaluates MMLU-Pro; a `qeval suite run` with
+# configs/benchmark_suites/model_core.yaml replaces this per benchmark.
+benchmark:
+  id: mmlu-pro
+  dataset_path: datasets/prepared/mmlu-pro/examples.jsonl
+  split: test
+  max_samples: 64
+
+generation:
+  mode: chat
+  # Qwen3.6-27B card, "thinking mode, precise coding tasks". Must stay identical
+  # to the Q8/BF16 experiments — see qwen36_q8_llama_cpp.yaml.
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
+  seed: 42
+  # DELIBERATELY OFF-CONDITION relative to the rest of the ladder. On the 08-11
+  # board IQ2_M hit the 98304 thinking budget on 70% of LiveCodeBench items
+  # against 4-9% for every other rung, so its 0.7768 is a floor produced by a
+  # limit the other rungs barely touch — not a comparison on equal terms. This
+  # config exists to measure how much of that 15-point gap survives once the
+  # budget stops binding.
+  #
+  # 262144 is the model's OWN trained context (gguf qwen35.context_length), not
+  # an extrapolation: going past it would engage RoPE scaling and confound the
+  # answer with a second change. KV at ~0.065 MB/token:
+  #   262144 x 3 slots = 786k tok = ~51GB KV + 11GB weights = ~62GB of 96GB.
+  # Concurrency drops 4 -> 3 to pay for the doubled context. That changes
+  # throughput, not which tokens are generated.
+  max_output_tokens: 258048
+  stop: []
+  context_length: 262144
+  concurrency: 3
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

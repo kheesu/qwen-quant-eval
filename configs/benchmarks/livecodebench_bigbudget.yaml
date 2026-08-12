@@ -1,0 +1,28 @@
+# LiveCodeBench with the thinking budget raised 98304 -> 245760, for the IQ2_M
+# re-measurement only. Identical to livecodebench.yaml in every other respect:
+# same dataset, same revision, same evaluator, same frozen third subsets, so the
+# item set is directly comparable to the 08-11 board.
+#
+# 245760 leaves ~12k of the 258048 output budget for the answer itself. At 98304
+# IQ2_M was budget-bound on 70% of items (others 4-9%); this asks how much of its
+# 15-point deficit was the budget and how much was the model.
+schema_version: 1
+id: livecodebench
+family: code
+description: LiveCodeBench with an unbound thinking budget (IQ2_M re-measurement).
+revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
+dataset_path: datasets/prepared/livecodebench/examples.jsonl
+evaluator: code_execution
+external_source:
+  manifest_id: livecodebench
+  revision: 28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24
+generation_overrides:
+  reasoning_budget_tokens: 245760
+subsets:
+  full: {}
+  third_0:
+    ids_file: datasets/prepared/livecodebench/subsets/third_0.json
+  third_1:
+    ids_file: datasets/prepared/livecodebench/subsets/third_1.json
+  third_2:
+    ids_file: datasets/prepared/livecodebench/subsets/third_2.json

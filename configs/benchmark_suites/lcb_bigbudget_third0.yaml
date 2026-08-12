@@ -1,0 +1,10 @@
+# LiveCodeBench third 0 at a 245760 thinking budget — IQ2_M re-measurement.
+schema_version: 1
+suite:
+  id: lcb-bigbudget-third0
+  description: LiveCodeBench third 0, unbound thinking budget.
+benchmarks:
+  - config: configs/benchmarks/livecodebench_bigbudget.yaml
+    subset: third_0
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}

@@ -24,6 +24,7 @@ us) can pick up the thread.
 - [2026-08-09](journal/2026-08-09.md) — ladder prerequisites: per-benchmark thinking budgets, override guards, BF16/Q4 brought on-condition, Q4 downloaded; campaign launched
 - [2026-08-10](journal/2026-08-10.md) — BF16 ≈ Q8_0 ≈ Q4_K_M on code (all 9 pairwise tests null); answer-channel loops found; CoT inflation absent
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
+- [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 
 ## Status at last update (2026-08-11)
 - **Six-rung ladder complete, 51 GB → 11.1 GB, 81 cells.** Qwen3.6-27B is
@@ -41,10 +42,13 @@ us) can pick up the thread.
   the smallest.
 - Scheme matters as much as bit-width: IQ3_XS (13.5 GB) ≥ Q3_K_M (14.8 GB) on
   both discriminating benchmarks. Do not index the ladder by file size.
-- **BFCL v4 prepared** (3487 items; frozen 316-item ladder subset) and running
-  on GPUs 0–2 — the project's first tool-calling data.
-- Untested and still the biggest open claim: multi-turn agentic use.
-  `mini_swe.py` has never run against real weights.
+- **Tool calling shows no degradation at any bit-width, including 2** (BFCL v4,
+  316-item subset, six rungs, all paired tests null). So the 2-bit break is
+  specific to sustaining a long chain of thought, NOT to producing structured
+  output — which rules out format adherence as the explanation for the sub-Q4
+  anecdotes.
+- Untested and now the *only* remaining explanation for those anecdotes:
+  multi-turn agentic use. `mini_swe.py` has never run against real weights.
 
 ## Status at 2026-08-03
 - Q8_0 has a full-coverage coding board at a 128k output budget. LiveCodeBench
