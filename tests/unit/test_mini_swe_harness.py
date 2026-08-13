@@ -16,7 +16,6 @@ from qeval.agents.base import AgentTask
 from qeval.agents.budgets import AgentBudget
 from qeval.agents.mini_swe import MiniSWEAgentHarness
 from qeval.agents.sandbox import FilesystemSandbox
-from qeval.cli import app
 from qeval.external.base import ExternalToolUnavailable
 from qeval.schemas import EngineSection
 
@@ -82,10 +81,15 @@ def test_inspect_reports_pinned_commit(monkeypatch) -> None:  # noqa: ANN001
     assert inspection.version_or_commit == "388da74aad620a384ab47669b17c52133e30e7c3"
 
 
-def test_agent_validate_cli_fails_closed_when_unprepared(monkeypatch) -> None:  # noqa: ANN001
-    monkeypatch.chdir(REPO_ROOT)
-    result = runner.invoke(
-        app, ["agent", "validate", "--harness", "configs/harnesses/mini_swe_agent.yaml"]
+def test_validate_fails_closed_when_unprepared(tmp_path: Path) -> None:
+    # Points the adapter at directories that cannot exist, rather than relying on
+    # mini-SWE being unvendored in the repo tree. The previous version asserted
+    # on the latter and broke the moment `qeval agent prepare` was actually run —
+    # preparing a harness must not fail a test, exactly as preparing a dataset
+    # must not (see test_benchmark_verify_fails_closed_on_unprepared_external).
+    harness = MiniSWEAgentHarness(
+        vendor_dir=tmp_path / "no-vendor", infra_dir=tmp_path / "no-infra"
     )
-    # Not prepared in the repo tree -> validation probe fails closed.
-    assert result.exit_code != 0
+    result = harness.validate(AgentTask(id="t", prompt="p"))
+    assert not result.ok
+    assert "prepare" in result.detail.lower() or "unavailable" in result.detail.lower()

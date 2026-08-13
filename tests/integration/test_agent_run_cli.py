@@ -74,3 +74,94 @@ def test_agent_run_completes_and_writes_trajectories(tmp_path: Path, monkeypatch
     summary = orjson.loads((run_dir / "summary.json").read_bytes())
     assert summary["tasks_requested"] == 2
     assert result.exit_code == 1  # tasks_passed == 0 with the plain mock engine
+
+
+def test_agent_run_fails_closed_on_unreachable_engine(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """An agent run against a dead endpoint must fail, not complete with every
+    task marked failed. Before this, `agent run` transitioned through
+    STARTING_ENGINE without starting or health-checking anything: model calls
+    returned empty, and the harness recorded termination_reason
+    "repeated_invalid_calls" with passed=false. A dead engine was
+    indistinguishable from a model that cannot use tools — across a
+    quantization ladder that reads as every rung catastrophically failing.
+    """
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setenv("QEVAL_RUN_ROOT", str(tmp_path))
+    result = runner.invoke(
+        app,
+        [
+            "agent",
+            "run",
+            "--harness",
+            str(HARNESS_CONFIG),
+            "--benchmark",
+            str(TASKS),
+            "--experiment",
+            str(SMOKE_EXPERIMENT),
+            "--set",
+            "engine.engine_kind=llama_cpp",
+            "--set",
+            "engine.launch_managed=false",
+            # Port chosen to be closed; the run must refuse rather than proceed.
+            "--set",
+            "engine.endpoint=http://127.0.0.1:9",
+            "--max-tasks",
+            "1",
+        ],
+    )
+    assert result.exit_code != 0, result.output
+    assert "health check" in result.output.lower() or "engine" in result.output.lower()
+
+
+def test_reference_loop_reports_engine_error_not_invalid_calls() -> None:
+    """A transport failure must terminate as engine_error, never be counted as
+    an invalid model call."""
+    from qeval.agents.base import AgentTask
+    from qeval.agents.budgets import AgentBudget
+    from qeval.agents.reference_loop import ReferenceToolLoopHarness
+    from qeval.agents.sandbox import FilesystemSandbox
+    from qeval.schemas import EngineSection, GenerationResponse, ResponseError
+
+    class DeadEngine:
+        def generate(self, requests):  # noqa: ANN001, ANN202
+            return [
+                GenerationResponse(
+                    request_id=r.request_id,
+                    engine_request_id=None,
+                    text="",
+                    finish_reason=None,
+                    prompt_tokens=None,
+                    completion_tokens=None,
+                    total_tokens=None,
+                    started_at="2026-01-01T00:00:00.000Z",
+                    completed_at="2026-01-01T00:00:00.100Z",
+                    latency_seconds=0.1,
+                    content_hash="h",
+                    error=ResponseError(type="connection_error", message="connection refused"),
+                )
+                for r in requests
+            ]
+
+    import qeval.engines as engines_mod
+
+    harness = ReferenceToolLoopHarness()
+    task = AgentTask(id="t", prompt="do a thing", expected={"expected_answer": "x"})
+    section = EngineSection(manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:9")
+    budget = AgentBudget(
+        kind="normalized",
+        wall_time_seconds=60,
+        max_model_calls=5,
+        max_generated_tokens=1000,
+        max_tool_calls=5,
+        max_subagents=0,
+        network_access=False,
+    )
+    original = engines_mod.build_engine_adapter
+    engines_mod.build_engine_adapter = lambda *a, **k: DeadEngine()  # type: ignore[assignment]
+    try:
+        result, trajectory = harness.run(task, section, budget, FilesystemSandbox())
+    finally:
+        engines_mod.build_engine_adapter = original  # type: ignore[assignment]
+    assert result.termination_reason == "engine_error"
+    assert trajectory.termination_reason == "engine_error"
+    assert result.model_calls == 0, "a failed transport is not a model call"

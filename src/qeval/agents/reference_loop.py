@@ -166,6 +166,24 @@ class ReferenceToolLoopHarness:
                 content_hash="",
             )
             response = engine.generate([request])[0]
+            if response.error is not None:
+                # A transport/engine failure is NOT a model behaviour, and must
+                # never be folded into the invalid-call counter. Doing so reports
+                # an unreachable endpoint as "the model cannot use tools": the
+                # run completes, every task fails, and nothing anywhere says the
+                # engine was down. Across a quantization ladder that reads as a
+                # catastrophic agentic failure at every rung.
+                steps.append(
+                    TrajectoryStep(
+                        turn=turn,
+                        timestamp=utc_now_iso(),
+                        role="system",
+                        content=f"engine error: {response.error.type}: {response.error.message}",
+                        valid_call=None,
+                    )
+                )
+                termination_reason = "engine_error"
+                break
             monitor.record_model_call(response.completion_tokens or len(response.text.split()))
             steps.append(
                 TrajectoryStep(

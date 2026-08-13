@@ -902,6 +902,7 @@ def agent_run(
     console.print(f"[bold]run directory:[/bold] {run.dir}")
 
     any_failed = False
+    engine = None
     try:
         run.transition(RunState.VALIDATING)
         config_mod.write_resolved_config(resolved, run.dir)
@@ -922,8 +923,43 @@ def agent_run(
         if validation is not None and not validation.ok:
             raise UnsupportedCapabilityError(f"harness validation failed: {validation.detail}")
 
+        # Start (or at least health-check) the engine, exactly as `qeval run`
+        # does. Until this existed, `agent run` transitioned through
+        # STARTING_ENGINE without starting anything and without checking that
+        # anything was listening: every model call against a dead endpoint came
+        # back empty, and the harness recorded that as termination_reason
+        # "repeated_invalid_calls" with passed=false. A dead engine was therefore
+        # indistinguishable from a model that cannot use tools — across a
+        # quantization ladder that reads as "every quantized model catastrophically
+        # fails at agentic work", with no error surfaced anywhere.
         run.transition(RunState.STARTING_ENGINE)
-        atomic_write_json(run.dir / "engine.json", {"engine_section": resolved.engine.model_dump()})
+        engine_section = resolved.engine
+        if engine_section.launch_managed and engine_section.launch_args:
+            from qeval.engines import render_launch_command
+
+            engine_section = engine_section.model_copy(
+                update={
+                    "launch_args": render_launch_command(
+                        engine_section.launch_args,
+                        model_path=str(models_mod.resolve_model_path(resolved.model.local_path)),
+                        context_length=resolved.generation.context_length,
+                        concurrency=resolved.generation.concurrency,
+                        endpoint=engine_section.endpoint,
+                    )
+                }
+            )
+        engine = build_engine_adapter(
+            engine_section, run_dir=run.dir, concurrency=resolved.generation.concurrency
+        )
+        engine.start()
+        health = engine.healthcheck()
+        if not health.healthy:
+            raise EngineError(
+                f"engine failed health check at {engine_section.endpoint}: {health.detail}. "
+                "An agent run against an unreachable engine produces empty model calls "
+                "that look like task failures, so this fails closed instead."
+            )
+        atomic_write_json(run.dir / "engine.json", engine.inspect().model_dump())
         run.transition(RunState.READY)
         run.transition(RunState.RUNNING)
 
@@ -969,6 +1005,15 @@ def agent_run(
         run.transition(failure_state)
         err_console.print(f"[red]agent run failed ({failure_state.value}):[/red] {exc}")
         raise typer.Exit(code=1) from exc
+    finally:
+        # A managed engine must not outlive the run — a leaked llama-server holds
+        # the GPU and the next run's preflight refuses to start on it.
+        if engine is not None:
+            with contextlib.suppress(Exception):  # never let cleanup mask a real failure
+                engine.stop()
+            close = getattr(engine, "close", None)
+            if callable(close):
+                close()
 
     if any_failed:
         raise typer.Exit(code=1)
