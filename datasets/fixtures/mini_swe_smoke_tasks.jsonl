@@ -1,0 +1,1 @@
+{"id": "msw-smoke-001-write-file", "prompt": "In the current directory, create a file named answer.txt whose entire contents are the text qeval-ok (no trailing newline is required). Then you are done.", "expected": {"file": "answer.txt", "contains": "qeval-ok"}, "metadata": {"category": "smoke", "purpose": "validate the mini-SWE-agent launch path end to end"}}

@@ -71,9 +71,17 @@ class MiniSWEAgentHarness:
             "uv",
             "run",
             "--project",
-            str(self._infra_dir),
+            # Absolute: the subprocess runs with cwd set to the sandbox, so a
+            # path relative to the repo root would not resolve there.
+            str(self._infra_dir.resolve()),
             "mini",
-            "--yolo",  # non-interactive: execute without confirmation prompts
+            "--yolo",  # execute LM commands without confirmation
+            # --yolo covers the per-command confirmations but NOT the final one:
+            # when the agent decides it is finished, mini still prompts, which on
+            # a non-tty prints "Input is not a terminal" and aborts — after the
+            # agent has already completed the task. Both flags are needed for an
+            # unattended run.
+            "--exit-immediately",
             "--output",
             str(sandbox_root / "mini_swe_trajectory.json"),
             "--task",
@@ -111,13 +119,29 @@ class MiniSWEAgentHarness:
             )
         return ValidationResult(ok=True, detail="prepared (live launch not yet hardware-validated)")
 
-    def _model_env(self, model_endpoint: EngineSection) -> dict[str, str]:
+    def _model_env(self, model_endpoint: EngineSection, config_dir: Path) -> dict[str, str]:
         # mini-SWE-agent is LiteLLM-based; point it at the OpenAI-compatible
         # endpoint via the standard env vars.
         return {
             "OPENAI_API_BASE": model_endpoint.endpoint,
             "OPENAI_API_KEY": "sk-qeval-local",  # local endpoint, value unused
             "MSWEA_MODEL_NAME": f"openai/{model_endpoint.api_model}",
+            # Without this, 2.4.5 launches an interactive first-run setup wizard
+            # (run/utilities/config.py gates on MSWEA_CONFIGURED), which aborts
+            # immediately on a non-tty and returns harness_error in ~0.05s.
+            "MSWEA_CONFIGURED": "true",
+            "MSWEA_SILENT_STARTUP": "true",
+            # litellm prices a call by looking the model up in its own registry.
+            # A locally served GGUF is not in it, so _calculate_cost raises and
+            # mini aborts AFTER the model has already done the work — the run
+            # dies during post-call bookkeeping over a cost that is always zero
+            # here. This is mini's documented escape hatch for local models.
+            "MSWEA_COST_TRACKING": "ignore_errors",
+            # Isolate from the user's ~/.config/mini-swe-agent/.env. That file is
+            # untracked, machine-local, and silently alters model and cost
+            # settings — exactly the kind of hidden input that makes a run
+            # irreproducible. Point it at a per-run directory instead.
+            "MSWEA_GLOBAL_CONFIG_DIR": str(config_dir),
         }
 
     def _map_trajectory(self, task_id: str, native: dict[str, Any], reason: str) -> AgentTrajectory:
@@ -159,14 +183,24 @@ class MiniSWEAgentHarness:
 
         sandbox_root = Path(sandbox.root) if hasattr(sandbox, "root") else Path.cwd()
         cmd = self.launch_command(task, sandbox_root)
-        env = {**os.environ, **self._model_env(model_endpoint)}
+        config_dir = sandbox_root / "mswea-config"
+        config_dir.mkdir(parents=True, exist_ok=True)
+        env = {**os.environ, **self._model_env(model_endpoint, config_dir)}
         start = time.perf_counter()
+        # cwd MUST be the sandbox root. mini-SWE-agent is launched with --yolo,
+        # meaning it executes shell commands without confirmation, and it works in
+        # its process's working directory — it does not use the Sandbox read/write
+        # API, so FilesystemSandbox's escape guards do not constrain it at all.
+        # Without this the agent runs arbitrary bash in the repository checkout,
+        # next to the git tree, the model weights and every run artifact.
+        sandbox_root.mkdir(parents=True, exist_ok=True)
         proc = subprocess.run(  # noqa: S603
             cmd,
             capture_output=True,
             text=True,
             timeout=budget.wall_time_seconds,
             env=env,
+            cwd=str(sandbox_root),
             check=False,
         )
         wall = time.perf_counter() - start
@@ -175,6 +209,21 @@ class MiniSWEAgentHarness:
         if traj_path.exists():
             native = json.loads(traj_path.read_text())
         termination = "completed" if proc.returncode == 0 else "harness_error"
+        # Persist the subprocess output. Without it a harness_error is an opaque
+        # exit code: the first live launch failed in 0.06s and the reason (an
+        # interactive setup wizard) was only recoverable by re-running the
+        # command by hand outside the harness.
+        limitations = [
+            "live mini-SWE-agent launch is not yet validated on a real install; "
+            "trajectory mapping and token/tool counts are best-effort",
+        ]
+        if proc.returncode != 0:
+            (sandbox_root / "mini_swe_stderr.log").write_text(proc.stderr or "")
+            (sandbox_root / "mini_swe_stdout.log").write_text(proc.stdout or "")
+            tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-3:]
+            limitations.append(
+                f"mini-SWE-agent exited {proc.returncode}: {' | '.join(tail) or 'no output'}"
+            )
         trajectory = self._map_trajectory(task.id, native, termination)
         result = AgentRunResult(
             task_id=task.id,
@@ -187,9 +236,6 @@ class MiniSWEAgentHarness:
             wall_time_seconds=wall,
             termination_reason=termination,
             trajectory_path=str(traj_path),
-            observability_limitations=[
-                "live mini-SWE-agent launch is not yet validated on a real install; "
-                "trajectory mapping and token/tool counts are best-effort",
-            ],
+            observability_limitations=limitations,
         )
         return result, trajectory

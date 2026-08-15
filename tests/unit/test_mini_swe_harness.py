@@ -93,3 +93,39 @@ def test_validate_fails_closed_when_unprepared(tmp_path: Path) -> None:
     result = harness.validate(AgentTask(id="t", prompt="p"))
     assert not result.ok
     assert "prepare" in result.detail.lower() or "unavailable" in result.detail.lower()
+
+
+def test_run_executes_in_the_sandbox_not_the_repo(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """mini-SWE-agent is launched with --yolo, so it runs shell commands without
+    confirmation in its process's working directory. It does not use the Sandbox
+    read/write API, so FilesystemSandbox's escape guards do not constrain it —
+    cwd is the only thing that does. Without it the agent runs arbitrary bash in
+    the repository checkout, beside the git tree and the model weights."""
+    import subprocess as sp
+
+    harness = _harness(tmp_path, vendored=True, installed=True)
+    sandbox = FilesystemSandbox(root=tmp_path / "sbx")
+    seen: dict[str, object] = {}
+
+    def fake_run(cmd, **kwargs):  # noqa: ANN001, ANN202
+        seen.update(kwargs)
+        (Path(kwargs["cwd"]) / "mini_swe_trajectory.json").write_text('{"messages": []}')
+        return sp.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr("qeval.agents.mini_swe.subprocess.run", fake_run)
+    harness.run(
+        AgentTask(id="t", prompt="p"),
+        EngineSection(manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1"),
+        AgentBudget(
+            kind="normalized",
+            wall_time_seconds=60,
+            max_model_calls=5,
+            max_generated_tokens=100,
+            max_tool_calls=5,
+            max_subagents=0,
+            network_access=False,
+        ),
+        sandbox,
+    )
+    assert Path(str(seen["cwd"])).resolve() == sandbox.root.resolve()
+    assert Path(str(seen["cwd"])).resolve() != REPO_ROOT.resolve()

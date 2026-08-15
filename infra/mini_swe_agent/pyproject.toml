@@ -5,6 +5,19 @@ description = "Isolated, pinned Python environment for the mini-SWE-agent harnes
 requires-python = ">=3.11,<3.13"
 dependencies = [
   "mini-swe-agent==2.4.5",
+  # Neither is a mini-swe-agent dependency, nor in any of its extras. litellm —
+  # its model layer — reaches litellm.proxy.litellm_pre_call_utils at runtime,
+  # which imports litellm.proxy.common_utils.http_parsing_utils, which needs
+  # both of these. A stock `mini-swe-agent==2.4.5` install therefore crashes
+  # with ModuleNotFoundError AFTER the model has already answered — the agent
+  # does its work, then dies during post-call handling and the run is scored a
+  # harness_error.
+  #
+  # These two are the whole chain (verified by importing
+  # litellm.proxy.litellm_pre_call_utils until it resolves), so pinning them is
+  # cheaper and more legible than litellm[proxy], which drags in a server stack.
+  "fastapi>=0.115,<1",
+  "orjson>=3.12.0",
 ]
 
 [tool.uv]
