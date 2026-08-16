@@ -137,6 +137,18 @@ AGENT_SPEC = LadderSpec(
 )
 
 
+# The trace-pack judging condition (journal 08-16 §12–14, 08-17): the
+# qualitative mechanism section's benchmark, its annotator of record and
+# second rater, and the comparison it targets. The judge raw logs are
+# committed — the one non-regenerable artifact in the project (verdicts from
+# an external non-deterministic API) — and trace_mechanism.md and the
+# exemplars regenerate from them.
+TRACE_PACK_BENCHMARK = "livecodebench"
+TRACE_JUDGE = "gpt-5.6-sol"
+TRACE_SECOND_RATER = "gpt-5.6-luna"
+TRACE_TARGET_COMPARISON = "BF16-vs-IQ2_M"
+
+
 def ladder_run_dirs(runs_root: Path) -> list[Path]:
     return sorted(p for p in runs_root.iterdir() if p.is_dir())
 

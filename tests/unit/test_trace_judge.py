@@ -189,3 +189,108 @@ def test_report_counts_missing_sides_instead_of_dropping_them() -> None:
         [pair], target_comparison="BF16-vs-IQ2_M", judge_identity="judge:test"
     )
     assert "per-trace verdicts missing (malformed/error): 1" in report
+
+
+def _pack_pair(example_id: str, category: str = "only_reference"):  # type: ignore[no-untyped-def]
+    import json as _json
+
+    from qeval.analysis.trace_pairs import Trace, TracePair, assignment
+    from qeval.judges.trace_pack import PairVerdict as _PV
+
+    def _trace(rung: str, passed: bool) -> Trace:
+        return Trace(
+            example_id=example_id,
+            rung=rung,
+            passed=passed,
+            reasoning_text=f"{rung} reasoning for {example_id}",
+            answer_text=f"{rung} answer",
+            completion_tokens=100,
+            finish_reason="stop",
+            latency_seconds=1.0,
+            at_budget=False,
+            reasoning_duplication=0.0,
+            answer_duplication=0.0,
+        )
+
+    pack_id, reference_is_a = assignment("s", "lcb", "BF16", "IQ2_M", example_id)
+    pair = TracePair(
+        pack_id=pack_id,
+        benchmark="lcb",
+        example_id=example_id,
+        category=category,
+        prompt="task",
+        reference=_trace("BF16", True),
+        comparison=_trace("IQ2_M", category != "both_pass"),
+        reference_is_a=reference_is_a,
+    )
+    # Contents a raw log would hold: codes per trace, consistent pair orders
+    # that always prefer the reference.
+    ref_letter_normal = "A" if reference_is_a else "B"
+    ref_letter_reversed = "B" if reference_is_a else "A"
+    contents = {
+        f"trace:BF16:{example_id}": _json.dumps({**VALID_CODES, "abandoned": "n"}),
+        f"trace:IQ2_M:{example_id}": _json.dumps(
+            {**VALID_CODES, "abandoned": "y", "answer_matches": "n"}
+        ),
+        f"pair:{pack_id}:normal": _PV(
+            better_calibrated=ref_letter_normal, stronger_reasoning="tie"
+        ).model_dump_json(),
+        f"pair:{pack_id}:reversed": _PV(
+            better_calibrated=ref_letter_reversed, stronger_reasoning="tie"
+        ).model_dump_json(),
+    }
+    return pair, contents
+
+
+def test_judge_pairs_offline_replay_assembles_verdicts() -> None:
+    from qeval.judges.trace_pack import judge_pairs
+
+    pair, contents = _pack_pair("e0")
+    rows, judged = judge_pairs(
+        [pair],
+        lambda call_id, _prompt: contents.get(call_id),
+        trace_chars=1000,
+        pair_chars=1000,
+        annotator="judge:test",
+        date="2026-08-17",
+    )
+    (verdict,) = judged
+    assert verdict.comparison_codes is not None
+    assert verdict.comparison_codes.abandoned == "y"
+    assert verdict.reference_codes is not None and verdict.reference_codes.abandoned == "n"
+    assert verdict.better_calibrated == "reference"
+    assert verdict.stronger_reasoning == "tie"
+    (row,) = rows
+    assert row["pack_id"] == pair.pack_id
+
+
+def test_select_exemplars_applies_the_modal_rule_in_pack_order() -> None:
+    from qeval.judges.trace_pack import judge_pairs, select_exemplars
+
+    pairs, all_contents = [], {}
+    for example_id in ("e0", "e1", "e2"):
+        pair, contents = _pack_pair(example_id)
+        pairs.append(pair)
+        all_contents.update(contents)
+    # e1's failing side is NOT abandoned -> excluded by the modal rule.
+    import json as _json
+
+    all_contents["trace:IQ2_M:e1"] = _json.dumps({**VALID_CODES, "abandoned": "n"})
+    # A both-pass control never qualifies, whatever its codes.
+    control, control_contents = _pack_pair("e3", category="both_pass")
+    pairs.append(control)
+    all_contents.update(control_contents)
+
+    _, judged = judge_pairs(
+        pairs,
+        lambda call_id, _prompt: all_contents.get(call_id),
+        trace_chars=1000,
+        pair_chars=1000,
+        annotator="judge:test",
+        date="2026-08-17",
+    )
+    chosen = select_exemplars(pairs, judged, target_comparison="BF16-vs-IQ2_M", count=2)
+    assert [c.example_id for c in chosen] == sorted(
+        [p.example_id for p in pairs if p.example_id in ("e0", "e2")],
+        key=lambda e: next(p.pack_id for p in pairs if p.example_id == e),
+    )

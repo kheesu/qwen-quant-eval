@@ -55,15 +55,9 @@ import httpx
 from qeval.analysis.paper_pack import ALL_SPECS, REFERENCE_RUNG, RUNGS
 from qeval.analysis.trace_pairs import DEFAULT_SALT, TracePair, build_pairs
 from qeval.judges.trace_pack import (
-    JudgedPair,
-    PairVerdict,
-    TraceCodes,
-    coding_row,
     csv_columns,
-    pair_prompt,
-    parse_verdict,
-    per_trace_prompt,
-    reconcile,
+    enumerate_calls,
+    judge_pairs,
     render_judge_report,
 )
 
@@ -218,112 +212,20 @@ def judge_pack(args: argparse.Namespace) -> None:
     annotator = f"judge:{args.model}@{args.endpoint}"
     today = datetime.now(UTC).date().isoformat()
 
-    # Prompts are deterministic functions of the pack, so both passes' calls
-    # can be enumerated up front and resolved concurrently; the assembly loops
-    # below then consume pure cache hits.
-    trace_calls: dict[str, str] = {}
-    pair_calls: dict[str, str] = {}
-    for pair in pairs:
-        for trace in (pair.reference, pair.comparison):
-            trace_calls.setdefault(
-                f"trace:{trace.rung}:{trace.example_id}",
-                per_trace_prompt(
-                    pair.prompt,
-                    trace.reasoning_text,
-                    trace.answer_text,
-                    max_chars=args.trace_chars,
-                ),
-            )
-        first = pair.reference if pair.reference_is_a else pair.comparison
-        second = pair.comparison if pair.reference_is_a else pair.reference
-        for order, (side_a, side_b) in (("normal", (first, second)), ("reversed", (second, first))):
-            pair_calls[f"pair:{pair.pack_id}:{order}"] = pair_prompt(
-                pair.prompt,
-                side_a.reasoning_text,
-                side_a.answer_text,
-                side_b.reasoning_text,
-                side_b.answer_text,
-                max_chars=args.pair_chars,
-            )
+    # Enumerate every call, resolve them concurrently, then assemble — the
+    # assembly (shared with the paper pack) consumes pure cache hits.
+    trace_calls, pair_calls = enumerate_calls(
+        pairs, trace_chars=args.trace_chars, pair_chars=args.pair_chars
+    )
     client.prefetch({**trace_calls, **pair_calls}, args.workers, "judging")
-
-    # Pass 1 — per-trace codes, one call per unique (rung, example) trace.
-    trace_codes: dict[tuple[str, str], TraceCodes | None] = {}
-    for pair in pairs:
-        for trace in (pair.reference, pair.comparison):
-            key = (trace.rung, trace.example_id)
-            if key in trace_codes:
-                continue
-            content = client.complete(
-                f"trace:{trace.rung}:{trace.example_id}",
-                per_trace_prompt(
-                    pair.prompt,
-                    trace.reasoning_text,
-                    trace.answer_text,
-                    max_chars=args.trace_chars,
-                ),
-            )
-            verdict = parse_verdict(content, TraceCodes) if content else None
-            trace_codes[key] = verdict if isinstance(verdict, TraceCodes) else None
-
-    # Pass 2 — pair forced choice, both orders.
-    rows: list[dict[str, str]] = []
-    judged: list[JudgedPair] = []
-    for pair in pairs:
-        first = pair.reference if pair.reference_is_a else pair.comparison
-        second = pair.comparison if pair.reference_is_a else pair.reference
-        orders: dict[str, PairVerdict | None] = {}
-        for order, (side_a, side_b) in (("normal", (first, second)), ("reversed", (second, first))):
-            content = client.complete(
-                f"pair:{pair.pack_id}:{order}",
-                pair_prompt(
-                    pair.prompt,
-                    side_a.reasoning_text,
-                    side_a.answer_text,
-                    side_b.reasoning_text,
-                    side_b.answer_text,
-                    max_chars=args.pair_chars,
-                ),
-            )
-            verdict = parse_verdict(content, PairVerdict) if content else None
-            orders[order] = verdict if isinstance(verdict, PairVerdict) else None
-
-        outcomes = {
-            field: reconcile(
-                orders["normal"],
-                orders["reversed"],
-                reference_is_a=pair.reference_is_a,
-                field=field,
-            )
-            for field in ("better_calibrated", "stronger_reasoning")
-        }
-        codes_ref = trace_codes[(pair.reference.rung, pair.example_id)]
-        codes_cmp = trace_codes[(pair.comparison.rung, pair.example_id)]
-        codes_a, codes_b = (codes_ref, codes_cmp) if pair.reference_is_a else (codes_cmp, codes_ref)
-        rows.append(
-            coding_row(
-                pair,
-                codes_a,
-                codes_b,
-                outcomes["better_calibrated"],
-                outcomes["stronger_reasoning"],
-                annotator=annotator,
-                date=today,
-            )
-        )
-        judged.append(
-            JudgedPair(
-                pack_id=pair.pack_id,
-                comparison=f"{pair.reference.rung}-vs-{pair.comparison.rung}",
-                category=pair.category,
-                reference_passed=pair.reference.passed,
-                comparison_passed=pair.comparison.passed,
-                reference_codes=codes_ref,
-                comparison_codes=codes_cmp,
-                better_calibrated=outcomes["better_calibrated"],
-                stronger_reasoning=outcomes["stronger_reasoning"],
-            )
-        )
+    rows, judged = judge_pairs(
+        pairs,
+        client.complete,
+        trace_chars=args.trace_chars,
+        pair_chars=args.pair_chars,
+        annotator=annotator,
+        date=today,
+    )
 
     coding_path = out_dir / f"judge_coding.{slug}.csv"
     with coding_path.open("w", newline="") as handle:

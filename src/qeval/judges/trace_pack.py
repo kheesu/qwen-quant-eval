@@ -29,6 +29,7 @@ import json
 import re
 from collections.abc import Callable, Sequence
 from math import comb
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -307,6 +308,243 @@ def csv_columns() -> list[str]:
         + [f"{field}_b" for field in _CSV_CODE_FIELDS]
         + ["better_calibrated", "stronger_reasoning"]
     )
+
+
+# --------------------------------------------------------------------------- #
+# Call enumeration and assembly (shared by the live driver and the paper pack)
+# --------------------------------------------------------------------------- #
+
+# (call_id, prompt) -> content. Live judging posts to an endpoint; offline
+# reconstruction looks the id up in a raw log and ignores the prompt.
+JudgeCall = Callable[[str, str], "str | None"]
+
+
+def enumerate_calls(
+    pairs: Sequence[TracePair], *, trace_chars: int, pair_chars: int
+) -> tuple[dict[str, str], dict[str, str]]:
+    """(per-trace calls, pair calls) as call_id -> prompt.
+
+    Prompts are deterministic functions of the pack, so every call both passes
+    will make can be enumerated up front — that is what lets the driver
+    prefetch concurrently and the paper pack replay a raw log byte-for-byte.
+    """
+    trace_calls: dict[str, str] = {}
+    pair_calls: dict[str, str] = {}
+    for pair in pairs:
+        for trace in (pair.reference, pair.comparison):
+            trace_calls.setdefault(
+                f"trace:{trace.rung}:{trace.example_id}",
+                per_trace_prompt(
+                    pair.prompt, trace.reasoning_text, trace.answer_text, max_chars=trace_chars
+                ),
+            )
+        first = pair.reference if pair.reference_is_a else pair.comparison
+        second = pair.comparison if pair.reference_is_a else pair.reference
+        for order, (side_a, side_b) in (("normal", (first, second)), ("reversed", (second, first))):
+            pair_calls[f"pair:{pair.pack_id}:{order}"] = pair_prompt(
+                pair.prompt,
+                side_a.reasoning_text,
+                side_a.answer_text,
+                side_b.reasoning_text,
+                side_b.answer_text,
+                max_chars=pair_chars,
+            )
+    return trace_calls, pair_calls
+
+
+def judge_pairs(
+    pairs: Sequence[TracePair],
+    complete: JudgeCall,
+    *,
+    trace_chars: int,
+    pair_chars: int,
+    annotator: str,
+    date: str,
+) -> tuple[list[dict[str, str]], list[JudgedPair]]:
+    """Code every pair through ``complete`` and assemble sheet rows + verdicts.
+
+    One implementation for both consumers: the driver passes a live HTTP
+    caller (already prefetched), the paper pack passes a raw-log lookup. A
+    trace shared between comparisons is judged once (call ids are unique per
+    rung x example); a missing or malformed verdict stays None and flows into
+    the report's accounting.
+    """
+    trace_calls, _ = enumerate_calls(pairs, trace_chars=trace_chars, pair_chars=pair_chars)
+
+    trace_codes: dict[str, TraceCodes | None] = {}
+    for pair in pairs:
+        for trace in (pair.reference, pair.comparison):
+            call_id = f"trace:{trace.rung}:{trace.example_id}"
+            if call_id in trace_codes:
+                continue
+            content = complete(call_id, trace_calls[call_id])
+            verdict = parse_verdict(content, TraceCodes) if content else None
+            trace_codes[call_id] = verdict if isinstance(verdict, TraceCodes) else None
+
+    rows: list[dict[str, str]] = []
+    judged: list[JudgedPair] = []
+    for pair in pairs:
+        first = pair.reference if pair.reference_is_a else pair.comparison
+        second = pair.comparison if pair.reference_is_a else pair.reference
+        orders: dict[str, PairVerdict | None] = {}
+        for order, (side_a, side_b) in (("normal", (first, second)), ("reversed", (second, first))):
+            content = complete(
+                f"pair:{pair.pack_id}:{order}",
+                pair_prompt(
+                    pair.prompt,
+                    side_a.reasoning_text,
+                    side_a.answer_text,
+                    side_b.reasoning_text,
+                    side_b.answer_text,
+                    max_chars=pair_chars,
+                ),
+            )
+            verdict = parse_verdict(content, PairVerdict) if content else None
+            orders[order] = verdict if isinstance(verdict, PairVerdict) else None
+
+        outcomes = {
+            field: reconcile(
+                orders["normal"],
+                orders["reversed"],
+                reference_is_a=pair.reference_is_a,
+                field=field,
+            )
+            for field in ("better_calibrated", "stronger_reasoning")
+        }
+        codes_ref = trace_codes[f"trace:{pair.reference.rung}:{pair.example_id}"]
+        codes_cmp = trace_codes[f"trace:{pair.comparison.rung}:{pair.example_id}"]
+        codes_a, codes_b = (codes_ref, codes_cmp) if pair.reference_is_a else (codes_cmp, codes_ref)
+        rows.append(
+            coding_row(
+                pair,
+                codes_a,
+                codes_b,
+                outcomes["better_calibrated"],
+                outcomes["stronger_reasoning"],
+                annotator=annotator,
+                date=date,
+            )
+        )
+        judged.append(
+            JudgedPair(
+                pack_id=pair.pack_id,
+                comparison=f"{pair.reference.rung}-vs-{pair.comparison.rung}",
+                category=pair.category,
+                reference_passed=pair.reference.passed,
+                comparison_passed=pair.comparison.passed,
+                reference_codes=codes_ref,
+                comparison_codes=codes_cmp,
+                better_calibrated=outcomes["better_calibrated"],
+                stronger_reasoning=outcomes["stronger_reasoning"],
+            )
+        )
+    return rows, judged
+
+
+def load_raw_contents(path: Path) -> dict[str, str | None]:
+    """call_id -> content from an append-only raw log.
+
+    The raw log is the one non-regenerable artifact (verdicts from an external
+    non-deterministic API); everything downstream regenerates from it.
+    """
+    contents: dict[str, str | None] = {}
+    for line in path.read_text().splitlines():
+        if line.strip():
+            row = json.loads(line)
+            contents[row["call_id"]] = row.get("content")
+    return contents
+
+
+# --------------------------------------------------------------------------- #
+# Appendix exemplars
+# --------------------------------------------------------------------------- #
+
+
+def select_exemplars(
+    pairs: Sequence[TracePair],
+    judged: Sequence[JudgedPair],
+    *,
+    target_comparison: str,
+    count: int = 2,
+) -> list[TracePair]:
+    """The appendix exemplars, by rule rather than by taste.
+
+    Per the rubric: exemplars illustrate the MODAL pattern of the measured
+    frequencies, never the most dramatic pair. The modal failing-side pattern
+    on the target comparison is abandonment with an answer that does not
+    implement a conclusion — so the rule is: discordant pairs the reference
+    solved, whose failing side the annotator coded ``abandoned=y`` and
+    ``answer_matches != y``, taken in pack_id order (the hash order fixed
+    before any judging) up to ``count``.
+    """
+    judged_by_id = {j.pack_id: j for j in judged}
+    selected: list[TracePair] = []
+    for pair in sorted(pairs, key=lambda p: p.pack_id):
+        verdict = judged_by_id.get(pair.pack_id)
+        if verdict is None or verdict.comparison != target_comparison:
+            continue
+        if verdict.category != "only_reference":
+            continue
+        codes = verdict.comparison_codes
+        if codes is None or codes.abandoned != "y" or codes.answer_matches == "y":
+            continue
+        selected.append(pair)
+        if len(selected) == count:
+            break
+    return selected
+
+
+def render_exemplars(
+    exemplars: Sequence[TracePair],
+    judged: Sequence[JudgedPair],
+    *,
+    excerpt_chars: int = 6000,
+    answer_chars: int = 1500,
+) -> str:
+    """Unblinded appendix exemplars: task, both traces excerpted, codes.
+
+    Excerpting is head-and-tail with an explicit elision marker (``clip``), so
+    the abandonment tail — the phenomenon itself — is always shown.
+    """
+    judged_by_id = {j.pack_id: j for j in judged}
+    lines = [
+        "# Appendix exemplars — modal failure pattern",
+        "",
+        "Selected by pre-registered rule (see `select_exemplars`): discordant "
+        "pairs whose failing side the annotator of record coded abandoned with "
+        "a non-implementing answer, in pack order — illustrations of the modal "
+        "pattern, not the most dramatic pairs. Excerpts are head-and-tail with "
+        "an explicit elision marker; token counts are exact.",
+        "",
+    ]
+    for pair in exemplars:
+        verdict = judged_by_id[pair.pack_id]
+        lines += [f"## {pair.example_id} (pair {pair.pack_id})", "", "### Task", ""]
+        lines += [clip(pair.prompt.strip(), excerpt_chars // 2), ""]
+        for trace, codes in (
+            (pair.reference, verdict.reference_codes),
+            (pair.comparison, verdict.comparison_codes),
+        ):
+            outcome = "passed" if trace.passed else "failed"
+            tokens = f"{trace.completion_tokens:,}" if trace.completion_tokens else "?"
+            lines += [
+                f"### {trace.rung} — {outcome}, {tokens} completion tokens"
+                + (", at budget" if trace.at_budget else ""),
+                "",
+            ]
+            if codes is not None:
+                lines += [
+                    f"Codes: abandoned={codes.abandoned}, answer_matches={codes.answer_matches}, "
+                    f"answer_discipline={codes.answer_discipline}, "
+                    f"first_error_kind={codes.first_error_kind or 'none'}",
+                    "",
+                ]
+            lines += ["Reasoning (excerpt):", "", "```"]
+            lines += [clip(trace.reasoning_text.strip(), excerpt_chars) or "(empty)"]
+            lines += ["```", "", "Answer (excerpt):", "", "```"]
+            lines += [clip(trace.answer_text.strip(), answer_chars) or "(empty)"]
+            lines += ["```", ""]
+    return "\n".join(lines)
 
 
 # --------------------------------------------------------------------------- #
