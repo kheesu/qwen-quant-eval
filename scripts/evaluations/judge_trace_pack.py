@@ -44,6 +44,8 @@ import csv
 import json
 import os
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -96,6 +98,7 @@ class JudgeClient:
         self.temperature = temperature
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._client = httpx.Client(timeout=timeout, headers=headers)
+        self._log_lock = threading.Lock()
         self._cache: dict[str, str | None] = {}
         if raw_log.exists():
             for line in raw_log.read_text().splitlines():
@@ -130,20 +133,41 @@ class JudgeClient:
                 break
             except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
                 error = f"attempt {attempt + 1}: {exc}"
-        with self.raw_log.open("a") as handle:
-            handle.write(
-                json.dumps(
-                    {
-                        "call_id": call_id,
-                        "content": content,
-                        "error": error,
-                        "timestamp": datetime.now(UTC).isoformat(),
-                    }
+        with self._log_lock:
+            with self.raw_log.open("a") as handle:
+                handle.write(
+                    json.dumps(
+                        {
+                            "call_id": call_id,
+                            "content": content,
+                            "error": error,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        }
+                    )
+                    + "\n"
                 )
-                + "\n"
-            )
-        self._cache[call_id] = content
+            self._cache[call_id] = content
         return content
+
+    def prefetch(self, calls: dict[str, str], workers: int, label: str) -> None:
+        """Resolve all outstanding calls through a thread pool.
+
+        Calls are independent by construction — per-trace codes see one trace,
+        and a pair's two orders are reconciled only after both return — so the
+        only shared state is the log/cache, which is behind one lock. The
+        assembly loops afterwards consume pure cache hits, keeping their logic
+        identical to the sequential path (workers=1 skips this entirely).
+        """
+        outstanding = {k: v for k, v in calls.items() if k not in self._cache}
+        if workers <= 1 or not outstanding:
+            return
+        print(f"{label}: {len(outstanding)} calls across {workers} workers")
+        done = 0
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for _ in pool.map(lambda item: self.complete(*item), outstanding.items()):
+                done += 1
+                if done % 25 == 0:
+                    print(f"  {label}: {done}/{len(outstanding)}")
 
 
 def judge_pack(args: argparse.Namespace) -> None:
@@ -193,6 +217,35 @@ def judge_pack(args: argparse.Namespace) -> None:
     )
     annotator = f"judge:{args.model}@{args.endpoint}"
     today = datetime.now(UTC).date().isoformat()
+
+    # Prompts are deterministic functions of the pack, so both passes' calls
+    # can be enumerated up front and resolved concurrently; the assembly loops
+    # below then consume pure cache hits.
+    trace_calls: dict[str, str] = {}
+    pair_calls: dict[str, str] = {}
+    for pair in pairs:
+        for trace in (pair.reference, pair.comparison):
+            trace_calls.setdefault(
+                f"trace:{trace.rung}:{trace.example_id}",
+                per_trace_prompt(
+                    pair.prompt,
+                    trace.reasoning_text,
+                    trace.answer_text,
+                    max_chars=args.trace_chars,
+                ),
+            )
+        first = pair.reference if pair.reference_is_a else pair.comparison
+        second = pair.comparison if pair.reference_is_a else pair.reference
+        for order, (side_a, side_b) in (("normal", (first, second)), ("reversed", (second, first))):
+            pair_calls[f"pair:{pair.pack_id}:{order}"] = pair_prompt(
+                pair.prompt,
+                side_a.reasoning_text,
+                side_a.answer_text,
+                side_b.reasoning_text,
+                side_b.answer_text,
+                max_chars=args.pair_chars,
+            )
+    client.prefetch({**trace_calls, **pair_calls}, args.workers, "judging")
 
     # Pass 1 — per-trace codes, one call per unique (rung, example) trace.
     trace_codes: dict[tuple[str, str], TraceCodes | None] = {}
@@ -327,6 +380,12 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=8192)
     parser.add_argument("--reasoning-budget", type=int, default=4096)
     parser.add_argument("--timeout", type=float, default=900.0)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="concurrent judge calls (1 = sequential; calls are independent by construction)",
+    )
     parser.add_argument("--runs", type=Path, default=Path("runs"))
     parser.add_argument("--output", type=Path, default=Path("reports/trace_pairs"))
     judge_pack(parser.parse_args())
