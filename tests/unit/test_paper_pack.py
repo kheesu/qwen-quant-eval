@@ -240,3 +240,58 @@ def test_appendix_renders_from_synthetic_runs(tmp_path: Path) -> None:
 def test_rungs_are_ordered_largest_to_smallest() -> None:
     assert RUNGS[0] == "BF16"
     assert RUNGS[-1] == "IQ2_M"
+
+
+def test_agent_spec_selects_only_the_pinned_condition(tmp_path: Path) -> None:
+    """The pilot (unbudgeted), the delivery probes (512/32), and any limit-test
+    profile must all be invisible to the agent board."""
+    from qeval.analysis.paper_pack import AGENT_SPEC, agent_termination_counts, spec_cells
+
+    runs = tmp_path / "runs"
+
+    def agent_run(name: str, *, budget: int | None, profile: str | None) -> Path:
+        run_dir = _make_run(
+            runs,
+            name,
+            benchmark=AGENT_SPEC.benchmark_id,
+            harness="mini-swe-agent",
+            reasoning_budget=budget,
+            metrics={"t-1": 1.0, "t-2": 0.0},
+        )
+        if profile is not None:
+            config = yaml.safe_load((run_dir / "resolved_config.yaml").read_text())
+            config["harness_profile"] = profile
+            (run_dir / "resolved_config.yaml").write_text(yaml.safe_dump(config))
+        return run_dir
+
+    agent_run("pilot", budget=None, profile=AGENT_SPEC.harness_profile)
+    agent_run("probe-512", budget=512, profile=AGENT_SPEC.harness_profile)
+    agent_run("limit-test", budget=AGENT_SPEC.reasoning_budget, profile="calls3-wall900s-tools200")
+    cell_dir = agent_run(
+        "ladder-cell", budget=AGENT_SPEC.reasoning_budget, profile=AGENT_SPEC.harness_profile
+    )
+    # The ladder cell's metric rows carry termination metadata; rewrite them
+    # with one budget_exhausted to check the counts.
+    (cell_dir / "metrics.jsonl").write_text(
+        "\n".join(
+            json.dumps(
+                {
+                    "run_id": "ladder-cell",
+                    "request_id": t,
+                    "example_id": t,
+                    "metric": AGENT_SPEC.metric,
+                    "value": v,
+                    "unit": "boolean",
+                    "evaluator": "task_validator",
+                    "metadata": {"termination_reason": reason},
+                }
+            )
+            for t, v, reason in [("t-1", 1.0, "success"), ("t-2", 0.0, "budget_exhausted")]
+        )
+        + "\n"
+    )
+    # The synthetic runs' configs lack a benchmark subset (agent runs have
+    # none) and carry context 131072, matching the spec.
+    cells = spec_cells(sorted(runs.iterdir()), AGENT_SPEC, "BF16")
+    assert [c.run_id for c in cells] == ["ladder-cell"]
+    assert agent_termination_counts(cells) == {"success": 1, "budget_exhausted": 1}

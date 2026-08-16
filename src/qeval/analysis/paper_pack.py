@@ -59,7 +59,9 @@ class LadderSpec(BaseModel):
     # chain-of-thought, so an unequal allowance would measure budget rather
     # than precision.
     reasoning_budget: int
-    subset_contains: str
+    # None means the board is not subset-selected (the agent task set is
+    # evaluated whole, never in thirds).
+    subset_contains: str | None
     # None means the board does not constrain context (BFCL); the appendix
     # then reports the observed value rather than a pinned one.
     context_length: int | None
@@ -67,6 +69,11 @@ class LadderSpec(BaseModel):
     # binary. Not optional for the code boards — `compare_metric` silently
     # skips McNemar on fractional values.
     binarize_at: float | None
+    # Agent boards only: the harness and its limit profile. Both are condition
+    # dimensions — the same task set under different limits is a different
+    # experiment (the step_limit=3 probe / pilot near-collision).
+    harness: str | None = None
+    harness_profile: str | None = None
 
 
 CODE_SPECS = [
@@ -111,6 +118,24 @@ BFCL_SPEC = LadderSpec(
 
 ALL_SPECS = [*CODE_SPECS, BFCL_SPEC]
 
+# The agent ladder condition, pinned from the 2026-08-16 BF16 pilot (journal
+# §10): budget 8192 is >15x BF16's largest observed single step and ~30x under
+# IQ2_M's 246k runaway median; the harness profile is the pilot's, unchanged,
+# so every cell shares one limit regime. Deliberately NOT in ALL_SPECS: the
+# task set is a git-tracked fixture with no prepared-dataset manifest, so the
+# dataset-anchor and methods machinery treat it separately.
+AGENT_SPEC = LadderSpec(
+    benchmark_id=AGENT_BENCHMARK,
+    label="Agent tasks",
+    metric=AGENT_METRIC,
+    reasoning_budget=8192,
+    subset_contains=None,
+    context_length=131072,
+    binarize_at=None,
+    harness="mini-swe-agent",
+    harness_profile="calls100-wall1800s-tools200",
+)
+
 
 def ladder_run_dirs(runs_root: Path) -> list[Path]:
     return sorted(p for p in runs_root.iterdir() if p.is_dir())
@@ -125,6 +150,8 @@ def spec_cells(run_dirs: Sequence[Path], spec: LadderSpec, rung: str) -> list[La
         subset_contains=spec.subset_contains,
         quantization=rung,
         context_length=spec.context_length,
+        harness=spec.harness,
+        harness_profile=spec.harness_profile,
     )
 
 
@@ -213,7 +240,7 @@ def build_manifest(runs_root: Path, datasets_root: Path = Path("datasets")) -> d
     """
     run_dirs = ladder_run_dirs(runs_root)
     tables: dict[str, Any] = {}
-    for spec in ALL_SPECS:
+    for spec in [*ALL_SPECS, AGENT_SPEC]:
         rungs: dict[str, Any] = {}
         for rung in RUNGS:
             cells = spec_cells(run_dirs, spec, rung)
@@ -252,6 +279,31 @@ def build_manifest(runs_root: Path, datasets_root: Path = Path("datasets")) -> d
         "agent_ladder": discover_agent_cells(run_dirs)
         or "no completed agent runs on disk yet — pin the spec after the BF16 pilot",
     }
+
+
+def agent_termination_counts(cells: Sequence[LadderCell]) -> dict[str, int]:
+    """How each rung's tasks *ended*, pooled across cells.
+
+    Reported alongside pass rate because they are independent axes: "failed
+    because it ran out of budget" and "failed because it reasoned wrongly" are
+    different findings, and the LiveCodeBench result predicts the first for
+    the low rungs. Read from the metric rows' metadata so the counts cover
+    exactly the tasks the board scores.
+    """
+    counts: dict[str, int] = {}
+    for cell in cells:
+        metrics_path = cell.run_dir / "metrics.jsonl"
+        if not metrics_path.exists():
+            continue
+        for line in metrics_path.read_text().splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if record.get("metric") != AGENT_METRIC:
+                continue
+            reason = str((record.get("metadata") or {}).get("termination_reason"))
+            counts[reason] = counts.get(reason, 0) + 1
+    return counts
 
 
 # --------------------------------------------------------------------------- #

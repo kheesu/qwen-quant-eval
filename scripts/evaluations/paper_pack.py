@@ -26,6 +26,7 @@ from pathlib import Path
 
 # Sibling table scripts: importable because `python scripts/evaluations/...`
 # puts this directory on sys.path.
+import agent_ladder_table
 import bfcl_ladder_table
 import code_ladder_table
 import reasoning_length_table
@@ -62,6 +63,8 @@ def main() -> None:
     print(f"wrote {out / 'bfcl_ladder.md'}")
     (out / "reasoning_length.md").write_text(reasoning_length_table.build_report(args.runs))
     print(f"wrote {out / 'reasoning_length.md'}")
+    (out / "agent_ladder.md").write_text(agent_ladder_table.build_report(args.runs))
+    print(f"wrote {out / 'agent_ladder.md'}")
 
     (out / "methods_appendix.md").write_text(render_methods_appendix(args.runs, args.datasets))
     print(f"wrote {out / 'methods_appendix.md'}")
