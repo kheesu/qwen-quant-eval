@@ -26,7 +26,7 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
-- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11)
+- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11); blinded trace-pair packs + pre-registered rubric for the qualitative mechanism section (§12); Docker diagnosis: LDAP group membership, not the daemon (§13)
 
 ## Where things stand (2026-08-16)
 
@@ -127,6 +127,11 @@ pooled result is worth reading.
   fails loud on drift), and `paper_manifest.json` (the run_ids behind every
   cell). Condition specs are single-sourced in `qeval.analysis.paper_pack`;
   every number the paper cites should regenerate from this command.
+- `qeval.analysis.trace_pairs` + `scripts/evaluations/trace_annotation_pack.py`
+  — blinded trace-pair packs for qualitative analysis: every McNemar-discordant
+  pair plus seeded concordant controls, rung identity held in a separate
+  `UNBLIND_KEY.json`. Code against `notes/trace_rubric.md` (pre-registered;
+  commit the coding sheet *before* opening the key).
 
 ### Untested (largest first)
 - **Multi-turn agentic at real horizons** — the ≤15-step ladder ran and
@@ -152,8 +157,11 @@ pooled result is worth reading.
   through downstream accuracy.
 
 ### Environment gotchas
-- **Docker is present but not usable** (daemon/permissions). Blocks
-  SWE-bench-lite and any containerised `code_execution` sandbox.
+- **Docker: the daemon is healthy — `heesu` is just not in the `docker`
+  group** (served by SSSD/LDAP, not `/etc/group`; membership was lost
+  directory-side sometime after April, see 08-16 §13). Until an admin
+  re-adds it in LDAP, SWE-bench-lite and any containerised `code_execution`
+  sandbox stay blocked.
 - **Agent runs need `infra/task_validator` synced** (`uv sync --locked`) or
   scoring fails closed. That is deliberate — the alternative is scoring every
   task zero against a missing environment.
