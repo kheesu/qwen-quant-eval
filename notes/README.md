@@ -26,7 +26,7 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
-- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8)
+- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9)
 
 ## Where things stand (2026-08-16)
 
@@ -114,6 +114,11 @@ pooled result is worth reading.
 - `scripts/evaluations/{code,bfcl}_ladder_table.py`,
   `reasoning_length_table.py` → `reports/`. All three were validated by
   reproducing the published numbers exactly from the runs on disk.
+- `scripts/evaluations/paper_pack.py` — the one command for the paper: the
+  three tables, the three figures, `methods_appendix.md` (extracted from runs,
+  fails loud on drift), and `paper_manifest.json` (the run_ids behind every
+  cell). Condition specs are single-sourced in `qeval.analysis.paper_pack`;
+  every number the paper cites should regenerate from this command.
 
 ### Untested (largest first)
 - **Multi-turn agentic** — harness works, is scored, and reports through the
