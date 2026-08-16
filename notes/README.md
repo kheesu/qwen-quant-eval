@@ -124,10 +124,12 @@ pooled result is worth reading.
   `reasoning_length_table.py` → `reports/`. All three were validated by
   reproducing the published numbers exactly from the runs on disk.
 - `scripts/evaluations/paper_pack.py` — the one command for the paper: the
-  three tables, the three figures, `methods_appendix.md` (extracted from runs,
-  fails loud on drift), and `paper_manifest.json` (the run_ids behind every
-  cell). Condition specs are single-sourced in `qeval.analysis.paper_pack`;
-  every number the paper cites should regenerate from this command.
+  tables, the figures, `methods_appendix.md` (extracted from runs, fails loud
+  on drift), `paper_manifest.json` (the run_ids behind every cell), and — as
+  of 08-17 — `trace_mechanism.md` + `trace_exemplars.md`, replayed from the
+  committed judge raw log (judge/second-rater/target pinned in
+  `qeval.analysis.paper_pack`). Every number the paper cites should
+  regenerate from this command.
 - `qeval.analysis.trace_pairs` + `scripts/evaluations/trace_annotation_pack.py`
   — blinded trace-pair packs for qualitative analysis: every McNemar-discordant
   pair plus seeded concordant controls, rung identity held in a separate
