@@ -26,7 +26,7 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
-- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); **BF16 pilot ran** — budget pass-through proven by shortened trace, 20/20, ladder sized at 8192 (§10)
+- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11)
 
 ## Where things stand (2026-08-16)
 
@@ -80,17 +80,22 @@ tasks in `datasets/fixtures/agent_repo_tasks/`, validator executed in the
 sandbox, budget-exhaustion recorded separately from task-failure. Nothing has
 been measured yet.
 
-**The BF16 pilot ran (08-16 §10).** The per-request reasoning budget is
-confirmed to reach llama.cpp — by shortened trace (budget 32 truncates the
-same task's reasoning mid-word where 512 lets it finish), not by a 200 — and
-BF16 sets a clean 20/20 floor: median 8 steps, 976 tokens, 41 s per task;
-0.7 GPU-h total; GPU isolation clean. `mini_swe_agent.yaml` is
-`validated: true`. The agent-reporting gap is closed (§8) and the harness
-budget is now a condition dimension (`harness_profile`, §10).
+**The agent ladder ran (08-16 §11), after the pilot (§10) validated the
+harness and proved the reasoning budget reaches llama.cpp by shortened
+trace.** Result: **120/120 — every rung including IQ2_M solved every task**,
+zero budget-exhaustion, zero loops, 0.86 GPU-h total, isolation clean.
 
-**Next GPU spend: the agent ladder itself** — six rungs at
-`reasoning_budget_tokens=8192` (sized by the pilot, not guessed), same harness
-budget for every cell, expected well under 10 GPU-h.
+Two readings, both required:
+- "Anything below Q4 is unusable for agentic coding" gets **no support at
+  ≤15-step horizon** on stdlib repo tasks — and the miscalibration mechanism
+  is **difficulty-gated**: IQ2_M's per-step reasoning (58 med / 367 p99
+  tokens) is indistinguishable from BF16's here, from the same model that
+  inflates 3x on hard LiveCodeBench.
+- The board is **saturated**, and saturated benchmarks affirmatively mislead
+  (the HumanEval+ lesson). This licenses "no catastrophic break at this
+  horizon", never "2-bit is fine for agents". Compounding at real horizons
+  (30+ steps, hard cross-file work) remains untested and needs a harder task
+  set — or SWE-bench, once Docker works.
 
 ### Recurring failure shape — read this before trusting any number
 Four times now, a silent misconfiguration has produced plausible zeros:
@@ -124,9 +129,9 @@ pooled result is worth reading.
   every number the paper cites should regenerate from this command.
 
 ### Untested (largest first)
-- **Multi-turn agentic** — the BF16 pilot ran (20/20, §10); the six-rung
-  ladder has not. Still the only remaining explanation for the sub-Q4
-  anecdotes, and the ladder is now sized, validated, and cheap to run.
+- **Multi-turn agentic at real horizons** — the ≤15-step ladder ran and
+  saturated (§11). What remains untested is compounding over 30+ steps on
+  genuinely hard tasks; the current fixture set cannot discriminate it.
 - **Repeated seeds** — `repetitions.count` has been 1 for all 115 runs, and
   until 08-16 repeats would have been identical draws anyway (same seed every
   repetition). Now genuinely independent; this is the cheapest way to fix the
