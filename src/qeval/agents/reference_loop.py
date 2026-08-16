@@ -24,7 +24,7 @@ import orjson
 from qeval.agents.base import AgentRunResult, HarnessInspection, ValidationResult
 from qeval.agents.budgets import AgentBudget, BudgetExceeded, BudgetMonitor
 from qeval.agents.sandbox import FilesystemSandbox, Sandbox, mock_api_lookup, search_corpus
-from qeval.agents.trajectory import AgentTrajectory, TrajectoryStep
+from qeval.agents.trajectory import AgentTrajectory, TerminationReason, TrajectoryStep
 from qeval.run import utc_now_iso
 from qeval.schemas import ChatMessage, EngineSection, GenerationRequest, GenerationSection
 
@@ -124,10 +124,15 @@ class ReferenceToolLoopHarness:
         model_endpoint: EngineSection,
         budget: AgentBudget,
         sandbox: Sandbox | None = None,
+        generation: GenerationSection | None = None,
     ) -> tuple[AgentRunResult, AgentTrajectory]:
         from qeval.engines import build_engine_adapter
 
         sandbox = sandbox or FilesystemSandbox()
+        # Only the reasoning budget is taken from the experiment. The rest of
+        # this loop's generation settings are fixed by the protocol (one small
+        # JSON object per turn) and are not a quantization variable.
+        reasoning_budget = generation.reasoning_budget_tokens if generation is not None else None
         engine = build_engine_adapter(model_endpoint)
         monitor = BudgetMonitor(budget)
         memory: dict[str, str] = {}
@@ -136,7 +141,7 @@ class ReferenceToolLoopHarness:
             ChatMessage(role="system", content=_system_prompt()),
             ChatMessage(role="user", content=task.prompt),
         ]
-        termination_reason = "max_turns_exhausted"
+        termination_reason: TerminationReason = "max_turns_exhausted"
         consecutive_invalid = 0
         final_answer: str | None = None
         start = time.monotonic()
@@ -153,7 +158,12 @@ class ReferenceToolLoopHarness:
                 )
                 break
 
-            generation = GenerationSection(seed=0, max_output_tokens=256, context_length=8192)
+            turn_generation = GenerationSection(
+                seed=0,
+                max_output_tokens=256,
+                context_length=8192,
+                reasoning_budget_tokens=reasoning_budget,
+            )
             request = GenerationRequest(
                 run_id="agent",
                 request_id=f"{task.id}-turn-{turn}",
@@ -161,7 +171,7 @@ class ReferenceToolLoopHarness:
                 repetition_index=0,
                 seed=0,
                 messages=messages,
-                generation=generation,
+                generation=turn_generation,
                 submitted_at=utc_now_iso(),
                 content_hash="",
             )

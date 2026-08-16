@@ -18,6 +18,12 @@ dependencies = [
   # cheaper and more legible than litellm[proxy], which drags in a server stack.
   "fastapi>=0.115,<1",
   "orjson>=3.12.0",
+  # For the agent's own iteration loop: repo-fixing tasks tell the agent to run
+  # `python -m pytest` to see the failing test, and its subshells inherit this
+  # environment. Scoring does NOT happen here — the validator runs in
+  # infra/task_validator, so an agent that tampers with this environment cannot
+  # change its own verdict.
+  "pytest>=8.2,<9",
 ]
 
 [tool.uv]

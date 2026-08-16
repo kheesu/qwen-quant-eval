@@ -2,16 +2,34 @@
 # is a real integration: it detects prepared state, reports the pinned commit,
 # and builds the launch command. Until the tool is prepared
 # (`qeval agent prepare` + `cd infra/mini_swe_agent && uv sync --locked`),
-# run() fails closed with ExternalToolUnavailable. validated stays false: the
-# live launch has not been exercised against a real install (see
-# infra/mini_swe_agent/README.md).
+# run() fails closed with ExternalToolUnavailable.
+#
+# A smoke launch against real weights succeeded on 2026-08-15 (7 model calls,
+# task completed), and scoring is now wired: tasks carrying a validator_command
+# are scored by qeval.agents.validation in the sandbox, and token/tool/model
+# counts are derived from the native trajectory rather than hardcoded to zero.
+#
+# validated STILL stays false. Two things have not been confirmed against a
+# live endpoint: that the per-request reasoning budget actually reaches the
+# server (it is sent as model_kwargs.extra_body via litellm, which is designed
+# but unexercised), and that a scored ladder run produces sane numbers. Flip it
+# only alongside a scored run — see infra/mini_swe_agent/README.md.
 schema_version: 1
 harness_id: mini-swe-agent
 adapter: "qeval.agents.mini_swe:MiniSWEAgentHarness"
 budget:
   kind: normalized
+  # wall_time_seconds and max_model_calls are pushed into mini's own
+  # wall_time_limit_seconds and step_limit, so hitting them ends the run as
+  # budget_exhausted with a real trajectory rather than being killed from
+  # outside with nothing to read.
   wall_time_seconds: 1800
   max_model_calls: 100
+  # NOT enforceable: mini has no token budget. Exceeding it is recorded as an
+  # observability limitation after the fact. The real control for the low rungs
+  # is generation.reasoning_budget_tokens on the experiment — this allowance is
+  # smaller than IQ2_M's median single response on hard problems (246k), so
+  # without a per-request budget a 2-bit ladder cell will not terminate.
   max_generated_tokens: 100000
   max_tool_calls: 200
   max_subagents: 0
@@ -19,4 +37,6 @@ budget:
 validated: false
 notes: >
   Prepared via `qeval agent prepare`. Pinned mini-swe-agent==2.4.5
-  (infra/mini_swe_agent). Live launch not yet hardware-validated.
+  (infra/mini_swe_agent). Scoring wired 2026-08-16 via task validator_command;
+  live launch smoke-tested 2026-08-15 but no scored run yet, and the
+  reasoning-budget pass-through is unconfirmed against a live endpoint.

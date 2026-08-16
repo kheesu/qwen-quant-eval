@@ -1,0 +1,17 @@
+[project]
+name = "qeval-task-validator-env"
+version = "0.1.0"
+description = "Isolated, pinned Python environment that runs agent-task validator commands. Separate from both the core qeval project and the agent's own environment so scoring never depends on what the agent installed."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  # pytest is the only dependency on purpose. Agent tasks under
+  # datasets/fixtures/agent_repo_tasks/ are stdlib-only, so a validator run
+  # needs nothing else — and every package added here becomes a package the
+  # task fixtures are allowed to rely on, which makes them less portable.
+  "pytest>=8.2,<9",
+]
+
+[tool.uv]
+# Dependency-only environment — nothing here is imported by qeval; it is invoked
+# as a subprocess (`uv run --project infra/task_validator -- python -m pytest`).
+package = false

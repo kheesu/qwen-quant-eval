@@ -59,6 +59,51 @@ class FilesystemSandbox:
             shutil.rmtree(self.root)
 
 
+# Caches are excluded so a task's starting state is exactly what is committed:
+# a stray __pycache__ from a local pytest run would otherwise ride into the
+# sandbox and make one machine's run differ from another's.
+_WORKSPACE_IGNORE = shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc", ".venv")
+
+
+def seed_workspace(sandbox: Sandbox, workspace_dir: Path) -> None:
+    """Copy a repo-committed fixture tree into the sandbox root.
+
+    Harness-agnostic on purpose: the CLI calls this before handing the sandbox
+    to any adapter, so a task's starting files do not depend on which harness
+    runs it. Fails closed — a task pointing at a missing tree must not run and
+    score zero, which would read as a model failure.
+    """
+    if not workspace_dir.is_dir():
+        raise FileNotFoundError(f"task workspace_dir does not exist: {workspace_dir}")
+    shutil.copytree(workspace_dir, sandbox.root, dirs_exist_ok=True, ignore=_WORKSPACE_IGNORE)
+
+
+def restore_paths(workspace_dir: Path, sandbox_root: Path, relative_paths: list[str]) -> list[str]:
+    """Re-copy `relative_paths` from the pristine workspace over the sandbox.
+
+    The anti-cheat step for validation: a task that says "fix the code, not the
+    tests" is only actually scored that way if the tests are restored before
+    the validator runs. Returns the paths that were restored.
+    """
+    restored: list[str] = []
+    for relative in relative_paths:
+        source = workspace_dir / relative
+        destination = sandbox_root / relative
+        if not source.exists():
+            raise FileNotFoundError(f"protected path not in workspace_dir: {relative}")
+        if destination.is_dir():
+            shutil.rmtree(destination)
+        elif destination.exists():
+            destination.unlink()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_dir():
+            shutil.copytree(source, destination, ignore=_WORKSPACE_IGNORE)
+        else:
+            shutil.copy2(source, destination)
+        restored.append(relative)
+    return restored
+
+
 # A tiny fixed local corpus for the reference tool loop's "search" tool — not
 # a real retrieval benchmark, just enough to exercise one-call-retrieval and
 # composition tasks deterministically.

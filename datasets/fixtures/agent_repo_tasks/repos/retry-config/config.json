@@ -1,0 +1,5 @@
+{
+  "max_retries": 2,
+  "base_delay_seconds": 1,
+  "backoff_factor": 2
+}

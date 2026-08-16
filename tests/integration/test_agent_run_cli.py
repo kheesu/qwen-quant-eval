@@ -113,6 +113,167 @@ def test_agent_run_fails_closed_on_unreachable_engine(tmp_path: Path, monkeypatc
     assert "health check" in result.output.lower() or "engine" in result.output.lower()
 
 
+def _write_tasks(path: Path, records: list[dict[str, object]]) -> None:
+    path.write_text("\n".join(orjson.dumps(r).decode() for r in records) + "\n")
+
+
+def _invoke_agent_run(tasks_file: Path, run_root: Path, monkeypatch) -> object:  # noqa: ANN001
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setenv("QEVAL_RUN_ROOT", str(run_root))
+    return runner.invoke(
+        app,
+        [
+            "agent",
+            "run",
+            "--harness",
+            str(HARNESS_CONFIG),
+            "--benchmark",
+            str(tasks_file),
+            "--experiment",
+            str(SMOKE_EXPERIMENT),
+        ],
+    )
+
+
+def test_validator_outcome_is_recorded_and_overrides_the_harness(
+    tmp_path: Path,
+    monkeypatch,  # noqa: ANN001
+) -> None:
+    """The harness observes; the validator decides. Scoring must also run while
+    the sandbox still exists — the workspace the agent edited is the artifact."""
+    from qeval.agents.validation import ValidatorOutcome
+
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(
+        tasks_file,
+        [
+            {
+                "id": "scored-task",
+                "prompt": "do a thing",
+                "validator_command": ["python", "-m", "pytest", "-q"],
+            }
+        ],
+    )
+
+    seen: dict[str, object] = {}
+
+    def fake_validator(task, sandbox_root, **kwargs):  # noqa: ANN001, ANN202
+        seen["sandbox_existed"] = Path(sandbox_root).is_dir()
+        return ValidatorOutcome(
+            executed=True, exit_code=1, passed=False, validator_score=0.0, stdout="1 failed"
+        )
+
+    monkeypatch.setattr("qeval.agents.validation.run_task_validator", fake_validator)
+    result = _invoke_agent_run(tasks_file, run_root, monkeypatch)
+
+    run_dir = next(iter(run_root.iterdir()))
+    rows = [
+        orjson.loads(line) for line in (run_dir / "agent_results.jsonl").read_bytes().splitlines()
+    ]
+    assert seen["sandbox_existed"] is True
+    assert rows[0]["passed"] is False
+    assert rows[0]["validator_score"] == 0.0
+    assert rows[0]["validator_exit_code"] == 1
+    assert (run_dir / "validator_scored-task.log").exists()
+
+    summary = orjson.loads((run_dir / "summary.json").read_bytes())
+    assert summary["tasks_failed"] == 1
+    assert summary["tasks_unscored"] == 0
+    assert result.exit_code == 1
+
+
+def test_unscored_tasks_do_not_fail_the_run(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """A task with no validator produced a trajectory and no metric — honest,
+    and not a failure. The old summary counted it as one and exited 1."""
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, [{"id": "unscored-task", "prompt": "do a thing"}])
+
+    class UnscoredResult:
+        pass
+
+    # The reference loop scores via `expected`; with no expectations and no
+    # validator_command it returns passed=True only if it produced an answer.
+    # Force the unscored shape the mini-SWE adapter produces instead.
+    from qeval.agents import reference_loop as loop_mod
+
+    original = loop_mod.ReferenceToolLoopHarness.run
+
+    def unscored_run(self, *args, **kwargs):  # noqa: ANN001, ANN202
+        result, trajectory = original(self, *args, **kwargs)
+        return result.model_copy(update={"passed": None, "validator_score": None}), trajectory
+
+    monkeypatch.setattr(loop_mod.ReferenceToolLoopHarness, "run", unscored_run)
+    result = _invoke_agent_run(tasks_file, run_root, monkeypatch)
+
+    run_dir = next(iter(run_root.iterdir()))
+    summary = orjson.loads((run_dir / "summary.json").read_bytes())
+    assert summary["tasks_unscored"] == 1
+    assert summary["tasks_failed"] == 0
+    assert result.exit_code == 0, "an unscored run is not a failed run"
+
+
+def test_missing_workspace_dir_fails_before_the_engine_starts(
+    tmp_path: Path,
+    monkeypatch,  # noqa: ANN001
+) -> None:
+    """A task pointing at a missing tree would run against an empty sandbox and
+    score zero — indistinguishable from a model that failed."""
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(
+        tasks_file,
+        [{"id": "t", "prompt": "p", "workspace_dir": "datasets/fixtures/does-not-exist"}],
+    )
+    result = _invoke_agent_run(tasks_file, run_root, monkeypatch)
+    assert result.exit_code != 0
+    assert "workspace_dir" in result.output
+
+    run_dir = next(iter(run_root.iterdir()))
+    status = orjson.loads((run_dir / "status.json").read_bytes())
+    assert status["state"] == "VALIDATION_FAILED"
+
+
+def test_workspace_is_seeded_into_the_sandbox(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    workspace = REPO_ROOT / "datasets" / "fixtures" / "agent_repo_tasks" / "repos" / "calc-average"
+    if not workspace.is_dir():  # pragma: no cover - fixture set not yet authored
+        import pytest
+
+        pytest.skip("agent_repo_tasks fixtures not present")
+
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(
+        tasks_file,
+        [
+            {
+                "id": "seeded",
+                "prompt": "p",
+                "workspace_dir": str(workspace.relative_to(REPO_ROOT)),
+            }
+        ],
+    )
+    seen: dict[str, object] = {}
+    from qeval.agents import reference_loop as loop_mod
+
+    original = loop_mod.ReferenceToolLoopHarness.run
+
+    def observing_run(self, task, endpoint, budget, sandbox=None, generation=None):  # noqa: ANN001, ANN202
+        seen["files"] = sorted(p.name for p in Path(sandbox.root).rglob("*.py"))
+        seen["generation_passed"] = generation is not None
+        return original(self, task, endpoint, budget, sandbox, generation)
+
+    monkeypatch.setattr(loop_mod.ReferenceToolLoopHarness, "run", observing_run)
+    _invoke_agent_run(tasks_file, run_root, monkeypatch)
+    assert seen["files"], "workspace files should be present in the sandbox"
+    assert seen["generation_passed"] is True
+
+
 def test_reference_loop_reports_engine_error_not_invalid_calls() -> None:
     """A transport failure must terminate as engine_error, never be counted as
     an invalid model call."""

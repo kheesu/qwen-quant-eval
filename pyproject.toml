@@ -57,6 +57,10 @@ prepare = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# Agent-task fixtures are deliberately broken or incomplete Python — that IS
+# the fixture. Linting them would either fail the repo's own checks or pressure
+# the fixtures into being tidier than the bugs they are meant to represent.
+extend-exclude = ["datasets/fixtures/agent_repo_tasks/repos"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

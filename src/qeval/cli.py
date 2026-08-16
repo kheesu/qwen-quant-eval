@@ -870,6 +870,25 @@ def agent_validate(harness: Path = typer.Option(..., "--harness", exists=True)) 
         raise typer.Exit(code=1)
 
 
+def _archive_harness_artifacts(sandbox_root: Path, run_dir: Path, task_id: str) -> None:
+    """Copy a harness's own artifacts out of the sandbox before it is destroyed.
+
+    Harnesses write whatever they want to keep (stdout/stderr, native
+    trajectory, the config they were launched with) into a conventional
+    subdirectory. Making this a convention rather than part of the Sandbox
+    protocol keeps the protocol a plain file API, and any future adapter opts
+    in just by writing there.
+    """
+    import shutil
+
+    from qeval.agents.mini_swe import ARTIFACTS_DIRNAME
+
+    source = sandbox_root / ARTIFACTS_DIRNAME
+    if not source.is_dir():
+        return
+    shutil.copytree(source, run_dir / f"harness_artifacts_{task_id}", dirs_exist_ok=True)
+
+
 @agent_app.command("run")
 def agent_run(
     harness: Path = typer.Option(..., "--harness", exists=True),
@@ -889,8 +908,13 @@ def agent_run(
     the single-shot benchmark contract, not this one)."""
     from qeval.agents.base import AgentTask
     from qeval.agents.config import build_harness_adapter, load_harness_config
-    from qeval.agents.sandbox import FilesystemSandbox
+    from qeval.agents.sandbox import FilesystemSandbox, seed_workspace
     from qeval.agents.trajectory import write_trajectory
+    from qeval.agents.validation import (
+        format_validator_log,
+        run_task_validator,
+        summarize_agent_results,
+    )
 
     try:
         harness_config = load_harness_config(harness)
@@ -932,6 +956,20 @@ def agent_run(
         validation = adapter.validate(tasks[0]) if tasks else None
         if validation is not None and not validation.ok:
             raise UnsupportedCapabilityError(f"harness validation failed: {validation.detail}")
+
+        # Check every task's starting workspace before the engine is started. A
+        # task pointing at a missing tree would otherwise run against an empty
+        # sandbox and score zero — indistinguishable from a model that failed.
+        missing_workspaces = [
+            f"{task.id}: {task.workspace_dir}"
+            for task in tasks
+            if task.workspace_dir is not None and not Path(task.workspace_dir).is_dir()
+        ]
+        if missing_workspaces:
+            raise ConfigError(
+                "tasks reference workspace_dir paths that do not exist: "
+                + "; ".join(missing_workspaces)
+            )
 
         # Start (or at least health-check) the engine, exactly as `qeval run`
         # does. Until this existed, `agent run` transitioned through
@@ -976,16 +1014,44 @@ def agent_run(
         for task in tasks:
             sandbox = FilesystemSandbox()
             try:
+                if task.workspace_dir is not None:
+                    seed_workspace(sandbox, Path(task.workspace_dir))
                 result, trajectory = adapter.run(
-                    task, resolved.engine, harness_config.budget, sandbox
+                    task,
+                    resolved.engine,
+                    harness_config.budget,
+                    sandbox,
+                    generation=resolved.generation,
                 )
+                # Scoring happens here, inside the sandbox's lifetime: the
+                # workspace the agent edited IS the artifact being scored, and
+                # cleanup() below destroys it.
+                outcome = run_task_validator(task, Path(sandbox.root))
+                if outcome.executed:
+                    (run.dir / f"validator_{task.id}.log").write_text(
+                        format_validator_log(task.id, outcome)
+                    )
+                    limitations = list(result.observability_limitations)
+                    if outcome.detail and (outcome.timed_out or "anomaly" in outcome.detail):
+                        limitations.append(outcome.detail)
+                    result = result.model_copy(
+                        update={
+                            "passed": outcome.passed,
+                            "validator_score": outcome.validator_score,
+                            "validator_exit_code": outcome.exit_code,
+                            "observability_limitations": limitations,
+                        }
+                    )
+                _archive_harness_artifacts(Path(sandbox.root), run.dir, task.id)
             finally:
                 sandbox.cleanup()
             trajectory_path = run.dir / f"trajectory_{task.id}.json"
             write_trajectory(trajectory_path, trajectory)
             result = result.model_copy(update={"trajectory_path": str(trajectory_path)})
             append_jsonl(run.dir / "agent_results.jsonl", result.model_dump())
-            if not result.passed:
+            # `passed is None` means unscored, not failed. Using truthiness here
+            # reported a task the agent had actually solved as a failure.
+            if result.passed is False or result.termination_reason == "harness_error":
                 any_failed = True
 
         run.transition(RunState.EVALUATING)
@@ -997,9 +1063,7 @@ def agent_run(
                 "run_id": run.run_id,
                 "status": RunState.COMPLETED.value,
                 "harness_id": harness_config.harness_id,
-                "tasks_requested": len(tasks),
-                "tasks_passed": sum(1 for r in agent_results if r["passed"]),
-                "tasks_failed": sum(1 for r in agent_results if not r["passed"]),
+                **summarize_agent_results(agent_results),
             },
         )
         run.transition(RunState.COMPLETED)
