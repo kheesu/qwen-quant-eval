@@ -26,6 +26,7 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
+- [2026-08-17](journal/2026-08-17.md) — trace judge upgraded to an independent API model (gpt-5.6-luna); outputs namespaced per judge; rubric amendment 2
 - [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11); blinded trace-pair packs + pre-registered rubric for the qualitative mechanism section (§12); Docker diagnosis: LDAP group membership, not the daemon (§13); LLM-judge path over the pack — annotator of record for the workshop paper, human coding deferred (§14)
 
 ## Where things stand (2026-08-16)
@@ -134,9 +135,10 @@ pooled result is worth reading.
   commit the coding sheet *before* opening the key).
 - `qeval.judges.trace_pack` + `scripts/evaluations/judge_trace_pack.py` — the
   LLM-judge path over that pack (annotator of record for the workshop paper;
-  human coding is future work, rubric amendment 08-16). Point it at a BF16
-  llama.cpp endpoint; resumable via `judge_raw.jsonl`; emits the blind
-  `judge_coding.csv` and the pre-registered analysis as `judge_report.md`.
+  human coding is future work, rubric amendments 08-16/17). Preferred judge is
+  an independent API model (`--api-style openai`, key via `$OPENAI_API_KEY`);
+  BF16-on-llama.cpp is the fallback. Outputs are namespaced per judge model
+  (`judge_raw/coding/report.<model>.*`), resumable via the raw log.
 
 ### Untested (largest first)
 - **Multi-turn agentic at real horizons** — the ≤15-step ladder ran and
