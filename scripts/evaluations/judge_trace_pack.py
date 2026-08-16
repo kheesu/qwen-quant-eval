@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Drive the LLM judge over the blinded trace-pair pack.
+
+Rebuilds the pack deterministically (same specs, salt and controls as
+trace_annotation_pack.py — the documents on disk are never re-read), then:
+
+1. codes every unique trace once against the rubric (per-trace prompts carry
+   no pairing, so no position bias; traces shared between comparisons are
+   judged once and reused),
+2. runs each pair's forced choice twice with A/B swapped; only
+   order-consistent verdicts count,
+3. writes `judge_coding.csv` (blind rows, rubric column order),
+   `judge_raw.jsonl` (every raw call, append-only — reruns resume from it),
+   and `judge_report.md` (the pre-registered analysis, unblinded).
+
+The judge endpoint is an OpenAI-compatible server the caller starts, e.g. the
+BF16 rung on a free GPU:
+
+    CUDA_VISIBLE_DEVICES=5 .vendor/llama.cpp/build-cuda/bin/llama-server \
+      -m models/qwen36-27b-gguf-bf16/BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf \
+      --port 8090 -ngl 99 -c 65536 --parallel 2
+    uv run python scripts/evaluations/judge_trace_pack.py --endpoint http://127.0.0.1:8090/v1
+
+Judging with the reference rung as judge is a stated limitation; the report
+says so in its header.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from qeval.analysis.paper_pack import ALL_SPECS, REFERENCE_RUNG, RUNGS
+from qeval.analysis.trace_pairs import DEFAULT_SALT, TracePair, build_pairs
+from qeval.judges.trace_pack import (
+    JudgedPair,
+    PairVerdict,
+    TraceCodes,
+    coding_row,
+    csv_columns,
+    pair_prompt,
+    parse_verdict,
+    per_trace_prompt,
+    reconcile,
+    render_judge_report,
+)
+
+
+class JudgeClient:
+    """Minimal OpenAI-compatible chat caller with an append-only raw log.
+
+    Every call is recorded before it is interpreted; a rerun replays the log
+    instead of re-asking, so a crashed session resumes where it stopped and a
+    finished one is fully reproducible from the log alone.
+    """
+
+    def __init__(
+        self,
+        endpoint: str,
+        model: str,
+        raw_log: Path,
+        *,
+        max_tokens: int,
+        reasoning_budget: int,
+        timeout: float,
+    ) -> None:
+        self.endpoint = endpoint.rstrip("/")
+        self.model = model
+        self.raw_log = raw_log
+        self.max_tokens = max_tokens
+        self.reasoning_budget = reasoning_budget
+        self._client = httpx.Client(timeout=timeout)
+        self._cache: dict[str, str | None] = {}
+        if raw_log.exists():
+            for line in raw_log.read_text().splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    self._cache[row["call_id"]] = row.get("content")
+            print(f"resuming: {len(self._cache)} calls already in {raw_log}")
+
+    def complete(self, call_id: str, prompt: str) -> str | None:
+        if call_id in self._cache:
+            return self._cache[call_id]
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "temperature": 0.0,
+            "max_tokens": self.max_tokens,
+            "reasoning_budget_tokens": self.reasoning_budget,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        content: str | None = None
+        error: str | None = None
+        for attempt in range(3):
+            try:
+                response = self._client.post(f"{self.endpoint}/chat/completions", json=payload)
+                response.raise_for_status()
+                message = response.json()["choices"][0]["message"]
+                content = message.get("content") or None
+                error = None
+                break
+            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                error = f"attempt {attempt + 1}: {exc}"
+        with self.raw_log.open("a") as handle:
+            handle.write(
+                json.dumps(
+                    {
+                        "call_id": call_id,
+                        "content": content,
+                        "error": error,
+                        "timestamp": datetime.now(UTC).isoformat(),
+                    }
+                )
+                + "\n"
+            )
+        self._cache[call_id] = content
+        return content
+
+
+def judge_pack(args: argparse.Namespace) -> None:
+    spec = next((s for s in ALL_SPECS if s.benchmark_id == args.benchmark), None)
+    if spec is None:
+        raise SystemExit(f"no condition spec for {args.benchmark!r}")
+    run_dirs = sorted(p for p in args.runs.iterdir() if p.is_dir())
+    out_dir = args.output / spec.benchmark_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    comparisons = args.comparison or [r for r in RUNGS if r != args.reference]
+    pairs: list[TracePair] = []
+    for rung in comparisons:
+        built, _ = build_pairs(
+            run_dirs,
+            spec,
+            reference_rung=args.reference,
+            comparison_rung=rung,
+            controls_per_category=args.controls,
+            salt=args.salt,
+        )
+        pairs.extend(built)
+    print(f"{len(pairs)} pairs to judge")
+
+    client = JudgeClient(
+        args.endpoint,
+        args.model,
+        out_dir / "judge_raw.jsonl",
+        max_tokens=args.max_tokens,
+        reasoning_budget=args.reasoning_budget,
+        timeout=args.timeout,
+    )
+    annotator = f"judge:{args.model}@{args.endpoint}"
+    today = datetime.now(UTC).date().isoformat()
+
+    # Pass 1 — per-trace codes, one call per unique (rung, example) trace.
+    trace_codes: dict[tuple[str, str], TraceCodes | None] = {}
+    for pair in pairs:
+        for trace in (pair.reference, pair.comparison):
+            key = (trace.rung, trace.example_id)
+            if key in trace_codes:
+                continue
+            content = client.complete(
+                f"trace:{trace.rung}:{trace.example_id}",
+                per_trace_prompt(
+                    pair.prompt,
+                    trace.reasoning_text,
+                    trace.answer_text,
+                    max_chars=args.trace_chars,
+                ),
+            )
+            verdict = parse_verdict(content, TraceCodes) if content else None
+            trace_codes[key] = verdict if isinstance(verdict, TraceCodes) else None
+
+    # Pass 2 — pair forced choice, both orders.
+    rows: list[dict[str, str]] = []
+    judged: list[JudgedPair] = []
+    for pair in pairs:
+        first = pair.reference if pair.reference_is_a else pair.comparison
+        second = pair.comparison if pair.reference_is_a else pair.reference
+        orders: dict[str, PairVerdict | None] = {}
+        for order, (side_a, side_b) in (("normal", (first, second)), ("reversed", (second, first))):
+            content = client.complete(
+                f"pair:{pair.pack_id}:{order}",
+                pair_prompt(
+                    pair.prompt,
+                    side_a.reasoning_text,
+                    side_a.answer_text,
+                    side_b.reasoning_text,
+                    side_b.answer_text,
+                    max_chars=args.pair_chars,
+                ),
+            )
+            verdict = parse_verdict(content, PairVerdict) if content else None
+            orders[order] = verdict if isinstance(verdict, PairVerdict) else None
+
+        outcomes = {
+            field: reconcile(
+                orders["normal"],
+                orders["reversed"],
+                reference_is_a=pair.reference_is_a,
+                field=field,
+            )
+            for field in ("better_calibrated", "stronger_reasoning")
+        }
+        codes_ref = trace_codes[(pair.reference.rung, pair.example_id)]
+        codes_cmp = trace_codes[(pair.comparison.rung, pair.example_id)]
+        codes_a, codes_b = (codes_ref, codes_cmp) if pair.reference_is_a else (codes_cmp, codes_ref)
+        rows.append(
+            coding_row(
+                pair,
+                codes_a,
+                codes_b,
+                outcomes["better_calibrated"],
+                outcomes["stronger_reasoning"],
+                annotator=annotator,
+                date=today,
+            )
+        )
+        judged.append(
+            JudgedPair(
+                pack_id=pair.pack_id,
+                comparison=f"{pair.reference.rung}-vs-{pair.comparison.rung}",
+                category=pair.category,
+                reference_passed=pair.reference.passed,
+                comparison_passed=pair.comparison.passed,
+                reference_codes=codes_ref,
+                comparison_codes=codes_cmp,
+                better_calibrated=outcomes["better_calibrated"],
+                stronger_reasoning=outcomes["stronger_reasoning"],
+            )
+        )
+
+    coding_path = out_dir / "judge_coding.csv"
+    with coding_path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=csv_columns())
+        writer.writeheader()
+        writer.writerows(rows)
+
+    report = render_judge_report(
+        judged,
+        target_comparison=f"{args.reference}-vs-{args.target}",
+        judge_identity=annotator,
+    )
+    (out_dir / "judge_report.md").write_text(report)
+    print(f"wrote {coding_path} ({len(rows)} rows) and {out_dir / 'judge_report.md'}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--endpoint", default="http://127.0.0.1:8090/v1")
+    parser.add_argument("--model", default="qwen36-27b-gguf-bf16")
+    parser.add_argument("--benchmark", default="livecodebench")
+    parser.add_argument("--reference", default=REFERENCE_RUNG)
+    parser.add_argument("--comparison", action="append")
+    parser.add_argument("--target", default="IQ2_M", help="the significant comparison rung")
+    parser.add_argument("--controls", type=int, default=6)
+    parser.add_argument("--salt", default=DEFAULT_SALT)
+    parser.add_argument("--trace-chars", type=int, default=24000)
+    parser.add_argument("--pair-chars", type=int, default=16000)
+    parser.add_argument("--max-tokens", type=int, default=8192)
+    parser.add_argument("--reasoning-budget", type=int, default=4096)
+    parser.add_argument("--timeout", type=float, default=900.0)
+    parser.add_argument("--runs", type=Path, default=Path("runs"))
+    parser.add_argument("--output", type=Path, default=Path("reports/trace_pairs"))
+    judge_pack(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()

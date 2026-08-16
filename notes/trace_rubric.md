@@ -71,6 +71,33 @@ claim is either mechanistically visible or not. Pre-registered predictions:
   are computed, as illustrations of the modal pattern — never of the most
   dramatic pair.
 
+## Amendment 2026-08-16 — LLM judge is the annotator of record
+
+Recorded **before any trace was read or judged**, same day as the original.
+For the workshop paper the coding is performed by an LLM judge; human
+annotation (and judge-vs-human agreement) is future work. The protocol above
+stands unchanged except:
+
+- **Judge**: the BF16 rung served on llama.cpp, temperature 0 — recorded in
+  the `annotator` column and the report header. The judge being the reference
+  rung is a *stated limitation*: it may prefer traces resembling its own.
+- **Per-trace codes** are judged one trace at a time (no pairing shown, so no
+  position bias). **Pair-level codes** are judged twice with A/B swapped;
+  only order-consistent verdicts count (`qeval.judges.pairwise` semantics),
+  and inconsistent / unjudged pairs are reported as such, never resolved.
+- **Clipping**: channels are clipped for the judge's context (defaults 24k
+  chars per channel single-trace, 16k paired; head 2/3, tail 1/3, explicit
+  elision marker). Onset-position codes are therefore approximate for clipped
+  traces.
+- Malformed judge output is counted in the report, never repaired or re-asked.
+- `judge_coding.csv` keeps the human sheet's exact column order, so a human
+  coder can later fill the same sheet and agreement can be computed per code.
+
+Machinery: `qeval.judges.trace_pack` +
+`scripts/evaluations/judge_trace_pack.py` → `judge_coding.csv`,
+`judge_raw.jsonl` (append-only, resumable), `judge_report.md` (the
+pre-registered analysis below, computed after unblinding in code).
+
 ## Known limits, accepted now
 
 - Reasoning length is visible in the blinded files (it is the text); a coder
