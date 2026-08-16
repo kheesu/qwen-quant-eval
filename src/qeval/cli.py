@@ -906,7 +906,7 @@ def agent_run(
     requests.jsonl/responses.jsonl, since a multi-turn agent task isn't a
     single request/response pair (see AGENTS.md on why `run validate` targets
     the single-shot benchmark contract, not this one)."""
-    from qeval.agents.base import AgentTask
+    from qeval.agents.base import AgentTask, agent_benchmark_id
     from qeval.agents.config import build_harness_adapter, load_harness_config
     from qeval.agents.sandbox import FilesystemSandbox, seed_workspace
     from qeval.agents.trajectory import write_trajectory
@@ -915,6 +915,7 @@ def agent_run(
         run_task_validator,
         summarize_agent_results,
     )
+    from qeval.schemas import BenchmarkSection, MetricRecord
 
     try:
         harness_config = load_harness_config(harness)
@@ -928,6 +929,22 @@ def agent_run(
     if max_tasks is not None:
         tasks = tasks[:max_tasks]
 
+    # The base experiment lends model/engine/generation settings, but its
+    # benchmark section describes a benchmark this run does not evaluate.
+    # Recording it verbatim gave agent runs a false condition identity — the
+    # verification run claimed to be `smoke-exact-match`. The condition must
+    # describe what actually ran: this task set, through this harness.
+    resolved = resolved.model_copy(
+        update={
+            "benchmark": BenchmarkSection(
+                id=agent_benchmark_id(benchmark),
+                dataset_path=str(benchmark),
+                max_samples=max_tasks,
+            ),
+            "harness": harness_config.harness_id,
+        }
+    )
+
     digest = config_mod.config_hash(resolved)
     run_id = make_run_id(f"{resolved.experiment.name}__{harness_config.harness_id}", digest)
     run_root = Path(os.environ.get("QEVAL_RUN_ROOT", resolved.output.root))
@@ -937,6 +954,10 @@ def agent_run(
 
     any_failed = False
     engine = None
+    # Wall-clock bounds for summary.json, mirroring `qeval run`: without them
+    # `_gpu_hours` returns None and agent rungs cannot report cost the way the
+    # code and BFCL boards do.
+    started_at = utc_now_iso()
     try:
         run.transition(RunState.VALIDATING)
         config_mod.write_resolved_config(resolved, run.dir)
@@ -1049,6 +1070,27 @@ def agent_run(
             write_trajectory(trajectory_path, trajectory)
             result = result.model_copy(update={"trajectory_path": str(trajectory_path)})
             append_jsonl(run.dir / "agent_results.jsonl", result.model_dump())
+            # Also emit the standard per-example metric row. agent_results.jsonl
+            # stays the rich record, but the reporting pipeline — long-format
+            # export, ladder.pool_metric, McNemar/Holm — reads metrics.jsonl,
+            # and without this row an agent run produces a score and no table.
+            # value None is "unscored", which pool_metric already skips.
+            append_jsonl(
+                run.dir / "metrics.jsonl",
+                MetricRecord(
+                    run_id=run.run_id,
+                    request_id=task.id,
+                    example_id=task.id,
+                    metric="task_passed",
+                    value=None if result.passed is None else float(result.passed),
+                    unit="boolean",
+                    evaluator="task_validator",
+                    metadata={
+                        "termination_reason": result.termination_reason,
+                        "validator_exit_code": result.validator_exit_code,
+                    },
+                ).model_dump(),
+            )
             # `passed is None` means unscored, not failed. Using truthiness here
             # reported a task the agent had actually solved as a failure.
             if result.passed is False or result.termination_reason == "harness_error":
@@ -1063,6 +1105,8 @@ def agent_run(
                 "run_id": run.run_id,
                 "status": RunState.COMPLETED.value,
                 "harness_id": harness_config.harness_id,
+                "started_at": started_at,
+                "completed_at": utc_now_iso(),
                 **summarize_agent_results(agent_results),
             },
         )

@@ -8,6 +8,7 @@ outside ``qeval/agents/``.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,7 +25,28 @@ __all__ = [
     "HarnessInspection",
     "TerminationReason",
     "ValidationResult",
+    "agent_benchmark_id",
 ]
+
+# File stems that name a *file's role* rather than the task set itself; the
+# directory is the identity there (datasets/fixtures/agent_repo_tasks/tasks.jsonl
+# is the "agent_repo_tasks" benchmark, not the "tasks" benchmark).
+_GENERIC_TASK_FILE_STEMS = frozenset({"tasks", "examples"})
+
+
+def agent_benchmark_id(task_file: Path) -> str:
+    """The benchmark identity of an agent task set.
+
+    An agent run's task set arrives as a JSONL path on the command line and
+    never used to enter ``resolved_config.yaml`` — the run recorded the *base
+    experiment's* benchmark instead, i.e. a benchmark it did not evaluate.
+    This derives a stable id from the path so agent cells can be selected by
+    condition like every other run.
+    """
+    stem = task_file.stem
+    if stem in _GENERIC_TASK_FILE_STEMS:
+        return task_file.resolve().parent.name
+    return stem
 
 
 class AgentTask(BaseModel):

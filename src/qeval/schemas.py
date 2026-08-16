@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 
 class Strict(BaseModel):
@@ -169,7 +169,24 @@ class ResolvedExperimentConfig(Strict):
     output: OutputSection
     judge: JudgeSection | None = None
     performance: PerformanceSection | None = None
+    # Set only by `agent run`: the harness the tasks were driven through. Part
+    # of the recorded condition because the same task set under two harnesses
+    # is two experiments.
+    harness: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_harness(self, handler: Any) -> dict[str, Any]:
+        # `config_hash` covers the full dump, so a new field that serializes as
+        # `harness: null` would silently change the hash of every single-shot
+        # config ever resolved (the golden fixture guards exactly this). Unset
+        # means absent: old configs keep their hash and their byte-identical
+        # resolved_config.yaml; readers use .get("harness") and see None either
+        # way.
+        data: dict[str, Any] = handler(self)
+        if data.get("harness") is None:
+            data.pop("harness", None)
+        return data
 
 
 # --------------------------------------------------------------------------- #

@@ -46,6 +46,9 @@ def _condition_fields(resolved_config: dict[str, Any]) -> dict[str, Any]:
         # them. That is not hypothetical — it happened on 2026-08-11.
         "reasoning_budget": generation.get("reasoning_budget_tokens"),
         "subset": subset_name(benchmark.get("subset_ids_file")),
+        # Agent runs only; None everywhere else, which condition_id hashes
+        # identically to the key being absent, so no single-shot id changes.
+        "harness": resolved_config.get("harness"),
     }
 
 

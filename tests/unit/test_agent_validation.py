@@ -229,3 +229,20 @@ def test_termination_counts_are_independent_of_outcome() -> None:
 def test_validator_outcome_rejects_unknown_fields() -> None:
     with pytest.raises(ValueError, match="extra"):
         ValidatorOutcome(executed=True, surprise=1)  # type: ignore[call-arg]
+
+
+def test_agent_benchmark_id_uses_the_directory_for_generic_stems(tmp_path: Path) -> None:
+    """`agent_repo_tasks/tasks.jsonl` is the agent_repo_tasks benchmark; "tasks"
+    names the file's role, not the task set."""
+    from qeval.agents.base import agent_benchmark_id
+
+    task_dir = tmp_path / "agent_repo_tasks"
+    task_dir.mkdir()
+    assert agent_benchmark_id(task_dir / "tasks.jsonl") == "agent_repo_tasks"
+    assert agent_benchmark_id(task_dir / "examples.jsonl") == "agent_repo_tasks"
+
+
+def test_agent_benchmark_id_uses_a_distinctive_stem_directly(tmp_path: Path) -> None:
+    from qeval.agents.base import agent_benchmark_id
+
+    assert agent_benchmark_id(tmp_path / "swe_probe_tasks.jsonl") == "swe_probe_tasks"

@@ -50,6 +50,8 @@ class LadderCell(BaseModel):
     reasoning_budget: int | None
     context_length: int | None
     gpu_hours: float | None
+    # Set for agent runs; None for single-shot runs, which never record one.
+    harness: str | None = None
 
 
 def _load_config(run_dir: Path) -> dict[str, Any] | None:
@@ -77,6 +79,7 @@ def select_cells(
     subset_contains: str | None = None,
     quantization: str | None = None,
     context_length: int | None = None,
+    harness: str | None = None,
     require_completed: bool = True,
 ) -> list[LadderCell]:
     """Runs matching a condition. Every filter left as None is not constrained.
@@ -115,6 +118,8 @@ def select_cells(
             continue
         if context_length is not None and generation.get("context_length") != context_length:
             continue
+        if harness is not None and config.get("harness") != harness:
+            continue
 
         cells.append(
             LadderCell(
@@ -126,6 +131,7 @@ def select_cells(
                 reasoning_budget=cell_budget,
                 context_length=generation.get("context_length"),
                 gpu_hours=_gpu_hours(summary),
+                harness=config.get("harness"),
             )
         )
     return cells

@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import orjson
+import yaml
 from typer.testing import CliRunner
 
 from qeval.cli import app
@@ -272,6 +273,95 @@ def test_workspace_is_seeded_into_the_sandbox(tmp_path: Path, monkeypatch) -> No
     _invoke_agent_run(tasks_file, run_root, monkeypatch)
     assert seen["files"], "workspace files should be present in the sandbox"
     assert seen["generation_passed"] is True
+
+
+def test_agent_run_flows_through_the_reporting_pipeline(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """An agent run used to score correctly and still be invisible to the
+    reporting pipeline: no metrics.jsonl, a condition identity borrowed from the
+    base experiment, no timestamps for cost. Building the agent ladder on that
+    would have meant a bespoke script and selecting cells by name — the one rule
+    this project has paid for four times. An agent run must be selectable,
+    poolable and exportable exactly like a single-shot run.
+    """
+    from qeval.agents.validation import ValidatorOutcome
+    from qeval.analysis.ladder import pool_metric, select_cells
+    from qeval.exports.long_format import build_long_format_rows
+
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    tasks_file = tmp_path / "pipeline_probe_tasks.jsonl"
+    _write_tasks(
+        tasks_file,
+        [
+            {
+                "id": "solved-task",
+                "prompt": "do a thing",
+                "validator_command": ["python", "-m", "pytest", "-q"],
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "qeval.agents.validation.run_task_validator",
+        lambda task, sandbox_root, **kwargs: ValidatorOutcome(  # noqa: ARG005
+            executed=True, exit_code=0, passed=True, validator_score=1.0, stdout="1 passed"
+        ),
+    )
+    result = _invoke_agent_run(tasks_file, run_root, monkeypatch)
+    assert result.exit_code == 0, result.output
+    run_dir = next(iter(run_root.iterdir()))
+
+    # The recorded condition describes what actually ran — this task set through
+    # this harness — not the base experiment's benchmark.
+    resolved = yaml.safe_load((run_dir / "resolved_config.yaml").read_text())
+    assert resolved["benchmark"]["id"] == "pipeline_probe_tasks"
+    assert resolved["benchmark"]["dataset_path"] == str(tasks_file)
+    assert resolved["harness"] == "reference-tool-loop"
+
+    rows = build_long_format_rows([run_dir])
+    assert [(r["example_id"], r["metric"], r["value"]) for r in rows] == [
+        ("solved-task", "task_passed", 1.0)
+    ]
+    assert rows[0]["benchmark"] == "pipeline_probe_tasks"
+    assert rows[0]["harness"] == "reference-tool-loop"
+
+    cells = select_cells([run_dir], benchmark="pipeline_probe_tasks", harness="reference-tool-loop")
+    assert len(cells) == 1
+    assert cells[0].gpu_hours is not None, "cost must be reportable per rung"
+    assert pool_metric(cells, "task_passed", binarize_at=1.0) == {"solved-task": 1.0}
+
+
+def test_unscored_agent_task_exports_a_null_row_not_a_zero(
+    tmp_path: Path,
+    monkeypatch,  # noqa: ANN001
+) -> None:
+    """Unscored must stay distinct from failed all the way through the pipeline:
+    the metric row carries value null, and pool_metric drops it rather than
+    counting a phantom failure."""
+    from qeval.agents import reference_loop as loop_mod
+    from qeval.analysis.ladder import pool_metric, select_cells
+
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    tasks_file = tmp_path / "unscored_probe_tasks.jsonl"
+    _write_tasks(tasks_file, [{"id": "unscored-task", "prompt": "do a thing"}])
+
+    original = loop_mod.ReferenceToolLoopHarness.run
+
+    def unscored_run(self, *args, **kwargs):  # noqa: ANN001, ANN202
+        result, trajectory = original(self, *args, **kwargs)
+        return result.model_copy(update={"passed": None, "validator_score": None}), trajectory
+
+    monkeypatch.setattr(loop_mod.ReferenceToolLoopHarness, "run", unscored_run)
+    _invoke_agent_run(tasks_file, run_root, monkeypatch)
+    run_dir = next(iter(run_root.iterdir()))
+
+    metrics = [orjson.loads(line) for line in (run_dir / "metrics.jsonl").read_bytes().splitlines()]
+    assert len(metrics) == 1
+    assert metrics[0]["value"] is None
+    assert metrics[0]["metadata"]["termination_reason"]
+
+    cells = select_cells([run_dir], benchmark="unscored_probe_tasks")
+    assert pool_metric(cells, "task_passed", binarize_at=1.0) == {}
 
 
 def test_reference_loop_reports_engine_error_not_invalid_calls() -> None:
