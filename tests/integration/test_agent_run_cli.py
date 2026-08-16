@@ -316,6 +316,10 @@ def test_agent_run_flows_through_the_reporting_pipeline(tmp_path: Path, monkeypa
     assert resolved["benchmark"]["id"] == "pipeline_probe_tasks"
     assert resolved["benchmark"]["dataset_path"] == str(tasks_file)
     assert resolved["harness"] == "reference-tool-loop"
+    # The harness limits are part of the condition: a step_limit=3 probe and a
+    # real cell must never share an identity (the BF16 pilot nearly pooled with
+    # one). The string mirrors reference_tool_loop.yaml's budget.
+    assert resolved["harness_profile"] == "calls20-wall300s-tools30"
 
     rows = build_long_format_rows([run_dir])
     assert [(r["example_id"], r["metric"], r["value"]) for r in rows] == [
@@ -323,11 +327,16 @@ def test_agent_run_flows_through_the_reporting_pipeline(tmp_path: Path, monkeypa
     ]
     assert rows[0]["benchmark"] == "pipeline_probe_tasks"
     assert rows[0]["harness"] == "reference-tool-loop"
+    assert rows[0]["harness_profile"] == "calls20-wall300s-tools30"
 
     cells = select_cells([run_dir], benchmark="pipeline_probe_tasks", harness="reference-tool-loop")
     assert len(cells) == 1
     assert cells[0].gpu_hours is not None, "cost must be reportable per rung"
+    assert cells[0].harness_profile == "calls20-wall300s-tools30"
     assert pool_metric(cells, "task_passed", binarize_at=1.0) == {"solved-task": 1.0}
+    assert not select_cells(
+        [run_dir], benchmark="pipeline_probe_tasks", harness_profile="calls3-wall300s-tools30"
+    ), "a different limit profile is a different condition"
 
 
 def test_unscored_agent_task_exports_a_null_row_not_a_zero(

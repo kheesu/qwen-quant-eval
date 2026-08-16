@@ -9,11 +9,12 @@
 # are scored by qeval.agents.validation in the sandbox, and token/tool/model
 # counts are derived from the native trajectory rather than hardcoded to zero.
 #
-# validated STILL stays false. Two things have not been confirmed against a
-# live endpoint: that the per-request reasoning budget actually reaches the
-# server (it is sent as model_kwargs.extra_body via litellm, which is designed
-# but unexercised), and that a scored ladder run produces sane numbers. Flip it
-# only alongside a scored run — see infra/mini_swe_agent/README.md.
+# validated flipped true on 2026-08-16, alongside the BF16 pilot (journal §10):
+# a scored 20-task run passed 20/20 with sane counters, and the per-request
+# reasoning budget was confirmed to reach llama.cpp the only way that counts —
+# a shortened trace: at reasoning_budget_tokens=32 the same task at the same
+# seed truncates its reasoning mid-word at ~30 tokens where the 512-budget run
+# reasons to natural sentence ends. A 200 was never the evidence.
 schema_version: 1
 harness_id: mini-swe-agent
 adapter: "qeval.agents.mini_swe:MiniSWEAgentHarness"
@@ -34,9 +35,10 @@ budget:
   max_tool_calls: 200
   max_subagents: 0
   network_access: false
-validated: false
+validated: true
 notes: >
   Prepared via `qeval agent prepare`. Pinned mini-swe-agent==2.4.5
-  (infra/mini_swe_agent). Scoring wired 2026-08-16 via task validator_command;
-  live launch smoke-tested 2026-08-15 but no scored run yet, and the
-  reasoning-budget pass-through is unconfirmed against a live endpoint.
+  (infra/mini_swe_agent). Scoring wired 2026-08-16 via task validator_command.
+  Validated 2026-08-16 against the live BF16 engine: 20/20 agent_repo_tasks
+  scored, reasoning-budget pass-through confirmed by shortened trace at
+  budget 32 vs 512, step limit fires as budget_exhausted (journal 08-16 §10).

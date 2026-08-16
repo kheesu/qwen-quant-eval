@@ -173,10 +173,16 @@ class ResolvedExperimentConfig(Strict):
     # of the recorded condition because the same task set under two harnesses
     # is two experiments.
     harness: str | None = None
+    # Also agent-only: the harness *budget* the tasks ran under (step/wall/tool
+    # limits), as a readable summary string. A limit change alters what the
+    # agent can do, so two runs with different limits are two conditions — the
+    # BF16 pilot and a step_limit=3 probe shared an identity until this existed
+    # (the fifth instance of the probe-contamination shape).
+    harness_profile: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @model_serializer(mode="wrap")
-    def _omit_unset_harness(self, handler: Any) -> dict[str, Any]:
+    def _omit_unset_agent_fields(self, handler: Any) -> dict[str, Any]:
         # `config_hash` covers the full dump, so a new field that serializes as
         # `harness: null` would silently change the hash of every single-shot
         # config ever resolved (the golden fixture guards exactly this). Unset
@@ -184,8 +190,9 @@ class ResolvedExperimentConfig(Strict):
         # resolved_config.yaml; readers use .get("harness") and see None either
         # way.
         data: dict[str, Any] = handler(self)
-        if data.get("harness") is None:
-            data.pop("harness", None)
+        for field in ("harness", "harness_profile"):
+            if data.get(field) is None:
+                data.pop(field, None)
         return data
 
 

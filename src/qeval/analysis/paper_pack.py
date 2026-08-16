@@ -187,6 +187,7 @@ def discover_agent_cells(run_dirs: Sequence[Path]) -> list[dict[str, Any]]:
         model = config.get("model") or {}
         key = (
             config.get("harness"),
+            config.get("harness_profile"),
             generation.get("reasoning_budget_tokens"),
             model.get("quantization"),
         )
@@ -194,8 +195,9 @@ def discover_agent_cells(run_dirs: Sequence[Path]) -> list[dict[str, Any]]:
             key,
             {
                 "harness": key[0],
-                "reasoning_budget": key[1],
-                "quantization": key[2],
+                "harness_profile": key[1],
+                "reasoning_budget": key[2],
+                "quantization": key[3],
                 "run_ids": [],
             },
         )

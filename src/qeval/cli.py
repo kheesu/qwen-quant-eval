@@ -942,6 +942,14 @@ def agent_run(
                 max_samples=max_tasks,
             ),
             "harness": harness_config.harness_id,
+            # The limits are part of the condition: a step_limit=3 probe and a
+            # step_limit=100 ladder cell must never pool. Readable rather than
+            # hashed so a run listing shows the limits at a glance.
+            "harness_profile": (
+                f"calls{harness_config.budget.max_model_calls}"
+                f"-wall{harness_config.budget.wall_time_seconds:g}s"
+                f"-tools{harness_config.budget.max_tool_calls}"
+            ),
         }
     )
 

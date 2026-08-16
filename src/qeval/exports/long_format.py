@@ -49,6 +49,7 @@ def _condition_fields(resolved_config: dict[str, Any]) -> dict[str, Any]:
         # Agent runs only; None everywhere else, which condition_id hashes
         # identically to the key being absent, so no single-shot id changes.
         "harness": resolved_config.get("harness"),
+        "harness_profile": resolved_config.get("harness_profile"),
     }
 
 
