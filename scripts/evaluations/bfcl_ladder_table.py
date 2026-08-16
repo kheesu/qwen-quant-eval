@@ -7,99 +7,166 @@ point at a frozen ``ladder_third_*`` id-list AND carry the 16384 thinking budget
 the naming pattern, overlaps the ladder subset by 18 of its 44 items, and ran
 with no budget; identifying cells by name or by membership silently mixes it in
 and drags that rung down by several points.
+
+Selection and pooling now live in ``qeval.analysis.ladder`` so the code ladder
+uses the same rule and both are covered by tests. This script is the BFCL-shaped
+presentation of it, plus the two things BFCL needs that the code board does not:
+relevance must never be pooled with AST, and should-not-call is reported
+separately. The full BFCL pool is 1120 do-not-call against 16 do-call, where a
+model that never calls anything scores 98.6%; the frozen subset rebalances that
+to 60/16, but the two metrics still answer different questions.
+
+    uv run python scripts/evaluations/bfcl_ladder_table.py
 """
 
 from __future__ import annotations
 
-import glob
-import json
-import os
-from collections import defaultdict
-from datetime import datetime
+import argparse
+from pathlib import Path
 
-import yaml
+from qeval.analysis.ladder import (
+    at_budget_count,
+    load_example_metadata,
+    paired_mcnemar,
+    pool_metric,
+    select_cells,
+    with_holm,
+)
 
 BUDGET = 16384
-RUNGS = [
-    ("BF16", "runs/2026081*bf16*bfcl*"),
-    ("Q8_0", "runs/2026081*q8*bfcl*"),
-    ("Q4_K_M", "runs/2026081*q4km*bfcl*"),
-    ("Q3_K_M", "runs/2026081*q3km*bfcl*"),
-    ("IQ3_XS", "runs/2026081*iq3xs*bfcl*"),
-    ("IQ2_M", "runs/2026081*iq2m*bfcl*"),
-]
+SUBSET = "ladder_third_"
+BENCHMARK = "bfcl-v4"
+METRIC = "tool_call_correct"
+RUNGS = ["BF16", "Q8_0", "Q4_K_M", "Q3_K_M", "IQ3_XS", "IQ2_M"]
+REFERENCE_RUNG = "BF16"
 
 
-def is_ladder_cell(run_dir: str) -> bool:
-    path = os.path.join(run_dir, "resolved_config.yaml")
-    if not os.path.exists(path):
-        return False
-    with open(path, encoding="utf-8") as fh:
-        cfg = yaml.safe_load(fh)
-    ids = str((cfg.get("benchmark") or {}).get("subset_ids_file") or "")
-    budget = (cfg.get("generation") or {}).get("reasoning_budget_tokens")
-    return "ladder_third_" in ids and budget == BUDGET
+def _mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else float("nan")
+
+
+def _slices(pooled: dict[str, float], metadata: dict[str, dict]) -> dict[str, list[float]]:
+    """Split pooled values into BFCL's scoring groups.
+
+    `possible_answer` is the AST slice; `relevance` splits further by whether a
+    call was expected at all.
+    """
+    groups: dict[str, list[float]] = {}
+    for example_id, value in pooled.items():
+        entry = metadata.get(example_id)
+        if entry is None:
+            continue
+        scoring = (entry["metadata"] or {}).get("scoring")
+        if scoring is None:
+            continue
+        groups.setdefault(str(scoring), []).append(value)
+        if scoring == "relevance":
+            expected_call = (entry["expected"] or {}).get("tool_call_expected")
+            groups.setdefault("should_call" if expected_call else "should_not", []).append(value)
+    return groups
+
+
+def build_report(runs_root: Path, datasets_root: Path) -> str:
+    run_dirs = sorted(p for p in runs_root.iterdir() if p.is_dir())
+    metadata = load_example_metadata(BENCHMARK, datasets_root)
+
+    lines = ["# BFCL ladder", ""]
+    lines.append(
+        f"Pooled over the three frozen `{SUBSET}*` cells at a {BUDGET}-token thinking "
+        "budget. AST (`possible_answer`) and relevance are reported separately on "
+        "purpose — they answer different questions and pooling them rewards a model "
+        "that never calls anything."
+    )
+    lines.append("")
+    lines.append("| Rung | overall | AST | relevance | should-not-call | n | at-budget | GPU-h |")
+    lines.append("|---|---|---|---|---|---|---|---|")
+
+    pooled_by_rung: dict[str, dict[str, float]] = {}
+    ast_by_rung: dict[str, dict[str, float]] = {}
+    should_not_by_rung: dict[str, dict[str, float]] = {}
+
+    for rung in RUNGS:
+        cells = select_cells(
+            run_dirs,
+            benchmark=BENCHMARK,
+            reasoning_budget=BUDGET,
+            subset_contains=SUBSET,
+            quantization=rung,
+        )
+        pooled = pool_metric(cells, METRIC)
+        pooled_by_rung[rung] = pooled
+        if not pooled:
+            lines.append(f"| {rung} | — | — | — | — | 0 | 0 | 0.00 |")
+            continue
+        groups = _slices(pooled, metadata)
+        # Keep the per-example view of each slice for the paired tests below.
+        ast_by_rung[rung] = {
+            k: v
+            for k, v in pooled.items()
+            if (metadata.get(k, {}).get("metadata") or {}).get("scoring") == "possible_answer"
+        }
+        should_not_by_rung[rung] = {
+            k: v
+            for k, v in pooled.items()
+            if (metadata.get(k, {}).get("metadata") or {}).get("scoring") == "relevance"
+            and not (metadata.get(k, {}).get("expected") or {}).get("tool_call_expected")
+        }
+        hours = sum(c.gpu_hours or 0.0 for c in cells)
+        lines.append(
+            f"| {rung} | {_mean(list(pooled.values())):.4f} | "
+            f"{_mean(groups.get('possible_answer', [])):.3f} | "
+            f"{_mean(groups.get('relevance', [])):.3f} | "
+            f"{_mean(groups.get('should_not', [])):.3f} | "
+            f"{len(pooled)} | {at_budget_count(cells)} | {hours:.2f} |"
+        )
+    lines.append("")
+
+    # The sign tests the original script never had: the journal's BFCL claim is
+    # "nothing is significantly different from BF16", which is a statistical
+    # claim that was being made from means alone.
+    for title, board in (
+        ("AST slice", ast_by_rung),
+        ("should-not-call slice", should_not_by_rung),
+    ):
+        reference = board.get(REFERENCE_RUNG)
+        if not reference:
+            continue
+        lines.append(f"## Paired comparisons vs {REFERENCE_RUNG} — {title}")
+        lines.append("")
+        lines.append("| Comparison | n | discordant | p | p (Holm) |")
+        lines.append("|---|---|---|---|---|")
+        results = [
+            paired_mcnemar(reference, board[rung], rung)
+            for rung in RUNGS
+            if rung != REFERENCE_RUNG and board.get(rung)
+        ]
+        for result in with_holm(results):
+            holm = f"{result.p_value_holm:.4f}" if result.p_value_holm is not None else "—"
+            lines.append(
+                f"| {REFERENCE_RUNG} vs {result.label} | {result.n_pairs} | "
+                f"{result.only_reference_correct}/{result.only_comparison_correct} | "
+                f"{result.p_value:.4f} | {holm} |"
+            )
+        lines.append("")
+
+    return "\n".join(lines) + "\n"
 
 
 def main() -> None:
-    meta = {}
-    expected = {}
-    with open("datasets/prepared/bfcl-v4/examples.jsonl", encoding="utf-8") as fh:
-        for line in fh:
-            row = json.loads(line)
-            meta[row["id"]] = row["metadata"]
-            expected[row["id"]] = row["expected"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runs", type=Path, default=Path("runs"))
+    parser.add_argument("--datasets", type=Path, default=Path("datasets"))
+    parser.add_argument("--output", type=Path, default=Path("reports/bfcl_ladder.md"))
+    parser.add_argument("--stdout", action="store_true", help="print instead of writing a file")
+    args = parser.parse_args()
 
-    print(
-        f"{'rung':8s}{'overall':>9s}{'AST':>8s}{'relev':>8s}{'noCall':>8s}{'n':>5s}{'bound':>7s}{'GPU-h':>7s}"
-    )
-    for rung, pattern in RUNGS:
-        vals: dict[str, float] = {}
-        bound = 0
-        hours = 0.0
-        for run_dir in sorted(glob.glob(pattern)):
-            # A cell still in flight has no summary.json yet; skip rather than
-            # crash, so the table can be read while the campaign is running.
-            if not is_ladder_cell(run_dir) or not os.path.exists(
-                os.path.join(run_dir, "summary.json")
-            ):
-                continue
-            with open(os.path.join(run_dir, "summary.json"), encoding="utf-8") as fh:
-                summary = json.load(fh)
-            if summary["status"] != "COMPLETED":
-                continue
-            start = datetime.fromisoformat(summary["started_at"].replace("Z", "+00:00"))
-            end = datetime.fromisoformat(summary["completed_at"].replace("Z", "+00:00"))
-            hours += (end - start).total_seconds() / 3600
-            with open(os.path.join(run_dir, "metrics.jsonl"), encoding="utf-8") as fh:
-                for line in fh:
-                    rec = json.loads(line)
-                    if rec["metric"] == "tool_call_correct" and rec["value"] is not None:
-                        vals[rec["example_id"]] = rec["value"]
-            with open(os.path.join(run_dir, "responses.jsonl"), encoding="utf-8") as fh:
-                for line in fh:
-                    if (json.loads(line)["completion_tokens"] or 0) >= BUDGET * 0.97:
-                        bound += 1
-        if not vals:
-            print(f"{rung:8s}{'-':>9s}")
-            continue
-        groups = defaultdict(list)
-        for example_id, value in vals.items():
-            groups[meta[example_id]["scoring"]].append(value)
-            if meta[example_id]["scoring"] == "relevance":
-                key = "should_call" if expected[example_id]["tool_call_expected"] else "should_not"
-                groups[key].append(value)
-
-        def mean(key: str, groups: dict[str, list[float]] = groups) -> float:
-            v = groups.get(key) or [float("nan")]
-            return sum(v) / len(v)
-
-        overall = sum(vals.values()) / len(vals)
-        print(
-            f"{rung:8s}{overall:>9.4f}{mean('possible_answer'):>8.3f}"
-            f"{mean('relevance'):>8.3f}{mean('should_not'):>8.3f}"
-            f"{len(vals):>5d}{bound:>7d}{hours:>7.2f}"
-        )
+    report = build_report(args.runs, args.datasets)
+    if args.stdout:
+        print(report)
+        return
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(report)
+    print(f"wrote {args.output}")
 
 
 if __name__ == "__main__":
