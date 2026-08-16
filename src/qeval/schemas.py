@@ -105,7 +105,31 @@ class TelemetrySection(Strict):
 
 
 class RepetitionsSection(Strict):
+    """How many times each example is evaluated.
+
+    Repetitions exist to measure sampler variance, which is the cheapest way to
+    lift the resolution ceiling that made most comparisons in this project
+    null. That only works if repeats are *independent draws*: with a single
+    fixed seed, llama.cpp seeds per request and N repetitions return N
+    near-identical completions, so they add cost and no information.
+
+    The seed for repetition k is therefore ``generation.seed + k`` (see
+    :func:`seed_for_repetition`). Repetition 0 keeps the configured seed
+    exactly, so every run recorded before repeats existed remains the
+    ``count=1`` special case of this rule and stays comparable.
+    """
+
     count: int = 1
+
+
+def seed_for_repetition(base_seed: int, repetition_index: int) -> int:
+    """The sampler seed used for one repetition.
+
+    Deliberately a plain offset rather than a hash: the per-request seed is
+    recorded in ``requests.jsonl``, and a reader who wants to know which
+    repetition a request came from should be able to work it out by hand.
+    """
+    return base_seed + repetition_index
 
 
 class OutputSection(Strict):

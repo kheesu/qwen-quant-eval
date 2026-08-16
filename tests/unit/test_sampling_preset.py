@@ -32,14 +32,26 @@ OFFICIAL_CODING_PRESET = {
     "repetition_penalty": 1.0,
 }
 
+# All six ladder rungs. The lowest three were unguarded while the published
+# result spans BF16 to IQ2_M — so the claim "the sampler is held constant across
+# the ladder" was enforced for half of it and taken on trust for the half where
+# the only significant finding lives.
 QWEN_EXPERIMENTS = [
     "qwen36_bf16_llama_cpp.yaml",
-    "qwen36_q4_llama_cpp.yaml",
     "qwen36_q8_llama_cpp.yaml",
+    "qwen36_q4_llama_cpp.yaml",
+    "qwen36_q3_llama_cpp.yaml",
+    "qwen36_iq3xs_llama_cpp.yaml",
+    "qwen36_iq2m_llama_cpp.yaml",
 ]
 
+# Off-condition on purpose: the IQ2_M re-measurement at a 2.5x thinking budget
+# and the model's own 262144 context. It must still sample identically — the
+# budget is the only thing that was allowed to change.
+OFF_CONDITION_EXPERIMENTS = ["qwen36_iq2m_bigctx_llama_cpp.yaml"]
 
-@pytest.mark.parametrize("config_name", QWEN_EXPERIMENTS)
+
+@pytest.mark.parametrize("config_name", QWEN_EXPERIMENTS + OFF_CONDITION_EXPERIMENTS)
 def test_experiment_uses_the_official_coding_preset(config_name: str) -> None:
     resolved = resolve_experiment_config(REPO_ROOT / "configs" / "experiments" / config_name)
     generation = resolved.generation
@@ -51,7 +63,7 @@ def test_all_quantizations_sample_identically() -> None:
     """The whole point of the study is that precision is the only thing that
     varies between these runs."""
     presets = {}
-    for config_name in QWEN_EXPERIMENTS:
+    for config_name in QWEN_EXPERIMENTS + OFF_CONDITION_EXPERIMENTS:
         generation = resolve_experiment_config(
             REPO_ROOT / "configs" / "experiments" / config_name
         ).generation
@@ -59,3 +71,26 @@ def test_all_quantizations_sample_identically() -> None:
             getattr(generation, field) for field in sorted(OFFICIAL_CODING_PRESET)
         )
     assert len(set(presets.values())) == 1, presets
+
+
+def test_the_ladder_shares_one_output_budget_and_context() -> None:
+    """Output budget dominates measured code accuracy — a stale 32768 on BF16
+    and 2048 on Q4 would each have compared precisions at different budgets.
+    Both were caught by hand on 2026-08-09; this is the standing check."""
+    budgets = {}
+    for config_name in QWEN_EXPERIMENTS:
+        generation = resolve_experiment_config(
+            REPO_ROOT / "configs" / "experiments" / config_name
+        ).generation
+        budgets[config_name] = (generation.max_output_tokens, generation.context_length)
+    assert len(set(budgets.values())) == 1, budgets
+
+
+def test_every_ladder_rung_has_an_experiment_config() -> None:
+    """The published board spans six rungs; a missing config means a rung that
+    cannot be re-run."""
+    quantizations = set()
+    for config_name in QWEN_EXPERIMENTS:
+        resolved = resolve_experiment_config(REPO_ROOT / "configs" / "experiments" / config_name)
+        quantizations.add(resolved.model.quantization)
+    assert quantizations == {"BF16", "Q8_0", "Q4_K_M", "Q3_K_M", "IQ3_XS", "IQ2_M"}

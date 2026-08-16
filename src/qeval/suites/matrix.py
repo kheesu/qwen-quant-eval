@@ -108,6 +108,14 @@ CONDITION_DIMENSIONS = (
     "harness_profile",
     "context_length",
     "output_length_target",
+    # Both of these were missing, and their absence had already caused one
+    # contamination: the 2026-08-11 BFCL timing probe ran on a different subset
+    # with no thinking budget, yet shared a condition_id with the ladder cells,
+    # so pooling by condition mixed them and dragged that rung down several
+    # points. A thinking budget changes what the model emits and a subset
+    # changes which items it is asked about — neither is incidental tuning.
+    "reasoning_budget",
+    "subset",
 )
 
 PAIRING_DIMENSIONS = (

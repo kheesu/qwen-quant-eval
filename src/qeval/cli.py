@@ -34,7 +34,7 @@ from qeval.errors import (
 from qeval.hashing import sha256_config
 from qeval.io import append_jsonl, atomic_write_json, read_jsonl
 from qeval.run import Run, RunState, make_run_id, utc_now_iso
-from qeval.schemas import GenerationRequest, GenerationResponse
+from qeval.schemas import GenerationRequest, GenerationResponse, seed_for_repetition
 from qeval.telemetry.base import TelemetryCollector
 from qeval.telemetry.common import CommonTelemetryCollector
 from qeval.telemetry.nvidia import NvidiaTelemetryCollector
@@ -451,6 +451,10 @@ def _build_request(
         request_id=str(uuid.uuid4()),
         example_id=example.id,
         repetition_index=repetition_index,
+        # `generation` is already the per-repetition section (see the run loop),
+        # so its seed is the derived one and the record stays self-consistent:
+        # request.seed is what the engine is sent, request.generation.seed is
+        # what the request says it asked for.
         seed=generation.seed,
         messages=rendered.messages,
         prompt=rendered.prompt,
@@ -607,11 +611,17 @@ def execute_resolved_run(resolved: Any, previous_run_id: str | None = None) -> R
         for repetition_index in range(resolved.repetitions.count):
             if run.interrupted:
                 break
+            # Each repetition draws with its own seed. A fixed seed would make
+            # repeats near-duplicates of one another, so `repetitions.count`
+            # would cost N times as much and measure nothing new.
+            repetition_generation = resolved.generation.model_copy(
+                update={"seed": seed_for_repetition(resolved.generation.seed, repetition_index)}
+            )
             batch_requests = []
             for example in examples:
-                rendered = benchmark.build_request(example, resolved.generation)
+                rendered = benchmark.build_request(example, repetition_generation)
                 request = _build_request(
-                    run.run_id, example, rendered, resolved.generation, repetition_index
+                    run.run_id, example, rendered, repetition_generation, repetition_index
                 )
                 append_jsonl(run.dir / "requests.jsonl", request.model_dump())
                 batch_requests.append(request)
@@ -1065,7 +1075,9 @@ def suite_plan(
         raise typer.Exit(code=1)
 
 
-def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subset_name: str) -> Any:
+def _build_per_benchmark_experiment(
+    base_experiment: Any, definition: Any, subset_name: str, repetitions: int | None = None
+) -> Any:
     from qeval.schemas import BenchmarkSection, GenerationSection
 
     subset = definition.subsets[subset_name]
@@ -1091,16 +1103,24 @@ def _build_per_benchmark_experiment(base_experiment: Any, definition: Any, subse
     # ...), so using the base list would leave non-matching benchmarks unscored.
     evaluators = list(dict.fromkeys([definition.evaluator, "latency"]))
     evaluation = base_experiment.evaluation.model_copy(update={"evaluators": evaluators})
-    return base_experiment.model_copy(
-        update={
-            "benchmark": benchmark_section,
-            "generation": generation,
-            "evaluation": evaluation,
-            "experiment": base_experiment.experiment.model_copy(
-                update={"name": f"{base_experiment.experiment.name}__{definition.id}"}
-            ),
-        }
-    )
+    update: dict[str, Any] = {
+        "benchmark": benchmark_section,
+        "generation": generation,
+        "evaluation": evaluation,
+        "experiment": base_experiment.experiment.model_copy(
+            update={"name": f"{base_experiment.experiment.name}__{definition.id}"}
+        ),
+    }
+    if repetitions is not None:
+        # The suite's repetition count has to reach the run that executes it.
+        # It did not: the planner counted `execution.repetitions` into
+        # estimated_requests while the runner dropped it, so a suite asking for
+        # N repeats silently ran 1 and the plan's own estimate was N times the
+        # truth.
+        update["repetitions"] = base_experiment.repetitions.model_copy(
+            update={"count": repetitions}
+        )
+    return base_experiment.model_copy(update=update)
 
 
 @suite_app.command("run")
@@ -1141,7 +1161,9 @@ def suite_run_command(
     manifest_entries: dict[str, dict[str, str]] = {}
     any_failed = False
     for definition, subset_name in resolved_benchmarks:
-        per_benchmark = _build_per_benchmark_experiment(base_experiment, definition, subset_name)
+        per_benchmark = _build_per_benchmark_experiment(
+            base_experiment, definition, subset_name, suite_config.execution.repetitions
+        )
         try:
             run = execute_resolved_run(per_benchmark)
             manifest_entries[definition.id] = {"run_id": run.run_id, "state": run.state.value}
@@ -1200,7 +1222,9 @@ def suite_resume_command(
     for definition, subset_name in resolved_benchmarks:
         if definition.id not in incomplete:
             continue
-        per_benchmark = _build_per_benchmark_experiment(base_experiment, definition, subset_name)
+        per_benchmark = _build_per_benchmark_experiment(
+            base_experiment, definition, subset_name, suite_config.execution.repetitions
+        )
         try:
             run = execute_resolved_run(
                 per_benchmark, previous_run_id=incomplete[definition.id]["run_id"] or None
@@ -1715,25 +1739,36 @@ def benchmark_prepare(
         # different namespaces: evalplus commit 26d6d00b is not a revision of
         # evalplus/humanevalplus, and passing it to load_dataset 404s.
         #
-        # So the pin is only forwarded when the converter reads that same
-        # repository directly (local_loader, i.e. a git checkout). For Hub
-        # datasets there is currently NO revision pin anywhere in the config, and
-        # prepare takes whatever "latest" the Hub serves — which is recorded
-        # honestly as hf_revision=null rather than papered over with a pin that
-        # refers to something else. Fixing that properly needs a separate
-        # data_revision field carrying real dataset shas.
+        # So the tool pin is only forwarded when the converter reads that same
+        # repository directly (local_loader, i.e. a git checkout). For a Hub
+        # dataset the pin has to come from `external_source.data_revision`,
+        # which is a real dataset sha.
+        #
+        # data_revision is None for every benchmark prepared so far, and those
+        # took whatever "latest" the Hub served — recorded honestly as
+        # hf_revision=null rather than papered over with a pin that refers to
+        # something else. It is deliberately NOT being backfilled: re-preparing
+        # rewrites examples.jsonl and changes its sha256, which would invalidate
+        # comparability with the runs already on disk. New benchmarks should set
+        # it from the start.
         source_revision = (
             definition.external_source.revision
             if definition.external_source is not None
             else definition.revision
         )
+        data_revision = (
+            definition.external_source.data_revision
+            if definition.external_source is not None
+            else None
+        )
         pins_the_data = spec.local_loader is not None
-        revision = source_revision if pins_the_data else None
-        if not pins_the_data:
+        revision = source_revision if pins_the_data else data_revision
+        if revision is None:
             console.print(
                 f"[yellow]note: {definition.id} is prepared from the Hub with no revision "
                 f"pin (config revision {source_revision} pins the defining tool, not the "
-                f"dataset). Contents may differ from a previous prepare.[/yellow]"
+                f"dataset; external_source.data_revision is unset). Contents may differ "
+                f"from a previous prepare.[/yellow]"
             )
         console.print(
             f"converting {definition.id} from {spec.hf_repo} "

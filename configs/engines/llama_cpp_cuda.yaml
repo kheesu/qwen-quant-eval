@@ -2,7 +2,7 @@
 # starts/stops llama-server per run. The {…} placeholders are filled from each
 # resolved condition (see qeval.engines.render_launch_command), so a weight
 # sweep launches each model in turn — do NOT hardcode a model path here.
-# Set source_commit after building (infra/llama_cpp/source.lock.yaml).
+# source_commit is the pin from infra/llama_cpp/source.lock.yaml.
 manifest_id: llama-cpp-cuda
 engine_kind: llama_cpp
 endpoint: http://127.0.0.1:8080
@@ -26,4 +26,9 @@ launch_args:
   - "{n_parallel}"
   - --n-gpu-layers
   - "99"
-source_commit: REPLACE_WITH_VALIDATED_COMMIT
+# The pinned upstream commit from infra/llama_cpp/source.lock.yaml. This is
+# confirmed against the built server rather than asserted: every run on disk
+# reports `version: b10060-635cdd5fc` in engine.json, and 635cdd5fc is this
+# commit's short hash. The placeholder that used to be here was copied verbatim
+# into all 115 runs' provenance.
+source_commit: 635cdd5fcc5bdeb8ec2e108bb2a40acf62d9039b

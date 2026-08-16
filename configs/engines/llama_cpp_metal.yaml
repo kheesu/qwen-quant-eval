@@ -2,7 +2,7 @@
 # starts/stops llama-server per run. The {…} placeholders are filled from each
 # resolved condition (see qeval.engines.render_launch_command), so a weight
 # sweep launches each model in turn — do NOT hardcode a model path here.
-# Set source_commit after building (infra/llama_cpp/source.lock.yaml).
+# source_commit is the pin from infra/llama_cpp/source.lock.yaml.
 manifest_id: llama-cpp-metal
 engine_kind: llama_cpp
 endpoint: http://127.0.0.1:8080
@@ -20,4 +20,9 @@ launch_args:
   - "{ctx_size}"
   - --parallel
   - "{n_parallel}"
-source_commit: REPLACE_WITH_VALIDATED_COMMIT
+# The pinned upstream commit from infra/llama_cpp/source.lock.yaml. Unlike the
+# CUDA config this is a pin only, NOT a confirmation: llama.cpp has never been
+# built for Metal here and this engine has never run, so nothing verifies that
+# a Metal build of this commit works (see infra/llama_cpp/source.lock.yaml and
+# AGENTS.md on validation status).
+source_commit: 635cdd5fcc5bdeb8ec2e108bb2a40acf62d9039b

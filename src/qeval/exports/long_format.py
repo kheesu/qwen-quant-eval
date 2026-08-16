@@ -15,6 +15,18 @@ from qeval.io import read_jsonl
 from qeval.suites.matrix import condition_id, pairing_id
 
 
+def subset_name(subset_ids_file: str | None) -> str | None:
+    """The frozen subset a run was scored on, e.g. ``third_0``.
+
+    Runs name subsets by path; the identity is the file's stem. `None` means
+    the whole prepared benchmark, which is a different condition from any
+    subset of it.
+    """
+    if not subset_ids_file:
+        return None
+    return Path(str(subset_ids_file)).stem
+
+
 def _condition_fields(resolved_config: dict[str, Any]) -> dict[str, Any]:
     model = resolved_config.get("model", {})
     engine = resolved_config.get("engine", {})
@@ -29,6 +41,11 @@ def _condition_fields(resolved_config: dict[str, Any]) -> dict[str, Any]:
         "benchmark": benchmark.get("id"),
         "context_length": generation.get("context_length"),
         "sampling_seed": generation.get("seed"),
+        # Without these two a budgeted ladder cell and an unbudgeted probe on a
+        # different subset share a condition_id, and pooling by condition mixes
+        # them. That is not hypothetical — it happened on 2026-08-11.
+        "reasoning_budget": generation.get("reasoning_budget_tokens"),
+        "subset": subset_name(benchmark.get("subset_ids_file")),
     }
 
 
@@ -42,19 +59,22 @@ def build_long_format_rows(run_dirs: list[Path]) -> list[dict[str, Any]]:
         condition_fields = _condition_fields(resolved_config)
         cid = condition_id(condition_fields)
 
-        repetition_by_request = {
-            r["request_id"]: r.get("repetition_index", 0)
-            for r in read_jsonl(run_dir / "requests.jsonl")
-        }
+        # The per-request seed, not the experiment's base seed: repetition k
+        # draws with seed base+k, and `analyze variance` buckets by
+        # sampling_seed. Reading it from the config would put every repetition
+        # in one bucket and report no between-seed variance at all.
+        requests_by_id = {r["request_id"]: r for r in read_jsonl(run_dir / "requests.jsonl")}
         for metric in read_jsonl(run_dir / "metrics.jsonl"):
-            repetition = repetition_by_request.get(metric["request_id"], 0)
+            request = requests_by_id.get(metric["request_id"], {})
+            repetition = request.get("repetition_index", 0)
+            seed = request.get("seed", condition_fields["sampling_seed"])
             pid = pairing_id(
                 {
                     "benchmark": condition_fields["benchmark"],
                     "example_id": metric["example_id"],
                     "repetition": repetition,
                     "prompt_version": None,
-                    "sampling_seed": condition_fields["sampling_seed"],
+                    "sampling_seed": seed,
                 }
             )
             rows.append(
@@ -71,6 +91,11 @@ def build_long_format_rows(run_dirs: list[Path]) -> list[dict[str, Any]]:
                     "condition_id": cid,
                     "pairing_id": pid,
                     **condition_fields,
+                    # Overrides the condition's base seed deliberately: the
+                    # condition is "seeded at 42", the row is "this draw used
+                    # 43". condition_id keeps the base seed so repetitions stay
+                    # one condition rather than splitting into N.
+                    "sampling_seed": seed,
                 }
             )
     return rows

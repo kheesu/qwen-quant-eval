@@ -46,7 +46,23 @@ class ExternalSourceRef(Strict):
     repository-owned benchmarks with no external dependency."""
 
     manifest_id: str
+    # Pins the repository named in the manifest — which for most benchmarks is
+    # the TOOL that defines them (lm-evaluation-harness, evalplus, ...), not the
+    # Hugging Face dataset repo the rows come from.
     revision: str
+    # Pins the DATASET itself: a Hugging Face dataset repo revision, passed to
+    # load_dataset. Separate from `revision` because they are different
+    # namespaces — evalplus commit 26d6d00b is not a revision of
+    # evalplus/humanevalplus, and passing it to the Hub 404s.
+    #
+    # None means "whatever the Hub serves today", which is what every dataset
+    # prepared so far got. Setting it changes what a fresh `benchmark prepare`
+    # downloads, so it must not be filled in retroactively for the existing
+    # benchmarks: re-preparing rewrites examples.jsonl, changes its sha256, and
+    # breaks comparability with every run already on disk. For those, the
+    # reproducibility anchor is `examples_sha256` in prepare_manifest.json plus
+    # `dataset_sha256` in each run's dataset.json.
+    data_revision: str | None = None
 
 
 class BenchmarkDefinition(Strict):
