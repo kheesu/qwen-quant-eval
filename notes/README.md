@@ -26,7 +26,7 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
-- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9)
+- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); **BF16 pilot ran** — budget pass-through proven by shortened trace, 20/20, ladder sized at 8192 (§10)
 
 ## Where things stand (2026-08-16)
 
@@ -80,14 +80,17 @@ tasks in `datasets/fixtures/agent_repo_tasks/`, validator executed in the
 sandbox, budget-exhaustion recorded separately from task-failure. Nothing has
 been measured yet.
 
-One thing to do before spending GPU-hours: **the BF16 pilot** — it sizes the
-ladder and confirms the per-request reasoning budget actually reaches the
-server, which is designed but never exercised live (a 200 is not evidence;
-only a shortened trace is). The agent-reporting gap that used to precede it
-is closed (08-16 §8): agent runs emit `metrics.jsonl`, record the task set —
-not the base experiment — as their benchmark, carry the harness as a condition
-dimension, and report cost, so the existing pooling/McNemar/Holm machinery
-applies to the agent ladder unchanged.
+**The BF16 pilot ran (08-16 §10).** The per-request reasoning budget is
+confirmed to reach llama.cpp — by shortened trace (budget 32 truncates the
+same task's reasoning mid-word where 512 lets it finish), not by a 200 — and
+BF16 sets a clean 20/20 floor: median 8 steps, 976 tokens, 41 s per task;
+0.7 GPU-h total; GPU isolation clean. `mini_swe_agent.yaml` is
+`validated: true`. The agent-reporting gap is closed (§8) and the harness
+budget is now a condition dimension (`harness_profile`, §10).
+
+**Next GPU spend: the agent ladder itself** — six rungs at
+`reasoning_budget_tokens=8192` (sized by the pilot, not guessed), same harness
+budget for every cell, expected well under 10 GPU-h.
 
 ### Recurring failure shape — read this before trusting any number
 Four times now, a silent misconfiguration has produced plausible zeros:
@@ -121,9 +124,9 @@ pooled result is worth reading.
   every number the paper cites should regenerate from this command.
 
 ### Untested (largest first)
-- **Multi-turn agentic** — harness works, is scored, and reports through the
-  standard pipeline as of 08-16; nothing measured. The only remaining
-  explanation for the sub-Q4 anecdotes. Run the BF16 pilot.
+- **Multi-turn agentic** — the BF16 pilot ran (20/20, §10); the six-rung
+  ladder has not. Still the only remaining explanation for the sub-Q4
+  anecdotes, and the ladder is now sized, validated, and cheap to run.
 - **Repeated seeds** — `repetitions.count` has been 1 for all 115 runs, and
   until 08-16 repeats would have been identical draws anyway (same seed every
   repetition). Now genuinely independent; this is the cheapest way to fix the
