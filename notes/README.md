@@ -26,7 +26,7 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
-- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11); blinded trace-pair packs + pre-registered rubric for the qualitative mechanism section (§12); Docker diagnosis: LDAP group membership, not the daemon (§13)
+- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11); blinded trace-pair packs + pre-registered rubric for the qualitative mechanism section (§12); Docker diagnosis: LDAP group membership, not the daemon (§13); LLM-judge path over the pack — annotator of record for the workshop paper, human coding deferred (§14)
 
 ## Where things stand (2026-08-16)
 
@@ -132,6 +132,11 @@ pooled result is worth reading.
   pair plus seeded concordant controls, rung identity held in a separate
   `UNBLIND_KEY.json`. Code against `notes/trace_rubric.md` (pre-registered;
   commit the coding sheet *before* opening the key).
+- `qeval.judges.trace_pack` + `scripts/evaluations/judge_trace_pack.py` — the
+  LLM-judge path over that pack (annotator of record for the workshop paper;
+  human coding is future work, rubric amendment 08-16). Point it at a BF16
+  llama.cpp endpoint; resumable via `judge_raw.jsonl`; emits the blind
+  `judge_coding.csv` and the pre-registered analysis as `judge_report.md`.
 
 ### Untested (largest first)
 - **Multi-turn agentic at real horizons** — the ≤15-step ladder ran and
