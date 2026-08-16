@@ -38,6 +38,7 @@ dev = [
   "types-jsonschema",
 ]
 analysis = [
+  "matplotlib>=3.9",
   "numpy>=2.0",
   "polars>=1.5",
   "scipy>=1.13",

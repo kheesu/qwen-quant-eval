@@ -16,16 +16,11 @@ import argparse
 from pathlib import Path
 
 from qeval.analysis.ladder import select_cells
+from qeval.analysis.paper_pack import ALL_SPECS, RUNGS
 from qeval.analysis.reasoning_length import analyze_responses
 
-RUNGS = ["BF16", "Q8_0", "Q4_K_M", "Q3_K_M", "IQ3_XS", "IQ2_M"]
-BENCHMARKS = [
-    ("humaneval-plus", "HumanEval+", 24576, 131072),
-    ("mbpp-plus", "MBPP+", 49152, 131072),
-    ("livecodebench", "LiveCodeBench", 98304, 131072),
-    ("bfcl-v4", "BFCL", 16384, None),
-]
-SUBSETS = {"bfcl-v4": "ladder_third_"}
+BENCHMARKS = [(s.benchmark_id, s.label, s.reasoning_budget, s.context_length) for s in ALL_SPECS]
+SUBSETS = {s.benchmark_id: s.subset_contains for s in ALL_SPECS}
 
 
 def build_report(runs_root: Path) -> str:

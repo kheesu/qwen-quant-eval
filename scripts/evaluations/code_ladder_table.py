@@ -29,20 +29,14 @@ from qeval.analysis.ladder import (
     with_holm,
 )
 
-# The rungs, largest to smallest. Labels are the `model.quantization` values.
-RUNGS = ["BF16", "Q8_0", "Q4_K_M", "Q3_K_M", "IQ3_XS", "IQ2_M"]
-REFERENCE_RUNG = "BF16"
+# The condition specs (budgets, subsets, context, metric) live in
+# qeval.analysis.paper_pack so this script, the figures, and the manifest can
+# never silently diverge on what a ladder cell is.
+from qeval.analysis.paper_pack import CODE_SPECS, REFERENCE_RUNG, RUNGS
 
-# Budgets are per benchmark and held constant across quantizations: lower-bit
-# models inflate chain-of-thought, so an unequal thinking allowance would
-# measure budget rather than precision.
-BENCHMARKS = [
-    ("humaneval-plus", "HumanEval+", 24576),
-    ("mbpp-plus", "MBPP+", 49152),
-    ("livecodebench", "LiveCodeBench", 98304),
-]
-LADDER_CONTEXT_LENGTH = 131072
-CODE_METRIC = "tests_passed_ratio"
+BENCHMARKS = [(s.benchmark_id, s.label, s.reasoning_budget) for s in CODE_SPECS]
+LADDER_CONTEXT_LENGTH = CODE_SPECS[0].context_length
+CODE_METRIC = CODE_SPECS[0].metric
 
 
 def _mean(values: dict[str, float]) -> float:

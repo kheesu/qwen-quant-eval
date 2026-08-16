@@ -33,12 +33,14 @@ from qeval.analysis.ladder import (
     with_holm,
 )
 
-BUDGET = 16384
-SUBSET = "ladder_third_"
-BENCHMARK = "bfcl-v4"
-METRIC = "tool_call_correct"
-RUNGS = ["BF16", "Q8_0", "Q4_K_M", "Q3_K_M", "IQ3_XS", "IQ2_M"]
-REFERENCE_RUNG = "BF16"
+# The condition spec lives in qeval.analysis.paper_pack, shared with the code
+# board, the figures, and the run manifest.
+from qeval.analysis.paper_pack import BFCL_SPEC, REFERENCE_RUNG, RUNGS
+
+BUDGET = BFCL_SPEC.reasoning_budget
+SUBSET = BFCL_SPEC.subset_contains
+BENCHMARK = BFCL_SPEC.benchmark_id
+METRIC = BFCL_SPEC.metric
 
 
 def _mean(values: list[float]) -> float:
