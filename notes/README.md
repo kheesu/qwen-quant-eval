@@ -26,13 +26,19 @@ us) can pick up the thread.
 - [2026-08-11](journal/2026-08-11.md) — **the ladder breaks at 2 bits**: lossless to 3 bits, IQ2_M fails on LiveCodeBench (p<0.005 vs all five higher rungs); mechanism is reasoning miscalibration; BFCL prepared and running
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
+- [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs
 
-## Where things stand (2026-08-15)
+## Where things stand (2026-08-16)
 
-Read this section, then the three entries it links. That is enough to resume.
+Read this section, then 08-11 (the result), 08-12 (tool calling) and 08-16
+(current state of the harness, and what to do next). That is enough to resume.
 
 ### The result
-Qwen3.6-27B, GGUF on llama.cpp, evaluated on code and tool calling:
+Qwen3.6-27B, GGUF on llama.cpp, evaluated on code and tool calling. This table
+is **regenerable** as of 08-16 — `scripts/evaluations/code_ladder_table.py` and
+`bfcl_ladder_table.py` rebuild it (with p-values and slices) into `reports/`
+straight from the runs on disk, and were validated by reproducing every number
+below:
 
 | Rung | HumanEval+ | MBPP+ | LiveCodeBench | BFCL (AST) | size |
 |---|---|---|---|---|---|
@@ -67,31 +73,62 @@ thinking budget — none of which were about precision.
 "Anything below Q4 is unusable for agentic coding" is **not contradicted** by
 any of this. Tool calling is clean at every bit-width, so format adherence is
 ruled out. That leaves **multi-turn compounding**: a 4-point per-step gap
-becomes ~4x over 30 steps. The agent harness now runs (2026-08-15) but
-**produces no score** — see that entry's BLOCKER section. This is the single
-highest-value piece of unfinished work.
+becomes ~4x over 30 steps.
+
+The agent harness runs (08-15) and **is now scored** (08-16): 20 self-validating
+tasks in `datasets/fixtures/agent_repo_tasks/`, validator executed in the
+sandbox, budget-exhaustion recorded separately from task-failure. Nothing has
+been measured yet.
+
+Two things to do before spending GPU-hours, in this order:
+1. **Agent runs do not flow through the reporting pipeline** — they write no
+   `metrics.jsonl`, and their `resolved_config.yaml` records the base
+   experiment's benchmark rather than the agent task set. Scores land fine; a
+   *table* cannot be built from them. Fix before the ladder, or you get six
+   rungs that need a bespoke script. See 08-16 §7.
+2. **The BF16 pilot** — sizes the ladder and confirms the per-request reasoning
+   budget actually reaches the server, which is designed but never exercised
+   live (a 200 is not evidence; only a shortened trace is).
 
 ### Recurring failure shape — read this before trusting any number
 Four times now, a silent misconfiguration has produced plausible zeros:
 `max_output_tokens: 2048` on LiveCodeBench; `generation_overrides` outranking
 the experiment; the BFCL probe pooled with ladder cells because it matched a
 glob; `agent run` scoring every task as failed against a dead engine. Identify
-runs by the **condition they ran under** (see
-`scripts/evaluations/bfcl_ladder_table.py`), never by name or path.
+runs by the **condition they ran under** — `qeval.analysis.ladder.select_cells`
+is the shared implementation — never by name or path. As of 08-16 the thinking
+budget and the subset are also `condition_id` dimensions, so a plain
+`export long-format` no longer pools a probe with a ladder cell.
 
 And: **a single third moves a rung 3–4 points; a category slice moves 10.**
 BF16's own thirds ran 0.815/0.846/0.865 on identical settings. Five separate
 premature calls were made in this project from single cells. Nothing below the
 pooled result is worth reading.
 
+### Tooling you should use rather than rebuild (as of 08-16)
+- `qeval.analysis.ladder` — select runs by condition, pool across thirds,
+  binarize to strict pass@1, paired McNemar + Holm. Binarizing is not optional:
+  `compare_metric` silently skips McNemar on fractional metrics, which is every
+  code benchmark.
+- `qeval.analysis.reasoning_length` — median/p99 completion tokens, at-budget
+  rate, answer-channel loop detection.
+- `scripts/evaluations/{code,bfcl}_ladder_table.py`,
+  `reasoning_length_table.py` → `reports/`. All three were validated by
+  reproducing the published numbers exactly from the runs on disk.
+
 ### Untested (largest first)
-- **Multi-turn agentic** — harness works, unscored. The only remaining
-  explanation for the sub-Q4 anecdotes.
-- **Repeated seeds** — `repetitions.count` has been 1 for all 115 runs. The
-  sampler is stochastic; this is the cheapest way to fix the ±3-item resolution
-  ceiling that made most comparisons null.
+- **Multi-turn agentic** — harness works and is scored as of 08-16; nothing
+  measured. The only remaining explanation for the sub-Q4 anecdotes. Fix the
+  agent-reporting gap, then run the BF16 pilot.
+- **Repeated seeds** — `repetitions.count` has been 1 for all 115 runs, and
+  until 08-16 repeats would have been identical draws anyway (same seed every
+  repetition). Now genuinely independent; this is the cheapest way to fix the
+  ±3-item resolution ceiling that made most comparisons null.
 - **KV-cache quantization** (`f16_f16` only) and **MTP** (always false). Nine
-  sweep configs exist in `configs/sweeps/`; none has ever run.
+  sweep configs exist in `configs/sweeps/`; none has ever run — and two bugs
+  block them: every v2 sweep bases on `smoke.yaml` (mock engine, 128 output
+  tokens, greedy), and `sweep run` never applies `generation_overrides`, so a
+  cell silently loses its thinking budget.
 - **17 of 23 registered checkpoints have no weights** — FP8, AWQ, AutoRound,
   NVFP4, the whole MLX family, Q6_K/Q5_K_M/IQ4_XS, both MTP variants. Only
   llama.cpp has ever been used as an engine.
@@ -105,11 +142,20 @@ pooled result is worth reading.
 ### Environment gotchas
 - **Docker is present but not usable** (daemon/permissions). Blocks
   SWE-bench-lite and any containerised `code_execution` sandbox.
+- **Agent runs need `infra/task_validator` synced** (`uv sync --locked`) or
+  scoring fails closed. That is deliberate — the alternative is scoring every
+  task zero against a missing environment.
+- **`ruff format --check` fails on 10 files** that predate this work and are
+  untouched by it; `ruff check` and `mypy src` are clean. Two smoke benchmark
+  configs (`smoke_exact_match.yaml`, `smoke_fidelity.yaml`) also fail to load,
+  likewise pre-existing.
 - **No Hub dataset has ever been reproducibly pinned.** The revisions in
   `configs/benchmarks/*.yaml` pin the *tool* that defines each benchmark
   (lm-evaluation-harness, evalplus), not the dataset repo; all nine 404 on the
-  Hub. Fixing it needs a separate `data_revision` field, and re-preparing could
-  change contents and invalidate comparability with the 115 runs on disk.
+  Hub. `external_source.data_revision` now exists for this (08-16) but is
+  deliberately unset everywhere: re-preparing rewrites `examples.jsonl` and
+  invalidates comparability with the runs on disk. Existing runs are anchored by
+  `examples_sha256` + per-run `dataset_sha256`. See `datasets/README.md`.
 - GPUs 6/7 are frequently occupied by another user. `gpu_sentry.sh` +
   `audit_gpu_isolation.py --sentry <log> --gpus 0,1,2,3,4,5` records
   co-residency; scope it or it reports GPUs you never used.
