@@ -98,6 +98,21 @@ Machinery: `qeval.judges.trace_pack` +
 `judge_raw.jsonl` (append-only, resumable), `judge_report.md` (the
 pre-registered analysis below, computed after unblinding in code).
 
+## Amendment 2026-08-17 — the judge is an independent API model
+
+Recorded before any trace was judged. API access (OpenAI) is available, so
+the annotator of record is an **independent API model**, not the BF16 rung:
+this removes the judge-is-a-party-to-the-comparison limitation from the
+08-16 amendment. The BF16-on-llama.cpp path remains the documented fallback
+and keeps its limitation wording. Mechanics unchanged; additionally all judge
+outputs are namespaced by judge model
+(`judge_coding.<model>.csv`, `judge_raw.<model>.jsonl`,
+`judge_report.<model>.md`) so a resume log can never replay one judge's
+verdicts as another's, and multiple judges' sheets can coexist for agreement
+checks. The judge model's identity and endpoint stay in the `annotator`
+column; the raw log remains the reproducibility anchor for verdicts obtained
+from a non-deterministic external API.
+
 ## Known limits, accepted now
 
 - Reasoning length is visible in the blinded files (it is the text); a coder

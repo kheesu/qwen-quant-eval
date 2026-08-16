@@ -17,8 +17,10 @@ guarantees the human protocol would:
   comparisons as control strata (P1–P3), and win-rates with exact binomial
   p-values and Clopper–Pearson intervals, discordant and control separately.
 
-The known asymmetry — the judge model is itself the reference rung — is a
-stated limitation of the paper, not something this module can remove.
+The judge should be an *independent* model (an external API model) where
+available; judging with the reference rung itself is the fallback, and either
+way the judge's relationship to the ladder is stated in the report header via
+``judge_note``.
 """
 
 from __future__ import annotations
@@ -426,12 +428,15 @@ def render_judge_report(
     *,
     target_comparison: str,
     judge_identity: str,
+    judge_note: str = "",
 ) -> str:
     """The pre-registered analysis over judged pairs, as markdown.
 
     Every accounting number (unjudged, inconsistent, malformed sides) is in
     the report: the reader must be able to see how much of the pack the judge
-    actually coded, not just the codes that landed.
+    actually coded, not just the codes that landed. ``judge_note`` states the
+    judge's relationship to the ladder — independent API model, or a rung of
+    the very comparison (the caller knows; this module does not guess).
     """
     target = [p for p in pairs if p.comparison == target_comparison]
     others = [p for p in pairs if p.comparison != target_comparison]
@@ -440,11 +445,10 @@ def render_judge_report(
         "# Trace-pack judge report",
         "",
         f"Annotator of record: `{judge_identity}` — an LLM judge; human coding is "
-        "future work (rubric amendment 2026-08-16). The judge model is the "
-        "reference rung itself, a stated limitation: it may prefer traces that "
-        "resemble its own. Per-trace codes were judged one trace at a time; "
-        "pair-level choices twice with A/B swapped, order-consistent verdicts "
-        "only.",
+        "future work (rubric amendments 2026-08-16/17). "
+        + (judge_note + " " if judge_note else "")
+        + "Per-trace codes were judged one trace at a time; pair-level choices "
+        "twice with A/B swapped, order-consistent verdicts only.",
         "",
         f"Rubric: {RUBRIC_VERSION}. Pairs judged: {len(pairs)}; "
         f"per-trace verdicts missing (malformed/error): {sides_missing}.",
