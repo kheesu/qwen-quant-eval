@@ -1,0 +1,27 @@
+[project]
+name = "qeval-swe-bench-env"
+version = "0.1.0"
+description = "Isolated, pinned Python environment for the official SWE-bench evaluation harness. Separate from the core qeval project (spec 4.1) and from the agent's environment — scoring must never depend on anything the agent could have touched."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  # Pinned to the exact commit vendored in manifests/benchmark_sources.yaml
+  # (id=swe-bench-lite): v4.1.0 plus 11 commits, which include #539 — a fix to
+  # test-patch application for new-file-only test patches, i.e. evaluation
+  # correctness — so the PyPI 4.1.0 release is NOT equivalent.
+  "swebench",
+]
+
+[tool.uv.sources]
+# Editable install from the vendored checkout rather than a git/PyPI wheel:
+# building a wheel at this commit silently drops
+# swebench/harness/constants/fixtures/*.Cargo.lock (package-data bug), and the
+# package then crashes on import. The editable install runs from the checkout,
+# where the fixtures exist, and the commit itself is enforced by
+# qeval.external.base.prepare_external_repository (fails on any drift).
+swebench = { path = "../../.vendor/swe-bench", editable = true }
+
+[tool.uv]
+# Dependency-only environment — nothing here is imported by qeval; it is invoked
+# as a subprocess (`uv run --project infra/swe_bench -- python -m
+# swebench.harness.run_evaluation ...`).
+package = false
