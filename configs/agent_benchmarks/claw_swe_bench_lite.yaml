@@ -1,22 +1,27 @@
-# NOT YET RUNNABLE (spec section 21.2). Requires:
-#   - SWE-bench Lite task data prepared (manifests/benchmark_sources.yaml
-#     id=swe-bench-lite — real repo + commit pinned, but not cloned or
-#     prepared yet; "Claw-SWE-Bench Lite" isn't a resolved public benchmark
-#     name, this repo assumes it means the standard SWE-bench Lite split
-#     until told otherwise).
-#   - Per-task container images (manifests/sandbox_images.yaml id=agent-task-container,
-#     currently unpinned).
-#   - A harness adapter run through `qeval agent run` per spec section 20.
+# Implemented 2026-08-17 (spec section 21.2), pending hardware validation.
+# "Claw-SWE-Bench Lite" is resolved as standard SWE-bench Lite (the name never
+# matched a distinct public benchmark; manifests/benchmark_sources.yaml
+# id=swe-bench-lite pins the harness source).
 #
-# Structure once implemented: each task provides a repo snapshot, a failing
-# test suite, and a patch validator. The harness's AgentRunResult.passed
-# reflects whether the post-patch test suite passes.
+# The moving pieces:
+#   - Task data: scripts/prepare_swe_bench_lite.py fetch — pinned HF revision →
+#     datasets/prepared/swe-bench-lite/{instances,tasks}.jsonl (+ committed
+#     prepare_manifest.json with sha256s).
+#   - Images: scripts/prepare_swe_bench_lite.py pull-images — explicit pull,
+#     digest-pinned into each task's metadata.image. The adapter refuses to run
+#     a container task whose image is not already local.
+#   - Agent: `qeval agent run --harness configs/harnesses/mini_swe_agent_swebench.yaml
+#     --benchmark datasets/prepared/swe-bench-lite/tasks.jsonl --experiment ...`
+#     — the mini-SWE-agent adapter layers mini's builtin swebench.yaml (docker
+#     environment, /testbed, submit-as-git-diff) and injects the task image.
+#   - Scoring: the official SWE-bench harness (infra/swe_bench, editable
+#     install of the pinned .vendor/swe-bench checkout) via
+#     qeval.agents.validation.run_swebench_validator; resolved/unresolved comes
+#     from the official report, never reimplemented log parsing.
 id: claw-swe-bench-lite
-status: not_implemented
+status: implemented_not_yet_validated
 blocker: >
-  No sandbox image pinned, no task-data preparation script written, and the
-  exact intended source ("Claw-SWE-Bench Lite" vs standard SWE-bench Lite) is
-  not resolved. See manifests/sandbox_images.yaml and
-  manifests/benchmark_sources.yaml.
-required_harness: reference-tool-loop-or-mini-swe-agent
+  None for infrastructure. Not yet validated end-to-end on real weights —
+  see configs/harnesses/mini_swe_agent_swebench.yaml (validated: false).
+required_harness: mini-swe-agent
 validated_weight_quants_planned: [bf16, q4, q3, "one q2 variant"]

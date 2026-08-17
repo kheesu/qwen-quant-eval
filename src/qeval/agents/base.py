@@ -19,6 +19,7 @@ from qeval.agents.trajectory import AgentTrajectory, TerminationReason
 from qeval.schemas import EngineSection, GenerationSection
 
 __all__ = [
+    "ARTIFACTS_DIRNAME",
     "AgentHarnessAdapter",
     "AgentRunResult",
     "AgentTask",
@@ -27,6 +28,14 @@ __all__ = [
     "ValidationResult",
     "agent_benchmark_id",
 ]
+
+# Subdirectory of the sandbox that the CLI copies into the run directory before
+# the sandbox is destroyed. Anything a harness wants to keep goes here; the
+# Sandbox protocol stays a read/write file API with no notion of artifacts.
+# Lives here (not in a harness module) because the validator side also reads
+# from it — the SWE-bench validator picks the submitted patch out of this
+# directory — and validation must not import harness modules.
+ARTIFACTS_DIRNAME = "qeval-artifacts"
 
 # File stems that name a *file's role* rather than the task set itself; the
 # directory is the identity there (datasets/fixtures/agent_repo_tasks/tasks.jsonl

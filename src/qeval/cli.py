@@ -881,7 +881,7 @@ def _archive_harness_artifacts(sandbox_root: Path, run_dir: Path, task_id: str) 
     """
     import shutil
 
-    from qeval.agents.mini_swe import ARTIFACTS_DIRNAME
+    from qeval.agents.base import ARTIFACTS_DIRNAME
 
     source = sandbox_root / ARTIFACTS_DIRNAME
     if not source.is_dir():
@@ -1055,7 +1055,9 @@ def agent_run(
                 # Scoring happens here, inside the sandbox's lifetime: the
                 # workspace the agent edited IS the artifact being scored, and
                 # cleanup() below destroys it.
-                outcome = run_task_validator(task, Path(sandbox.root))
+                outcome = run_task_validator(
+                    task, Path(sandbox.root), termination_reason=result.termination_reason
+                )
                 if outcome.executed:
                     (run.dir / f"validator_{task.id}.log").write_text(
                         format_validator_log(task.id, outcome)

@@ -25,7 +25,13 @@ from typing import Any
 
 import yaml
 
-from qeval.agents.base import AgentRunResult, AgentTask, HarnessInspection, ValidationResult
+from qeval.agents.base import (
+    ARTIFACTS_DIRNAME,
+    AgentRunResult,
+    AgentTask,
+    HarnessInspection,
+    ValidationResult,
+)
 from qeval.agents.budgets import AgentBudget
 from qeval.agents.sandbox import Sandbox
 from qeval.agents.trajectory import AgentTrajectory, TerminationReason, TrajectoryStep
@@ -37,10 +43,9 @@ MANIFEST_SOURCE_ID = "mini-swe-agent"
 VENDOR_DIR = Path(".vendor/mini-swe-agent")
 INFRA_DIR = Path("infra/mini_swe_agent")
 
-# Subdirectory of the sandbox that the CLI copies into the run directory before
-# the sandbox is destroyed. Anything a harness wants to keep goes here; the
-# Sandbox protocol stays a read/write file API with no notion of artifacts.
-ARTIFACTS_DIRNAME = "qeval-artifacts"
+# Extra time the task's container is allowed to live beyond the agent's own
+# wall-clock limit, so the environment never dies under a still-running agent.
+_CONTAINER_LIFETIME_GRACE_SECONDS = 600
 
 # mini-SWE-agent's own exit statuses, mapped onto the shared vocabulary. Both
 # limit statuses collapse to budget_exhausted: from the ladder's point of view
@@ -58,6 +63,18 @@ _EXIT_STATUS_TO_TERMINATION: dict[str, TerminationReason] = {
 # this outer timeout is only a backstop for a wedged process, so it must not be
 # the limit that normally bites.
 _OUTER_TIMEOUT_GRACE_SECONDS = 60.0
+
+
+def _docker_image(task: AgentTask | None) -> str | None:
+    """The per-task container image, when the task runs in one.
+
+    Container tasks (SWE-bench Lite) carry `metadata.image`; fixture tasks do
+    not, and keep the validated local-execution path bit-for-bit unchanged.
+    """
+    if task is None:
+        return None
+    image = task.metadata.get("image")
+    return str(image) if image else None
 
 
 class MiniSWEAgentHarness:
@@ -89,7 +106,10 @@ class MiniSWEAgentHarness:
 
     # -- launch command ----------------------------------------------------- #
     def build_overrides(
-        self, budget: AgentBudget, generation: GenerationSection | None
+        self,
+        budget: AgentBudget,
+        generation: GenerationSection | None,
+        task: AgentTask | None = None,
     ) -> dict[str, Any]:
         """mini-SWE-agent config overrides carrying our budgets into its own
         limits, so budget exhaustion is enforced by the agent (which then writes
@@ -110,6 +130,20 @@ class MiniSWEAgentHarness:
                 "cost_limit": 0,
             }
         }
+        image = _docker_image(task)
+        if image is not None:
+            # Only the image (and container lifetime) are set here; every other
+            # environment field — environment_class: docker, cwd: /testbed, the
+            # BASH_ENV that activates the testbed conda env — comes from mini's
+            # builtin swebench.yaml, which launch_command layers underneath.
+            # This mirrors how mini's own swebench batch runner injects the
+            # per-instance image into that same config.
+            overrides["environment"] = {
+                "image": image,
+                "container_timeout": (
+                    f"{int(budget.wall_time_seconds) + _CONTAINER_LIFETIME_GRACE_SECONDS}s"
+                ),
+            }
         reasoning_budget = generation.reasoning_budget_tokens if generation is not None else None
         if reasoning_budget is not None:
             # extra_body, not a bare model kwarg: litellm forwards extra_body
@@ -123,10 +157,16 @@ class MiniSWEAgentHarness:
         return overrides
 
     def write_overrides(
-        self, config_dir: Path, budget: AgentBudget, generation: GenerationSection | None
+        self,
+        config_dir: Path,
+        budget: AgentBudget,
+        generation: GenerationSection | None,
+        task: AgentTask | None = None,
     ) -> Path:
         path = config_dir / "qeval_overrides.yaml"
-        path.write_text(yaml.safe_dump(self.build_overrides(budget, generation), sort_keys=True))
+        path.write_text(
+            yaml.safe_dump(self.build_overrides(budget, generation, task), sort_keys=True)
+        )
         return path
 
     def launch_command(
@@ -138,11 +178,16 @@ class MiniSWEAgentHarness:
         commit on the first validated run (see infra/mini_swe_agent/README.md)."""
         config_flags: list[str] = []
         if overrides_path is not None:
-            # `mini.yaml` is named explicitly because passing -c at all drops
-            # mini's default config — which carries every prompt template. The
-            # bare name resolves against mini's builtin config directory, so
-            # this restores the default and then layers our budgets on top.
-            config_flags = ["-c", "mini.yaml", "-c", str(overrides_path)]
+            # The base config is named explicitly because passing -c at all
+            # drops mini's default config — which carries every prompt
+            # template. Bare names resolve against mini's builtin config
+            # directory (including its benchmarks/ subdirectory), so this
+            # restores a full default and then layers our budgets on top.
+            # Container tasks use mini's own swebench.yaml: the docker
+            # environment, the /testbed cwd, and the submit-your-work-as-a-
+            # git-diff protocol that produces the patch scoring needs.
+            base_config = "swebench.yaml" if _docker_image(task) else "mini.yaml"
+            config_flags = ["-c", base_config, "-c", str(overrides_path)]
         return [
             "uv",
             "run",
@@ -194,6 +239,11 @@ class MiniSWEAgentHarness:
                     "`cd infra/mini_swe_agent && uv sync --locked`."
                 ),
             )
+        image = _docker_image(task)
+        if image is not None:
+            problem = _docker_image_problem(image)
+            if problem:
+                return ValidationResult(ok=False, detail=problem)
         return ValidationResult(ok=True, detail="prepared (live launch not yet hardware-validated)")
 
     def _model_env(self, model_endpoint: EngineSection, config_dir: Path) -> dict[str, str]:
@@ -303,18 +353,30 @@ class MiniSWEAgentHarness:
             )
         import os
 
+        image = _docker_image(task)
+        if image is not None:
+            problem = _docker_image_problem(image)
+            if problem:
+                # Fail the whole run rather than let every container task score
+                # zero against an unusable docker; see _docker_image_problem.
+                raise ExternalToolUnavailable(problem)
+
         sandbox_root = Path(sandbox.root) if hasattr(sandbox, "root") else Path.cwd()
         sandbox_root.mkdir(parents=True, exist_ok=True)
         artifacts_dir = sandbox_root / ARTIFACTS_DIRNAME
         artifacts_dir.mkdir(parents=True, exist_ok=True)
         config_dir = sandbox_root / "mswea-config"
         config_dir.mkdir(parents=True, exist_ok=True)
-        overrides_path = self.write_overrides(config_dir, budget, generation)
+        overrides_path = self.write_overrides(config_dir, budget, generation, task)
         # Archive the overrides: they carry eval-affecting settings (step limit,
-        # wall clock, reasoning budget), so they belong in the run directory
-        # rather than only in a temp dir that is about to be deleted.
+        # wall clock, reasoning budget, container image), so they belong in the
+        # run directory rather than only in a temp dir that is about to be
+        # deleted.
         shutil.copy2(overrides_path, artifacts_dir / overrides_path.name)
         cmd = self.launch_command(task, sandbox_root, overrides_path)
+        # The base config now varies by task (mini.yaml vs swebench.yaml), so
+        # the exact command is part of the record, not just a log line.
+        (artifacts_dir / "launch_command.json").write_text(json.dumps(cmd, indent=2) + "\n")
         env = {**os.environ, **self._model_env(model_endpoint, config_dir)}
         limitations = [
             "live mini-SWE-agent launch is not yet validated on a real install; "
@@ -382,6 +444,23 @@ class MiniSWEAgentHarness:
                 f"mini-SWE-agent exited {returncode}: {' | '.join(tail) or 'no output'}"
             )
 
+        # For container tasks the agent's submission IS the deliverable: the
+        # swebench.yaml protocol has it end with `echo COMPLETE_TASK_AND_SUBMIT_
+        # FINAL_OUTPUT && cat patch.txt`, so info.submission holds the git diff.
+        # Written into the artifacts dir, where the SWE-bench validator (and the
+        # run archive) pick it up. An empty submission is a real outcome — the
+        # agent never concluded — recorded as a limitation, scored by the
+        # validator as unresolved.
+        final_artifact_path: str | None = None
+        if image is not None:
+            submission = str((native.get("info") or {}).get("submission") or "")
+            if submission.strip():
+                patch_path = artifacts_dir / "model_patch.diff"
+                patch_path.write_text(submission)
+                final_artifact_path = str(patch_path)
+            else:
+                limitations.append("no model patch submitted (empty submission in trajectory)")
+
         model_calls, tool_calls, generated_tokens = self._derive_counters(native)
         if generated_tokens > budget.max_generated_tokens:
             # mini has no native token budget, so this is observed after the
@@ -404,10 +483,45 @@ class MiniSWEAgentHarness:
             generated_tokens=generated_tokens,
             wall_time_seconds=wall,
             termination_reason=termination,
+            final_artifact_path=final_artifact_path,
             trajectory_path=str(traj_path),
             observability_limitations=limitations,
         )
         return result, trajectory
+
+
+def _docker_image_problem(image: str) -> str:
+    """Empty string when the docker daemon is reachable and `image` is already
+    present locally; otherwise a description of what is wrong.
+
+    Checked before any container task launches, and failing closed on purpose:
+    a docker-permission failure or missing image would otherwise surface as
+    per-task harness errors that score zero across a whole rung — the exact
+    plausible-zeros failure shape this project has hit four times. Requiring
+    the image locally also keeps image acquisition an explicit step
+    (`scripts/prepare_swe_bench_lite.py pull-images`, which pins the digest)
+    instead of a multi-gigabyte silent download mid-run.
+    """
+    try:
+        proc = subprocess.run(  # noqa: S603, S607
+            ["docker", "image", "inspect", image, "--format", "{{.Id}}"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"docker is not usable from this process: {exc}"
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+        return (
+            f"container image not available locally: {image} "
+            f"({detail[-1] if detail else 'no docker output'}). "
+            "If this is a docker permission error, the process needs an active "
+            "`docker` group membership; if the image is simply absent, pull and "
+            "pin it with `scripts/prepare_swe_bench_lite.py pull-images`."
+        )
+    return ""
 
 
 def _as_text(raw: Any) -> str:

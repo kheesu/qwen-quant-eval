@@ -19,6 +19,13 @@ sandboxes:
       Container used by agent-benchmark task environments (Claw-SWE-Bench Lite,
       Terminal-Bench dev subset, Harness-Bench). Each task defines its own image
       per manifests/benchmark_sources.yaml entries for those benchmarks.
-    image: REPLACE_WITH_PINNED_DIGEST_PER_TASK
+    # Per-task, not a single digest: SWE-bench Lite publishes one prebuilt image
+    # per instance. Digests are pinned into each task's metadata.image (and
+    # mirrored in prepare_manifest.json image_digests) by
+    # `scripts/prepare_swe_bench_lite.py pull-images`; the mini-SWE-agent
+    # adapter refuses to run a container task whose image is not already local.
+    image: pinned-per-task-in-datasets/prepared/swe-bench-lite
     validated: false
-    notes: Not built or pulled. See configs/agent_benchmarks/*.yaml.
+    notes: >
+      SWE-bench Lite path implemented 2026-08-17 (docker access restored);
+      flip validated after the first scored end-to-end pilot on real weights.

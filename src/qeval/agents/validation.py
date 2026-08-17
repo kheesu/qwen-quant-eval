@@ -14,6 +14,7 @@ yielded artifacts nothing could compare (notes/journal/2026-08-15.md).
 
 from __future__ import annotations
 
+import json
 import resource
 import subprocess
 import time
@@ -23,11 +24,22 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from qeval.agents.base import AgentTask
+from qeval.agents.base import ARTIFACTS_DIRNAME, AgentTask
 from qeval.agents.sandbox import restore_paths
 from qeval.external.base import ExternalToolUnavailable
 
 VALIDATOR_INFRA_DIR = Path("infra/task_validator")
+SWEBENCH_INFRA_DIR = Path("infra/swe_bench")
+
+# The model name recorded in SWE-bench predictions. Constant on purpose: the
+# harness derives log paths and the report filename from it, and the *qeval*
+# run directory already carries the real model identity — encoding it here too
+# would just make the report filename vary per rung.
+_SWEBENCH_PREDICTION_MODEL = "qeval-agent"
+
+# Wall-clock grace the outer subprocess allows beyond the harness's own
+# per-instance test timeout (container start, patch application, log parsing).
+_SWEBENCH_OUTER_GRACE_SECONDS = 600.0
 
 # Roomier than scoring/code_execution.py's 5s/2GiB pair: that one runs a single
 # candidate function, this one starts pytest, which imports a whole test suite
@@ -94,14 +106,27 @@ def run_task_validator(
     infra_dir: Path = VALIDATOR_INFRA_DIR,
     repo_root: Path | None = None,
     env: Mapping[str, str] | None = None,
+    termination_reason: str | None = None,
 ) -> ValidatorOutcome:
     """Execute ``task.validator_command`` in the sandbox and score the result.
 
     Must be called before the sandbox is cleaned up — the workspace the agent
-    edited *is* the artifact being scored.
+    edited *is* the artifact being scored. Tasks whose ``metadata.validator``
+    is ``"swe-bench"`` are scored by the official SWE-bench harness instead of
+    a local command; ``termination_reason`` lets that path tell "the agent ran
+    and submitted nothing" (a failure) apart from "the harness never ran"
+    (unscored).
     """
     import os
 
+    if task.metadata.get("validator") == "swe-bench":
+        return run_swebench_validator(
+            task,
+            sandbox_root,
+            repo_root=repo_root,
+            env=env,
+            termination_reason=termination_reason,
+        )
     if task.validator_command is None:
         return ValidatorOutcome(
             executed=False,
@@ -171,6 +196,213 @@ def run_task_validator(
         stderr=proc.stderr or "",
         detail=detail,
         restored_paths=restored,
+    )
+
+
+def swebench_eval_command(
+    *,
+    instances_path: Path,
+    instance_id: str,
+    predictions_filename: str,
+    test_timeout_seconds: int,
+    infra_dir: Path = SWEBENCH_INFRA_DIR,
+) -> list[str]:
+    """The exact official-harness invocation, returned before it is executed
+    (same contract as ExternalRunner.official_command).
+
+    ``--namespace swebench`` runs against the prebuilt per-instance images —
+    the same images the agent worked in — rather than rebuilding environments
+    locally. ``--cache_level instance`` stops the harness's post-run cleanup
+    from deleting those images between tasks; they were pulled and digest-
+    pinned explicitly and must survive the whole ladder.
+    """
+    return [
+        "uv",
+        "run",
+        "--project",
+        str(infra_dir.resolve()),
+        "--",
+        "python",
+        "-m",
+        "swebench.harness.run_evaluation",
+        "--dataset_name",
+        str(instances_path.resolve()),
+        "--split",
+        "test",
+        "--instance_ids",
+        instance_id,
+        "--predictions_path",
+        predictions_filename,
+        "--run_id",
+        "qeval",
+        "--max_workers",
+        "1",
+        "--namespace",
+        "swebench",
+        "--cache_level",
+        "instance",
+        "--timeout",
+        str(test_timeout_seconds),
+    ]
+
+
+def run_swebench_validator(
+    task: AgentTask,
+    sandbox_root: Path,
+    *,
+    infra_dir: Path = SWEBENCH_INFRA_DIR,
+    repo_root: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    termination_reason: str | None = None,
+) -> ValidatorOutcome:
+    """Score a SWE-bench task by running the official evaluation harness on the
+    patch the agent submitted.
+
+    The patch is read from the sandbox's artifacts directory (the adapter wrote
+    ``model_patch.diff`` from the trajectory's submission). Everything the
+    harness produces — predictions, per-instance logs, the report — is written
+    under that same artifacts directory, so it is archived into the run
+    directory with the trajectory.
+
+    Outcome semantics, in the order they are decided:
+    - scoring environment or instance data missing → raise (fail the run, not
+      score zeros — the four-times-hit failure shape);
+    - harness_error termination and no patch → unscored (the agent never really
+      ran; a zero here would read as a model failure);
+    - agent ran but submitted no patch → failed, score 0 (SWE-bench's own
+      semantics: an empty prediction is unresolved);
+    - otherwise the official report decides: resolved → 1.0, unresolved → 0.0,
+      and an instance the harness itself errored on → unscored with detail.
+    """
+    import os
+
+    if not (infra_dir / ".venv").exists():
+        raise ExternalToolUnavailable(
+            f"SWE-bench evaluation environment not synced at {infra_dir}/.venv. Run "
+            f"`cd {infra_dir} && uv sync --locked` first."
+        )
+    instances_rel = str(task.metadata.get("instances_path") or "")
+    if not instances_rel:
+        raise ValueError(f"task {task.id!r} uses the swe-bench validator but no instances_path")
+    instances_path = (repo_root or Path.cwd()) / instances_rel
+    if not instances_path.exists():
+        raise ExternalToolUnavailable(
+            f"SWE-bench instance data not found at {instances_path}. Run "
+            "`scripts/prepare_swe_bench_lite.py fetch` first."
+        )
+
+    patch_path = sandbox_root / ARTIFACTS_DIRNAME / "model_patch.diff"
+    patch = patch_path.read_text() if patch_path.exists() else ""
+    if not patch.strip():
+        if termination_reason == "harness_error":
+            return ValidatorOutcome(
+                executed=False,
+                detail=(
+                    "harness_error and no submitted patch — the agent never really ran, "
+                    "so this task is unscored rather than failed"
+                ),
+            )
+        return ValidatorOutcome(
+            executed=True,
+            exit_code=None,
+            passed=False,
+            validator_score=0.0,
+            detail="agent submitted no patch; unresolved by SWE-bench semantics",
+        )
+
+    eval_dir = sandbox_root / ARTIFACTS_DIRNAME / "swebench_eval"
+    eval_dir.mkdir(parents=True, exist_ok=True)
+    predictions_filename = "preds.jsonl"
+    (eval_dir / predictions_filename).write_text(
+        json.dumps(
+            {
+                "instance_id": task.id,
+                "model_name_or_path": _SWEBENCH_PREDICTION_MODEL,
+                "model_patch": patch,
+            }
+        )
+        + "\n"
+    )
+
+    command = swebench_eval_command(
+        instances_path=instances_path,
+        instance_id=task.id,
+        predictions_filename=predictions_filename,
+        test_timeout_seconds=int(task.validator_timeout_seconds),
+        infra_dir=infra_dir,
+    )
+    child_env = {**(env if env is not None else os.environ), **_VALIDATOR_ENV_OVERRIDES}
+    start = time.perf_counter()
+    try:
+        # No RLIMIT preexec here, unlike the local pytest validator: this
+        # process orchestrates docker, and a 60s CPU / 2GiB address-space cap
+        # would kill legitimate evaluations. The container bounds the tests;
+        # the timeout bounds the orchestration.
+        proc = subprocess.run(  # noqa: S603
+            command,
+            capture_output=True,
+            text=True,
+            timeout=task.validator_timeout_seconds + _SWEBENCH_OUTER_GRACE_SECONDS,
+            cwd=str(eval_dir),
+            env=child_env,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return ValidatorOutcome(
+            executed=True,
+            exit_code=None,
+            passed=False,
+            validator_score=0.0,
+            timed_out=True,
+            duration_seconds=time.perf_counter() - start,
+            stdout=_as_text(exc.stdout),
+            stderr=_as_text(exc.stderr),
+            detail=(
+                "SWE-bench evaluation timed out after "
+                f"{task.validator_timeout_seconds + _SWEBENCH_OUTER_GRACE_SECONDS:.0f}s"
+            ),
+        )
+    duration = time.perf_counter() - start
+
+    report_path = eval_dir / f"{_SWEBENCH_PREDICTION_MODEL}.qeval.json"
+    if proc.returncode != 0 or not report_path.exists():
+        return ValidatorOutcome(
+            executed=False,
+            exit_code=proc.returncode,
+            duration_seconds=duration,
+            stdout=proc.stdout or "",
+            stderr=proc.stderr or "",
+            detail=(
+                f"SWE-bench harness exited {proc.returncode} "
+                f"{'without writing a report' if not report_path.exists() else ''}"
+                "— evaluation infrastructure failure, task unscored"
+            ),
+        )
+    report = json.loads(report_path.read_text())
+    resolved = task.id in set(report.get("resolved_ids") or [])
+    unresolved = task.id in set(report.get("unresolved_ids") or [])
+    errored = task.id in set(report.get("error_ids") or [])
+    if errored or not (resolved or unresolved):
+        return ValidatorOutcome(
+            executed=False,
+            exit_code=proc.returncode,
+            duration_seconds=duration,
+            stdout=proc.stdout or "",
+            stderr=proc.stderr or "",
+            detail=(
+                f"SWE-bench harness reported instance {task.id} as errored/unevaluated "
+                "— unscored, not failed"
+            ),
+        )
+    return ValidatorOutcome(
+        executed=True,
+        exit_code=proc.returncode,
+        passed=resolved,
+        validator_score=1.0 if resolved else 0.0,
+        duration_seconds=duration,
+        stdout=proc.stdout or "",
+        stderr=proc.stderr or "",
+        detail="scored by the official SWE-bench evaluation harness",
     )
 
 

@@ -1,0 +1,43 @@
+# mini-SWE-agent on SWE-bench Lite: same adapter as mini_swe_agent.yaml, with
+# budgets sized for real repository work instead of 20-line fixture repairs.
+# A separate file on purpose — budgets are part of the condition
+# (harness_profile), and a SWE-bench cell must never pool with a fixture cell.
+#
+# The container path is task-driven, not configured here: a task whose
+# metadata carries `image` (datasets/prepared/swe-bench-lite/tasks.jsonl) makes
+# the adapter layer mini's builtin swebench.yaml — docker environment,
+# /testbed cwd, submit-as-git-diff protocol — and inject that image. Scoring
+# goes through the official SWE-bench harness (metadata.validator: swe-bench,
+# infra/swe_bench env), not a local pytest run.
+schema_version: 1
+harness_id: mini-swe-agent
+adapter: "qeval.agents.mini_swe:MiniSWEAgentHarness"
+budget:
+  kind: normalized
+  # One hour of wall clock per instance. mini's own swebench preset bounds by
+  # cost ($3) and 250 steps; against a local GPU the wall clock is the binding
+  # resource, and it is enforced by mini itself (budget_exhausted with a real
+  # trajectory), with the adapter's outer backstop 60s above it.
+  wall_time_seconds: 3600
+  # Roughly mini's swebench median×3, far below its 250-step ceiling: past ~75
+  # calls at 27B-scale latency the wall clock has almost certainly fired first,
+  # and a runaway loop should end as a step-limit trajectory, not a kill.
+  max_model_calls: 75
+  # NOT enforceable (mini has no token budget) — observed after the fact. The
+  # real control for low rungs is generation.reasoning_budget_tokens on the
+  # experiment, exactly as on the code ladder.
+  max_generated_tokens: 400000
+  max_tool_calls: 300
+  max_subagents: 0
+  # Honest, not aspirational: mini's DockerEnvironment starts task containers
+  # on the default bridge network, so the agent technically has network access
+  # even though SWE-bench task environments are preinstalled and need none.
+  # Isolating the container network is future hardening, not current fact.
+  network_access: true
+validated: false
+notes: >
+  NOT yet validated on hardware: budgets and the container path have not run
+  end-to-end. Flip `validated` only after a scored pilot (agent runs in the
+  per-instance container, patch extracted from the trajectory submission,
+  official SWE-bench harness returns a resolved/unresolved verdict) on real
+  weights, per the AGENTS.md honesty rule.
