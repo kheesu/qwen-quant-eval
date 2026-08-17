@@ -166,6 +166,88 @@ def pull_images(instance_ids: list[str]) -> None:
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"updated {tasks_path} and {manifest_path}")
 
+    # Frozen subset task files are derived from tasks.jsonl — propagate the
+    # digest pins so a freeze taken before the pull doesn't keep floating tags.
+    pinned_by_id = {t["id"]: t["metadata"]["image"] for t in tasks}
+    for frozen in sorted(OUT_DIR.glob("swe_bench_lite_*.jsonl")):
+        rows = [json.loads(line) for line in frozen.read_text().splitlines() if line.strip()]
+        changed = False
+        for row in rows:
+            current = pinned_by_id.get(row["id"])
+            if current and row["metadata"]["image"] != current:
+                row["metadata"]["image"] = current
+                changed = True
+        if changed:
+            frozen.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+            print(f"updated {frozen}")
+
+
+def _stable_key(seed: int, instance_id: str) -> str:
+    # Same construction as scripts/freeze_subset.py: a seeded hash sort makes
+    # the selection deterministic without an RNG whose ordering could drift.
+    return hashlib.sha256(f"{seed}:{instance_id}".encode()).hexdigest()
+
+
+def freeze(name: str, size: int, seed: int) -> None:
+    """Freeze a repo-stratified subset: a committed id-list under subsets/
+    (immutable, like every other frozen subset) plus a runnable task file
+    `swe_bench_lite_<name>.jsonl` whose stem gives the run a subset-specific
+    benchmark id — a subset cell must never pool with a full-board cell."""
+    tasks_path = OUT_DIR / "tasks.jsonl"
+    if not tasks_path.exists():
+        raise SystemExit(f"{tasks_path} not found — run the fetch phase first")
+    tasks = [json.loads(line) for line in tasks_path.read_text().splitlines() if line.strip()]
+
+    by_repo: dict[str, list[dict]] = {}
+    for task in tasks:
+        by_repo.setdefault(task["metadata"]["repo"], []).append(task)
+    for group in by_repo.values():
+        group.sort(key=lambda t: _stable_key(seed, t["id"]))
+
+    # Proportional allocation with largest-remainder rounding, at least one per
+    # repo so no stratum vanishes from a small subset.
+    total = len(tasks)
+    quotas = {repo: max(1, round(size * len(group) / total)) for repo, group in by_repo.items()}
+    while sum(quotas.values()) > size:
+        biggest = max(quotas, key=lambda r: (quotas[r], r))
+        quotas[biggest] -= 1
+    while sum(quotas.values()) < size:
+        # Give the extra slot to the largest still-undersampled stratum.
+        candidates = [r for r in quotas if quotas[r] < len(by_repo[r])]
+        quotas[max(candidates, key=lambda r: (len(by_repo[r]) - quotas[r], r))] += 1
+
+    picked = sorted(
+        (task for repo, group in by_repo.items() for task in group[: quotas[repo]]),
+        key=lambda t: t["id"],
+    )
+    subsets_dir = OUT_DIR / "subsets"
+    subsets_dir.mkdir(parents=True, exist_ok=True)
+    id_list_path = subsets_dir / f"{name}.json"
+    if id_list_path.exists():
+        raise SystemExit(f"{id_list_path} already exists — frozen subsets are immutable")
+    id_list_path.write_text(
+        json.dumps(
+            {
+                "benchmark_id": "swe-bench-lite",
+                "name": name,
+                "size": len(picked),
+                "seed": seed,
+                "stratify_by": "repo",
+                "ids": [t["id"] for t in picked],
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    task_file = OUT_DIR / f"swe_bench_lite_{name}.jsonl"
+    task_file.write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in picked))
+    unpinned = [t["id"] for t in picked if "@sha256:" not in t["metadata"]["image"]]
+    print(f"froze {len(picked)} ids -> {id_list_path}")
+    print(f"wrote task file      -> {task_file}")
+    if unpinned:
+        print(f"{len(unpinned)} images not yet pulled/pinned; run:")
+        print(f"  pull-images --instance-ids {' '.join(unpinned)}")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -175,12 +257,18 @@ def main() -> None:
     fetch_p.add_argument("--max-instances", type=int, default=None)
     pull_p = sub.add_parser("pull-images", help="pull per-instance images and pin digests")
     pull_p.add_argument("--instance-ids", nargs="+", required=True)
+    freeze_p = sub.add_parser("freeze", help="freeze a repo-stratified subset + task file")
+    freeze_p.add_argument("--name", required=True)
+    freeze_p.add_argument("--size", type=int, required=True)
+    freeze_p.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     if args.phase == "fetch":
         fetch(args.revision, args.max_instances)
     elif args.phase == "pull-images":
         pull_images(args.instance_ids)
+    elif args.phase == "freeze":
+        freeze(args.name, args.size, args.seed)
     else:  # pragma: no cover
         parser.error(f"unknown phase {args.phase!r}")
         sys.exit(2)
