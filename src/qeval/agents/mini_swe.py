@@ -110,6 +110,7 @@ class MiniSWEAgentHarness:
         budget: AgentBudget,
         generation: GenerationSection | None,
         task: AgentTask | None = None,
+        model_endpoint: EngineSection | None = None,
     ) -> dict[str, Any]:
         """mini-SWE-agent config overrides carrying our budgets into its own
         limits, so budget exhaustion is enforced by the agent (which then writes
@@ -144,6 +145,17 @@ class MiniSWEAgentHarness:
                     f"{int(budget.wall_time_seconds) + _CONTAINER_LIFETIME_GRACE_SECONDS}s"
                 ),
             }
+            if model_endpoint is not None:
+                # mini's builtin swebench.yaml pins model_name to an Anthropic
+                # model, and a config model_name outranks the MSWEA_MODEL_NAME
+                # env fallback (models/get_model_name) — without this override
+                # every container task dies in an AuthenticationError against
+                # api.anthropic.com instead of talking to the local engine
+                # (found by the first pilot, 2026-08-17). The local path keeps
+                # using the env var: mini.yaml carries no model_name.
+                overrides.setdefault("model", {})["model_name"] = (
+                    f"openai/{model_endpoint.api_model}"
+                )
         reasoning_budget = generation.reasoning_budget_tokens if generation is not None else None
         if reasoning_budget is not None:
             # extra_body, not a bare model kwarg: litellm forwards extra_body
@@ -151,8 +163,8 @@ class MiniSWEAgentHarness:
             # single-shot path sends this field (engines/openai_http.py). An
             # unrecognised top-level kwarg would instead risk litellm raising
             # UnsupportedParamsError, which mini treats as a fatal abort.
-            overrides["model"] = {
-                "model_kwargs": {"extra_body": {"reasoning_budget_tokens": reasoning_budget}}
+            overrides.setdefault("model", {})["model_kwargs"] = {
+                "extra_body": {"reasoning_budget_tokens": reasoning_budget}
             }
         return overrides
 
@@ -162,10 +174,13 @@ class MiniSWEAgentHarness:
         budget: AgentBudget,
         generation: GenerationSection | None,
         task: AgentTask | None = None,
+        model_endpoint: EngineSection | None = None,
     ) -> Path:
         path = config_dir / "qeval_overrides.yaml"
         path.write_text(
-            yaml.safe_dump(self.build_overrides(budget, generation, task), sort_keys=True)
+            yaml.safe_dump(
+                self.build_overrides(budget, generation, task, model_endpoint), sort_keys=True
+            )
         )
         return path
 
@@ -367,7 +382,7 @@ class MiniSWEAgentHarness:
         artifacts_dir.mkdir(parents=True, exist_ok=True)
         config_dir = sandbox_root / "mswea-config"
         config_dir.mkdir(parents=True, exist_ok=True)
-        overrides_path = self.write_overrides(config_dir, budget, generation, task)
+        overrides_path = self.write_overrides(config_dir, budget, generation, task, model_endpoint)
         # Archive the overrides: they carry eval-affecting settings (step limit,
         # wall clock, reasoning budget, container image), so they belong in the
         # run directory rather than only in a temp dir that is about to be

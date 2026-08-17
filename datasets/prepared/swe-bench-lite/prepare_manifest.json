@@ -6,8 +6,12 @@
   "row_count": 300,
   "max_instances": null,
   "instances_sha256": "c8b7405cefc53d1a138956fcd791ed63003ac8fcd6a6b1c25988ad8e52f5d49f",
-  "tasks_sha256": "d2b181d603c97422b1cb955dbfa872ade9075e522ffe0d5a1d3019c973e9145e",
-  "image_digests": {},
+  "tasks_sha256": "390556b1b656911a8e3888c359610d03d8d0998c32795808924ae9c40e425fe2",
+  "image_digests": {
+    "django__django-11099": "swebench/sweb.eval.x86_64.django_1776_django-11099@sha256:cca302934edd881cc4f1e4647a389a25cdaa3c02bfa33667a4204934a09c4fb1",
+    "django__django-16139": "swebench/sweb.eval.x86_64.django_1776_django-16139@sha256:6fa17bb4def5d77bc724e285673f3763ebb58c8560a52b454fb984912be9e4a5",
+    "sympy__sympy-24152": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24152@sha256:93355b3cd26ea77272c3dfbefde63b68a78620dff9376dcba286d614a008a6d1"
+  },
   "created_at": "2026-08-17T07:24:55.674796+00:00",
-  "validated_on_hardware": false
+  "validated_on_hardware": true
 }

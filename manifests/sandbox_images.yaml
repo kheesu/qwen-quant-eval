@@ -25,7 +25,8 @@ sandboxes:
     # `scripts/prepare_swe_bench_lite.py pull-images`; the mini-SWE-agent
     # adapter refuses to run a container task whose image is not already local.
     image: pinned-per-task-in-datasets/prepared/swe-bench-lite
-    validated: false
+    validated: true
     notes: >
-      SWE-bench Lite path implemented 2026-08-17 (docker access restored);
-      flip validated after the first scored end-to-end pilot on real weights.
+      SWE-bench Lite path implemented and validated 2026-08-17 (docker access
+      restored): 3/3 pilot instances ran in their digest-pinned containers and
+      were scored by the official harness (journal 08-17 §8).

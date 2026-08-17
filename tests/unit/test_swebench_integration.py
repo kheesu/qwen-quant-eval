@@ -88,6 +88,32 @@ def test_overrides_carry_the_task_image_and_container_lifetime(tmp_path: Path) -
     assert set(overrides["environment"]) == {"image", "container_timeout"}
 
 
+def test_overrides_pin_the_local_model_name_for_container_tasks(tmp_path: Path) -> None:
+    """mini's builtin swebench.yaml hardcodes an Anthropic model_name, and a
+    config model_name outranks the MSWEA_MODEL_NAME env fallback — without the
+    override every container task dies in an AuthenticationError against
+    api.anthropic.com instead of talking to the local engine (first pilot,
+    2026-08-17)."""
+    harness = _harness(tmp_path)
+    endpoint = EngineSection(
+        manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1", api_model="qwen"
+    )
+    from qeval.schemas import GenerationSection
+
+    generation = GenerationSection(
+        seed=42, max_output_tokens=1024, context_length=8192, reasoning_budget_tokens=512
+    )
+    overrides = harness.build_overrides(BUDGET, generation, _swebench_task(), endpoint)
+    assert overrides["model"]["model_name"] == "openai/qwen"
+    # The reasoning budget must coexist with the model_name, not clobber it.
+    assert overrides["model"]["model_kwargs"]["extra_body"]["reasoning_budget_tokens"] == 512
+    # The local fixture path keeps using the env var: mini.yaml has no
+    # model_name to fight with.
+    assert "model_name" not in harness.build_overrides(BUDGET, generation, _fixture_task()).get(
+        "model", {}
+    )
+
+
 def test_overrides_without_an_image_are_unchanged(tmp_path: Path) -> None:
     harness = _harness(tmp_path)
     assert harness.build_overrides(BUDGET, None, _fixture_task()) == harness.build_overrides(

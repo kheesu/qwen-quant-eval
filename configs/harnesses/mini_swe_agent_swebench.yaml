@@ -34,10 +34,12 @@ budget:
   # even though SWE-bench task environments are preinstalled and need none.
   # Isolating the container network is future hardening, not current fact.
   network_access: true
-validated: false
+validated: true
 notes: >
-  NOT yet validated on hardware: budgets and the container path have not run
-  end-to-end. Flip `validated` only after a scored pilot (agent runs in the
-  per-instance container, patch extracted from the trajectory submission,
-  official SWE-bench harness returns a resolved/unresolved verdict) on real
-  weights, per the AGENTS.md honesty rule.
+  Validated 2026-08-17 against the live BF16 engine (run
+  20260817T074629Z__qwen36-bf16-llama-cpp__mini-swe-agent__d3545f4f): 3/3
+  pilot instances resolved end-to-end — agent in the digest-pinned instance
+  container, patch extracted from the trajectory submission, verdict from the
+  official SWE-bench harness report, metrics.jsonl rows emitted. First pilot
+  attempt also proved the fail-closed path: a misrouted model
+  (AuthenticationError) came back unscored, not zero (journal 08-17 §8).

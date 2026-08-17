@@ -19,9 +19,11 @@
 #     qeval.agents.validation.run_swebench_validator; resolved/unresolved comes
 #     from the official report, never reimplemented log parsing.
 id: claw-swe-bench-lite
-status: implemented_not_yet_validated
+status: implemented
 blocker: >
-  None for infrastructure. Not yet validated end-to-end on real weights —
-  see configs/harnesses/mini_swe_agent_swebench.yaml (validated: false).
+  None. Validated end-to-end on real weights 2026-08-17: 3/3 pilot instances
+  resolved (BF16, run 20260817T074629Z__…__d3545f4f), scored by the official
+  harness. What remains is a scale decision for the real ladder — subset vs
+  full 300, and task-level concurrency — see notes/journal/2026-08-17.md §8.
 required_harness: mini-swe-agent
 validated_weight_quants_planned: [bf16, q4, q3, "one q2 variant"]
