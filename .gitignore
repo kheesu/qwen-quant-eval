@@ -46,6 +46,8 @@ datasets/raw/
 # per-benchmark prepare_manifest.json (source + commit + row count + sha256)
 # and frozen subset id-lists ARE committed as provenance.
 datasets/prepared/*/examples.jsonl
+datasets/prepared/*/instances.jsonl
+datasets/prepared/*/tasks.jsonl
 !datasets/prepared/*/prepare_manifest.json
 !datasets/prepared/*/subsets/
 
