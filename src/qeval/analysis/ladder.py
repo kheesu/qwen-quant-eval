@@ -49,6 +49,7 @@ class LadderCell(BaseModel):
     subset: str | None
     reasoning_budget: int | None
     context_length: int | None
+    seed: int | None
     gpu_hours: float | None
     # Set for agent runs; None for single-shot runs, which never record them.
     harness: str | None = None
@@ -76,6 +77,7 @@ def select_cells(
     run_dirs: Iterable[Path],
     *,
     benchmark: str,
+    seed: int | None,
     reasoning_budget: int | None = None,
     subset_contains: str | None = None,
     quantization: str | None = None,
@@ -84,11 +86,15 @@ def select_cells(
     harness_profile: str | None = None,
     require_completed: bool = True,
 ) -> list[LadderCell]:
-    """Runs matching a condition. Every filter left as None is not constrained.
+    """Runs matching a condition. Every filter left as None is not constrained,
+    with two exceptions matched exactly (including ``None``):
 
-    ``reasoning_budget`` is matched exactly, including ``None`` meaning "no
-    budget" — an unbudgeted run is a different condition from a budgeted one,
-    not a missing value to be filled in.
+    - ``reasoning_budget``: an unbudgeted run is a different condition from a
+      budgeted one, not a missing value to be filled in.
+    - ``seed``: REQUIRED (no default) since seed replications exist
+      (2026-08-19). Every published board pins its seed; without this filter a
+      replication run would silently pool into the board it replicates, and
+      pool_metric's per-example overwrite would corrupt the regenerated table.
     """
     cells: list[LadderCell] = []
     for run_dir in sorted(run_dirs):
@@ -109,10 +115,13 @@ def select_cells(
         model = config.get("model") or {}
         cell_subset = _subset_of(benchmark_section)
         cell_budget = generation.get("reasoning_budget_tokens")
+        cell_seed = generation.get("seed")
 
         if benchmark_section.get("id") != benchmark:
             continue
         if cell_budget != reasoning_budget:
+            continue
+        if cell_seed != seed:
             continue
         if subset_contains is not None and subset_contains not in (cell_subset or ""):
             continue
@@ -134,6 +143,7 @@ def select_cells(
                 subset=cell_subset,
                 reasoning_budget=cell_budget,
                 context_length=generation.get("context_length"),
+                seed=cell_seed,
                 gpu_hours=_gpu_hours(summary),
                 harness=config.get("harness"),
                 harness_profile=config.get("harness_profile"),

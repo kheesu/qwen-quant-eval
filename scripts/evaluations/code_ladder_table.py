@@ -66,6 +66,7 @@ def build_report(runs_root: Path, datasets_root: Path) -> str:
             cells = select_cells(
                 run_dirs,
                 benchmark=benchmark_id,
+                seed=42,  # the published board's seed; replications select their own
                 reasoning_budget=budget,
                 subset_contains="third_",
                 quantization=rung,

@@ -74,6 +74,10 @@ class LadderSpec(BaseModel):
     # experiment (the step_limit=3 probe / pilot near-collision).
     harness: str | None = None
     harness_profile: str | None = None
+    # The sampling seed of every published board to date. A condition
+    # dimension since 2026-08-19, when seed replications started: a
+    # replication cell must never pool into the board it replicates.
+    seed: int = 42
 
 
 CODE_SPECS = [
@@ -158,6 +162,7 @@ def spec_cells(run_dirs: Sequence[Path], spec: LadderSpec, rung: str) -> list[La
     return select_cells(
         run_dirs,
         benchmark=spec.benchmark_id,
+        seed=spec.seed,
         reasoning_budget=spec.reasoning_budget,
         subset_contains=spec.subset_contains,
         quantization=rung,

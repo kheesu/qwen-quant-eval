@@ -112,6 +112,7 @@ def test_unbudgeted_probe_is_not_selected_as_a_ladder_cell(tmp_path: Path) -> No
     cells = select_cells(
         tmp_path.iterdir(),
         benchmark="livecodebench",
+        seed=42,
         reasoning_budget=98304,
         subset_contains="third_",
     )
@@ -123,7 +124,9 @@ def test_a_different_budget_is_a_different_condition(tmp_path: Path) -> None:
     comparing them is the whole point of having run it."""
     _make_run(tmp_path, "small", reasoning_budget=98304, quantization="IQ2_M")
     _make_run(tmp_path, "big", reasoning_budget=245760, quantization="IQ2_M")
-    cells = select_cells(tmp_path.iterdir(), benchmark="livecodebench", reasoning_budget=98304)
+    cells = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=98304
+    )
     assert [c.run_dir.name for c in cells] == ["small"]
 
 
@@ -131,7 +134,9 @@ def test_none_budget_matches_only_unbudgeted_runs(tmp_path: Path) -> None:
     """`None` means "ran with no budget", a real condition — not a wildcard."""
     _make_run(tmp_path, "budgeted", reasoning_budget=98304)
     _make_run(tmp_path, "unbudgeted", reasoning_budget=None)
-    cells = select_cells(tmp_path.iterdir(), benchmark="livecodebench", reasoning_budget=None)
+    cells = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=None
+    )
     assert [c.run_dir.name for c in cells] == ["unbudgeted"]
 
 
@@ -141,7 +146,9 @@ def test_incomplete_and_in_flight_cells_are_skipped(tmp_path: Path) -> None:
     in_flight = tmp_path / "in-flight"
     in_flight.mkdir()
     (in_flight / "resolved_config.yaml").write_text(yaml.safe_dump({"benchmark": {"id": "x"}}))
-    cells = select_cells(tmp_path.iterdir(), benchmark="livecodebench", reasoning_budget=98304)
+    cells = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=98304
+    )
     assert [c.run_dir.name for c in cells] == ["done"]
 
 
@@ -152,6 +159,7 @@ def test_benchmark_and_quantization_filters(tmp_path: Path) -> None:
     cells = select_cells(
         tmp_path.iterdir(),
         benchmark="livecodebench",
+        seed=42,
         reasoning_budget=98304,
         quantization="BF16",
     )
@@ -160,7 +168,9 @@ def test_benchmark_and_quantization_filters(tmp_path: Path) -> None:
 
 def test_gpu_hours_come_from_the_summary_timestamps(tmp_path: Path) -> None:
     _make_run(tmp_path, "cell")
-    cells = select_cells(tmp_path.iterdir(), benchmark="livecodebench", reasoning_budget=98304)
+    cells = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=98304
+    )
     assert cells[0].gpu_hours == 2.0
 
 
@@ -178,6 +188,7 @@ def test_pooling_unions_thirds_by_example_id(tmp_path: Path) -> None:
     cells = select_cells(
         tmp_path.iterdir(),
         benchmark="livecodebench",
+        seed=42,
         reasoning_budget=98304,
         subset_contains="third_",
     )
@@ -190,7 +201,9 @@ def test_binarization_is_strict_pass_at_one(tmp_path: Path) -> None:
     is not binary, and silently reports no McNemar p-value at all on every code
     benchmark."""
     _make_run(tmp_path, "t0", metrics={"a": 1.0, "b": 0.75, "c": 0.0})
-    cells = select_cells(tmp_path.iterdir(), benchmark="livecodebench", reasoning_budget=98304)
+    cells = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=98304
+    )
     pooled = pool_metric(cells, "tests_passed_ratio", binarize_at=STRICT_PASS_THRESHOLD)
     assert pooled == {"a": 1.0, "b": 0.0, "c": 0.0}
     assert set(pooled.values()) <= {0.0, 1.0}
@@ -198,7 +211,9 @@ def test_binarization_is_strict_pass_at_one(tmp_path: Path) -> None:
 
 def test_at_budget_counts_near_misses(tmp_path: Path) -> None:
     _make_run(tmp_path, "t0", completion_tokens=[98304, 96000, 1000])
-    cells = select_cells(tmp_path.iterdir(), benchmark="livecodebench", reasoning_budget=98304)
+    cells = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=98304
+    )
     # 96000 is within 3% of the cap and counts; 1000 does not.
     assert at_budget_count(cells) == 2
 
@@ -296,3 +311,24 @@ def test_analyze_responses_without_a_budget_reports_no_at_budget(tmp_path: Path)
     stats = analyze_responses([run_dir], reasoning_budget=None)
     assert stats.at_budget == 0
     assert stats.median_completion_tokens == 20
+
+
+def test_a_seed_replication_is_not_selected_as_the_published_board(tmp_path: Path) -> None:
+    """Seed became a condition dimension when replications started (08-19):
+    without the filter, a seed-43 replication run pools into the seed-42 board
+    it replicates, and pool_metric's per-example overwrite corrupts the
+    regenerated table."""
+    _make_run(tmp_path, "published")
+    replication = _make_run(tmp_path, "replication")
+    config = yaml.safe_load((replication / "resolved_config.yaml").read_text())
+    config["generation"]["seed"] = 43
+    (replication / "resolved_config.yaml").write_text(yaml.safe_dump(config))
+
+    published = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=42, reasoning_budget=98304
+    )
+    replicated = select_cells(
+        tmp_path.iterdir(), benchmark="livecodebench", seed=43, reasoning_budget=98304
+    )
+    assert [c.run_dir.name for c in published] == ["published"]
+    assert [c.run_dir.name for c in replicated] == ["replication"]
