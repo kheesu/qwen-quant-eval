@@ -27,6 +27,7 @@ us) can pick up the thread.
 - [2026-08-12](journal/2026-08-12.md) — **tool calling: no degradation at any bit-width, including 2**. The 2-bit break is specific to long-horizon reasoning, not structured output
 - [2026-08-15](journal/2026-08-15.md) — **the agent harness runs at last**: Stage 0 of the multi-turn work, six bugs and one safety hole; agent runs still unscored (covers 08-13 → 08-15)
 - [2026-08-17](journal/2026-08-17.md) — **the trace judges return the mechanism: the 2-bit LCB failure is abandonment under the output cap, not worse algorithms.** Two independent API judges (gpt-5.6-sol annotator of record, luna second rater), P1–P3 all land, κ=0.90 on the load-bearing code, null rungs coin-flip (validity control); judge raw logs force-added as the one non-regenerable artifact; trace section + rule-selected exemplars wired into paper_pack; **paper/draft.md started, §5 (mechanism) complete**, then all sections written. **Docker restored (§6) and SWE-bench Lite stands up (§7–8): pinned data, per-task digest-pinned containers, official-harness scoring, BF16 pilot 3/3 end-to-end**
+- [2026-08-18](journal/2026-08-18.md) — **SWE-bench sizing pilot: BF16 resolves 17/30 (57%) of a stratified Lite subset in 5h** — the board discriminates in both directions, wall ceiling never fired, ladder projected at ~1.6 days (60-instance subset × 4 rungs) vs ~8 days (full 300)
 - [2026-08-16](journal/2026-08-16.md) — **repo prepped for the paper runs**: agent scoring wired (blocker gone), 20 self-validating tasks, repetitions made real, reporting pipeline committed and validated against the 115 runs; agent runs flow through that pipeline (§8); paper pack — tables, figures, methods appendix, run manifest from one command (§9); BF16 pilot — budget pass-through proven by shortened trace (§10); **the agent ladder ran: 120/120 at every bit-width, saturated; miscalibration is difficulty-gated** (§11); blinded trace-pair packs + pre-registered rubric for the qualitative mechanism section (§12); Docker diagnosis: LDAP group membership, not the daemon (§13); LLM-judge path over the pack — annotator of record for the workshop paper, human coding deferred (§14)
 
 ## Where things stand (2026-08-16)
@@ -147,10 +148,11 @@ pooled result is worth reading.
 
 ### Untested (largest first)
 - **Multi-turn agentic at real horizons** — the ≤15-step ladder ran and
-  saturated (08-16 §11). SWE-bench Lite is now stood up and pilot-validated
-  (08-17 §7–8), so the blocker is gone; what has not run is the actual
-  ladder — subset choice and task-level concurrency are the remaining
-  decisions before burning the GPU-days.
+  saturated (08-16 §11). SWE-bench Lite is stood up, pilot-validated
+  (08-17 §7–8) and sized (08-18 §1: BF16 resolves 57% of a stratified
+  30-instance subset, ~9.4 min/instance, wall ceiling never binds); what has
+  not run is the quant ladder itself — ~1.6 days for a 60-instance subset ×
+  4 rungs, ~8 days for full Lite.
 - **Repeated seeds** — `repetitions.count` has been 1 for all 115 runs, and
   until 08-16 repeats would have been identical draws anyway (same seed every
   repetition). Now genuinely independent; this is the cheapest way to fix the
