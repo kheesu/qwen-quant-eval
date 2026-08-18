@@ -421,7 +421,11 @@ def render_agent_judge_report(
     lines += _code_frequency_block(target, _PROCESS_CODES)
     lines += ["Control comparison:", ""]
     lines += _code_frequency_block(control, _PROCESS_CODES)
-    lines += [_win_rate_line(target, "more_efficient"), ""]
+    lines += ["Target: " + _win_rate_line(target, "more_efficient")]
+    # The control's efficiency verdict is the specificity check for the
+    # target's: a judge that calls BF16 more efficient on the null rung too is
+    # detecting generic verbosity, not a 2-bit signature.
+    lines += ["Control: " + _win_rate_line(control, "more_efficient"), ""]
     lines += [
         "Discordant and both-failed pairs ride along for completeness and are in "
         "the coding sheet; per the rubric they are too few to carry any claim.",
