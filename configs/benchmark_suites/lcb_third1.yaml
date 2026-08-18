@@ -1,0 +1,13 @@
+# LiveCodeBench only — third 1 of the pinned ladder subset (one GPU).
+# Added for the seed-replication runs (08-19): the code_third* suites bundle
+# all three code benchmarks, and a replication of the claim-bearing LCB cells
+# must not spend 2x the GPU time re-running benchmarks it does not need.
+schema_version: 1
+suite:
+  id: lcb-third1
+  description: LiveCodeBench third 1, official sampling preset.
+benchmarks:
+  - config: configs/benchmarks/livecodebench.yaml
+    subset: third_1
+execution: {stop_on_benchmark_failure: false, stop_on_example_failure: false, repetitions: 1}
+output: {aggregate_suite: true}
