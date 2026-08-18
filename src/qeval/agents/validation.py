@@ -18,6 +18,7 @@ import json
 import resource
 import subprocess
 import time
+import uuid
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -206,6 +207,7 @@ def swebench_eval_command(
     predictions_filename: str,
     test_timeout_seconds: int,
     infra_dir: Path = SWEBENCH_INFRA_DIR,
+    eval_run_id: str = "qeval",
 ) -> list[str]:
     """The exact official-harness invocation, returned before it is executed
     (same contract as ExternalRunner.official_command).
@@ -215,6 +217,12 @@ def swebench_eval_command(
     locally. ``--cache_level instance`` stops the harness's post-run cleanup
     from deleting those images between tasks; they were pulled and digest-
     pinned explicitly and must survive the whole ladder.
+
+    ``eval_run_id`` must be unique per concurrent evaluation of the same
+    instance: the harness names its eval container ``<instance>.<run_id>``,
+    so two rungs running in parallel with the same id collide and the
+    latecomer's evaluation errors out — exactly what unscored 8 cells across
+    the first ladder60 board (journal 08-18).
     """
     return [
         "uv",
@@ -234,7 +242,7 @@ def swebench_eval_command(
         "--predictions_path",
         predictions_filename,
         "--run_id",
-        "qeval",
+        eval_run_id,
         "--max_workers",
         "1",
         "--namespace",
@@ -324,12 +332,16 @@ def run_swebench_validator(
         + "\n"
     )
 
+    # Unique per invocation: concurrent rungs evaluating the same instance
+    # under one shared id collide on the harness's container name.
+    eval_run_id = f"qeval-{uuid.uuid4().hex[:8]}"
     command = swebench_eval_command(
         instances_path=instances_path,
         instance_id=task.id,
         predictions_filename=predictions_filename,
         test_timeout_seconds=int(task.validator_timeout_seconds),
         infra_dir=infra_dir,
+        eval_run_id=eval_run_id,
     )
     child_env = {**(env if env is not None else os.environ), **_VALIDATOR_ENV_OVERRIDES}
     start = time.perf_counter()
@@ -364,7 +376,7 @@ def run_swebench_validator(
         )
     duration = time.perf_counter() - start
 
-    report_path = eval_dir / f"{_SWEBENCH_PREDICTION_MODEL}.qeval.json"
+    report_path = eval_dir / f"{_SWEBENCH_PREDICTION_MODEL}.{eval_run_id}.json"
     if proc.returncode != 0 or not report_path.exists():
         return ValidatorOutcome(
             executed=False,

@@ -285,8 +285,12 @@ def _write_patch(sandbox_root: Path) -> None:
 
 def _fake_eval(report: dict[str, Any] | None, returncode: int = 0):  # noqa: ANN202
     def fake_run(cmd, **kwargs):  # noqa: ANN001, ANN202
+        # The report filename embeds the per-invocation eval run id (unique so
+        # concurrent rungs can't collide on the harness's container name).
+        run_id = cmd[cmd.index("--run_id") + 1]
+        assert run_id.startswith("qeval-") and run_id != "qeval-"
         if report is not None:
-            Path(kwargs["cwd"], "qeval-agent.qeval.json").write_text(json.dumps(report))
+            Path(kwargs["cwd"], f"qeval-agent.{run_id}.json").write_text(json.dumps(report))
         return sp.CompletedProcess(cmd, returncode, "eval out", "")
 
     return fake_run

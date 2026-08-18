@@ -1058,11 +1058,16 @@ def agent_run(
                 outcome = run_task_validator(
                     task, Path(sandbox.root), termination_reason=result.termination_reason
                 )
-                if outcome.executed:
+                # Persist the validator log whenever there is anything to
+                # read, INCLUDING unscored outcomes: the first ladder60 board
+                # left 8 evaluation failures with no persisted output, and the
+                # cause (container-name collision) had to be inferred.
+                if outcome.executed or outcome.detail or outcome.stdout or outcome.stderr:
                     (run.dir / f"validator_{task.id}.log").write_text(
                         format_validator_log(task.id, outcome)
                     )
-                    limitations = list(result.observability_limitations)
+                limitations = list(result.observability_limitations)
+                if outcome.executed:
                     if outcome.detail and (outcome.timed_out or "anomaly" in outcome.detail):
                         limitations.append(outcome.detail)
                     result = result.model_copy(
@@ -1073,6 +1078,10 @@ def agent_run(
                             "observability_limitations": limitations,
                         }
                     )
+                elif outcome.detail:
+                    # Unscored is a validator statement too — record why.
+                    limitations.append(outcome.detail)
+                    result = result.model_copy(update={"observability_limitations": limitations})
                 _archive_harness_artifacts(Path(sandbox.root), run.dir, task.id)
             finally:
                 sandbox.cleanup()
