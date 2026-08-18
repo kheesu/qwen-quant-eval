@@ -23,19 +23,36 @@ def _read(path: Path) -> list[dict[str, str]]:
 
 
 def _judge_name(path: Path) -> str:
-    # judge_coding.<model>.csv -> <model>
-    return path.name.removeprefix("judge_coding.").removesuffix(".csv")
+    # judge[_agent]_coding.<model>.csv -> <model>
+    name = path.name.removeprefix("judge_agent_coding.").removeprefix("judge_coding.")
+    return name.removesuffix(".csv")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sheet_a", type=Path)
     parser.add_argument("sheet_b", type=Path)
+    parser.add_argument(
+        "--agent",
+        action="store_true",
+        help="sheets are agent-trajectory packs (notes/agent_trace_rubric.md codes)",
+    )
     args = parser.parse_args()
 
     rows_a, rows_b = _read(args.sheet_a), _read(args.sheet_b)
     shared = {r["pack_id"] for r in rows_a} & {r["pack_id"] for r in rows_b}
-    results = compare_sheets(rows_a, rows_b)
+    if args.agent:
+        from qeval.judges.agent_trace_pack import AgentTraceCodes
+
+        results = compare_sheets(
+            rows_a,
+            rows_b,
+            categorical_codes=list(AgentTraceCodes.model_fields),
+            numeric_codes=[],
+            pair_codes=["more_efficient", "stronger_engineering", "lower_precision_guess"],
+        )
+    else:
+        results = compare_sheets(rows_a, rows_b)
     report = render_agreement(
         results,
         judge_a=_judge_name(args.sheet_a),

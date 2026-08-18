@@ -123,7 +123,12 @@ def _numeric(
 
 
 def compare_sheets(
-    rows_a: Sequence[dict[str, str]], rows_b: Sequence[dict[str, str]]
+    rows_a: Sequence[dict[str, str]],
+    rows_b: Sequence[dict[str, str]],
+    *,
+    categorical_codes: Sequence[str] = CATEGORICAL_CODES,
+    numeric_codes: Sequence[str] = NUMERIC_CODES,
+    pair_codes: Sequence[str] = PAIR_CODES,
 ) -> list[CodeAgreement]:
     """Per-code agreement over the pack_ids both sheets contain.
 
@@ -142,13 +147,13 @@ def compare_sheets(
         }
 
     results: list[CodeAgreement] = []
-    for code in CATEGORICAL_CODES:
+    for code in categorical_codes:
         results.append(
             _categorical(merge_sides(index_a, code), merge_sides(index_b, code), code, code)
         )
-    for code in NUMERIC_CODES:
+    for code in numeric_codes:
         results.append(_numeric(merge_sides(index_a, code), merge_sides(index_b, code), code, code))
-    for code in PAIR_CODES:
+    for code in pair_codes:
         results.append(_categorical(index_a, index_b, code, code))
     return results
 

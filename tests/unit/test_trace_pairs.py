@@ -52,6 +52,7 @@ def _make_run(
                 "generation": {
                     "reasoning_budget_tokens": SPEC.reasoning_budget,
                     "context_length": SPEC.context_length,
+                    "seed": SPEC.seed,
                 },
                 "benchmark": {
                     "id": SPEC.benchmark_id,
