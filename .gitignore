@@ -48,7 +48,7 @@ datasets/raw/
 datasets/prepared/*/examples.jsonl
 datasets/prepared/*/instances.jsonl
 datasets/prepared/*/tasks.jsonl
-datasets/prepared/*/swe_bench_lite_pilot*.jsonl
+datasets/prepared/*/swe_bench_lite_*.jsonl
 !datasets/prepared/*/prepare_manifest.json
 !datasets/prepared/*/subsets/
 
