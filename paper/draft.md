@@ -4,7 +4,8 @@
 `uv run python scripts/evaluations/paper_pack.py` (see
 `reports/paper_manifest.json` for the run ids behind each cell; the judge raw
 logs behind §5 are committed, anchored by sha256 in the manifest). Citations
-are `[TODO cite]` placeholders pending reference collection.
+are inline author-year with a References section; venue formatting is the
+remaining pre-submission step.
 
 ## Abstract (draft)
 
@@ -111,14 +112,15 @@ Contributions:
 
 ## 2. Related work
 
-**Post-training weight quantization.** GPTQ, AWQ, and round-to-nearest
-K-quant/i-quant families as implemented in llama.cpp are the de-facto
-deployment path for local inference [TODO cite: GPTQ, AWQ, llama.cpp].
-Evaluation practice in this literature leans on perplexity or single
-benchmark suites reported unpaired; perplexity in particular is known to
-compress task-relevant differences [TODO cite]. We evaluate downstream tasks
-only, paired per item, and treat perplexity/teacher-forced divergence as
-future work.
+**Post-training weight quantization.** GPTQ (Frantar et al., 2023), AWQ
+(Lin et al., 2024), and the K-quant/i-quant families as implemented in
+llama.cpp (Gerganov et al., 2023) are the de-facto deployment path for local
+inference. Evaluation practice in this literature leans on perplexity or
+single benchmark suites reported unpaired; perplexity in particular is known
+to compress task-relevant differences between a model and its compressed
+variants (Jaiswal et al., 2024; Dutta et al., 2024). We evaluate downstream
+tasks only, paired per item, and treat perplexity/teacher-forced divergence
+as future work.
 
 **Code and agent benchmarks.** EvalPlus provides the hardened HumanEval+/
 MBPP+ variants we use; LiveCodeBench provides contamination-aware,
@@ -126,13 +128,15 @@ difficulty-stratified competitive programming; BFCL isolates tool-call
 structure; SWE-bench Lite provides real repository repair, which we run
 end-to-end — agent in the official per-instance containers under
 mini-SWE-agent, resolution decided by the official evaluation harness
-[TODO cite: EvalPlus, LiveCodeBench, BFCL, SWE-bench, mini-SWE-agent].
+(Liu et al., 2023; Jain et al., 2025; Patil et al., 2025; Jimenez et al.,
+2024; Yang et al., 2024).
 Benchmark saturation is usually discussed as a resolution limit; §4.5 gives a
 sharper reading — a saturated benchmark actively licenses the wrong
 conclusion about quantization safety.
 
 **LLM-as-judge.** Position bias, self-preference, and order effects are
-documented hazards [TODO cite: MT-Bench/judge-bias literature]. Our §5
+documented hazards (Zheng et al., 2023; Wang et al., 2024; Panickssery et
+al., 2024). Our §5
 protocol inherits the standard mitigations (blinding, A/B randomization,
 both-order judging with consistency gating) and adds two less common ones:
 judges independent of the system under test, and a null-comparison stratum as
@@ -141,7 +145,8 @@ statistics say there is nothing to find.
 
 **Reasoning-length pathologies.** Overthinking and under-thinking in
 reasoning models — effort miscalibrated to difficulty — is an emerging
-literature [TODO cite: overthinking/budget-control work]. Our contribution
+literature (Chen et al., 2024; Wang et al., 2025; Sui et al., 2025). Our
+contribution
 is causal localization in the quantization setting: the same weights that
 calibrate effort correctly at BF16 lose that calibration at 2 bits, while
 leaving plan quality and algorithm choice measurably intact.
@@ -553,11 +558,60 @@ benchmarks systematically underestimate (blind judges prefer full-precision
 traces and trajectories even when both rungs succeed), and one we could only
 see by reading, with discipline, what the model actually wrote and did.
 
+## References
+
+- Chen, X., et al. (2024). Do NOT Think That Much for 2+3=? On the
+  Overthinking of o1-Like LLMs. arXiv:2412.21187.
+- Dutta, A., Krishnan, S., Kwatra, N., Ramjee, R. (2024). Accuracy is Not
+  All You Need. NeurIPS 2024. arXiv:2407.09141.
+- Frantar, E., Ashkboos, S., Hoefler, T., Alistarh, D. (2023). GPTQ:
+  Accurate Post-Training Quantization for Generative Pre-trained
+  Transformers. ICLR 2023. arXiv:2210.17323.
+- Gerganov, G., et al. (2023–). llama.cpp: LLM inference in C/C++.
+  https://github.com/ggml-org/llama.cpp (K-quant and importance-matrix
+  i-quant schemes as implemented therein).
+- Jain, N., Han, K., Gu, A., Li, W.-D., Yan, F., Zhang, T., Wang, S.,
+  Solar-Lezama, A., Sen, K., Stoica, I. (2025). LiveCodeBench: Holistic and
+  Contamination-Free Evaluation of Large Language Models for Code. ICLR
+  2025. arXiv:2403.07974.
+- Jaiswal, A., Gan, Z., Du, X., Zhang, B., Wang, Z., Yang, Y. (2024).
+  Compressing LLMs: The Truth is Rarely Pure and Never Simple. ICLR 2024.
+  arXiv:2310.01382.
+- Jimenez, C. E., Yang, J., Wettig, A., Yao, S., Pei, K., Press, O.,
+  Narasimhan, K. (2024). SWE-bench: Can Language Models Resolve Real-World
+  GitHub Issues? ICLR 2024. arXiv:2310.06770.
+- Lin, J., Tang, J., Tang, H., Yang, S., Chen, W.-M., Wang, W.-C., Xiao, G.,
+  Dang, X., Gan, C., Han, S. (2024). AWQ: Activation-aware Weight
+  Quantization for LLM Compression and Acceleration. MLSys 2024.
+  arXiv:2306.00978.
+- Liu, J., Xia, C. S., Wang, Y., Zhang, L. (2023). Is Your Code Generated by
+  ChatGPT Really Correct? Rigorous Evaluation of Large Language Models for
+  Code Generation. NeurIPS 2023. arXiv:2305.01210.
+- Panickssery, A., Bowman, S. R., Feng, S. (2024). LLM Evaluators Recognize
+  and Favor Their Own Generations. NeurIPS 2024. arXiv:2404.13076.
+- Patil, S. G., Mao, H., Ji, C. C.-J., Yan, F., Suresh, V., Stoica, I.,
+  Gonzalez, J. E. (2025). The Berkeley Function Calling Leaderboard (BFCL):
+  From Tool Use to Agentic Evaluation of Large Language Models. ICML 2025.
+- Sui, Y., et al. (2025). Stop Overthinking: A Survey on Efficient Reasoning
+  for Large Language Models. arXiv:2503.16419.
+- Wang, P., Li, L., Chen, L., Cai, Z., Zhu, D., Lin, B., Cao, Y., Liu, Q.,
+  Liu, T., Sui, Z. (2024). Large Language Models are not Fair Evaluators.
+  ACL 2024. arXiv:2305.17926.
+- Wang, Y., et al. (2025). Thoughts Are All Over the Place: On the
+  Underthinking of o1-Like LLMs. arXiv:2501.18585.
+- Yang, J., Jimenez, C. E., Wettig, A., Lieret, K., Yao, S., Narasimhan,
+  K. R., Press, O. (2024). SWE-agent: Agent-Computer Interfaces Enable
+  Automated Software Engineering. NeurIPS 2024. arXiv:2405.15793.
+  (mini-SWE-agent: https://github.com/SWE-agent/mini-swe-agent.)
+- Zheng, L., Chiang, W.-L., Sheng, Y., et al. (2023). Judging
+  LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023 Datasets and
+  Benchmarks. arXiv:2306.05685.
+
 ---
 
 *Draft history: created 2026-08-17 (§5 complete; §§1–4, 6–7 skeleton); all
 remaining sections written same day. Revised 2026-08-19: SWE-bench Lite
 board (§4.3), seed replication and the softened LiveCodeBench claim (§4.1,
-§4.5), agent-trajectory judge analysis (§5.4). Citations pending. Tables and
+§4.5), agent-trajectory judge analysis (§5.4), citations filled with a References section. Tables and
 every quantitative claim regenerate via
 `scripts/evaluations/paper_pack.py`.*
