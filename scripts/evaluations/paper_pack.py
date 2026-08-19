@@ -29,21 +29,35 @@ from pathlib import Path
 import agent_ladder_table
 import bfcl_ladder_table
 import code_ladder_table
+import judge_agent_trace_pack
 import reasoning_length_table
+import seed_replication_table
+import swe_ladder_table
 
+from qeval.analysis.agent_trace_pairs import AGENT_SALT
 from qeval.analysis.figures import render_paper_figures
 from qeval.analysis.paper_pack import (
+    AGENT_TRACE_CONTROL,
+    AGENT_TRACE_JUDGE,
+    AGENT_TRACE_SECOND_RATER,
+    AGENT_TRACE_TARGET,
     ALL_SPECS,
     REFERENCE_RUNG,
+    REPLICATION_RUNGS,
+    REPLICATION_SEED,
     RUNGS,
+    SWE_AGENT_SPEC,
+    SWE_RUNGS,
     TRACE_JUDGE,
     TRACE_PACK_BENCHMARK,
     TRACE_SECOND_RATER,
     TRACE_TARGET_COMPARISON,
     build_manifest,
     render_methods_appendix,
+    spec_cells,
 )
 from qeval.analysis.trace_pairs import build_pairs
+from qeval.judges import agent_trace_pack as agent_judge
 from qeval.judges.trace_pack import (
     judge_pairs,
     load_raw_contents,
@@ -107,6 +121,50 @@ def write_trace_section(runs_root: Path, out: Path) -> dict[str, object] | None:
     }
 
 
+def write_agent_trace_section(runs_root: Path, out: Path) -> dict[str, object] | None:
+    """agent_trace_mechanism.md, replayed from the committed agent judge raw
+    log — same no-drift contract as the LCB trace section: the pack rebuilds
+    deterministically, verdicts come only from the log."""
+    import hashlib
+
+    raw_log = out / "agent_trace_pairs" / f"judge_agent_raw.{AGENT_TRACE_JUDGE}.jsonl"
+    if not raw_log.exists():
+        print(f"  note: agent trace mechanism skipped — no raw log at {raw_log}")
+        return None
+    pairs, _counts = judge_agent_trace_pack.build_pack(runs_root, AGENT_SALT)
+    contents = agent_judge.load_raw_contents(raw_log)
+    _, judged = agent_judge.judge_pairs(
+        pairs,
+        lambda call_id, _prompt: contents.get(call_id),
+        trace_chars=36000,
+        pair_chars=30000,
+        annotator=f"judge:{AGENT_TRACE_JUDGE}",
+        date="raw-log-replay",
+    )
+    report = agent_judge.render_agent_judge_report(
+        judged,
+        target_comparison=AGENT_TRACE_TARGET,
+        control_comparison=AGENT_TRACE_CONTROL,
+        judge_identity=f"judge:{AGENT_TRACE_JUDGE} (replayed from {raw_log.name})",
+        judge_note=(
+            "The judge is an independent API model — not a rung of this ladder. "
+            f"Second rater: {AGENT_TRACE_SECOND_RATER}; see the agreement report "
+            "next to the raw logs."
+        ),
+    )
+    (out / "agent_trace_mechanism.md").write_text(report)
+    print(f"wrote {out / 'agent_trace_mechanism.md'}")
+    return {
+        "benchmark": SWE_AGENT_SPEC.benchmark_id,
+        "judge": AGENT_TRACE_JUDGE,
+        "second_rater": AGENT_TRACE_SECOND_RATER,
+        "target_comparison": AGENT_TRACE_TARGET,
+        "control_comparison": AGENT_TRACE_CONTROL,
+        "n_pairs": len(judged),
+        "raw_log_sha256": hashlib.sha256(raw_log.read_bytes()).hexdigest(),
+    }
+
+
 def _git_commit() -> str | None:
     try:
         return (
@@ -137,14 +195,36 @@ def main() -> None:
     print(f"wrote {out / 'reasoning_length.md'}")
     (out / "agent_ladder.md").write_text(agent_ladder_table.build_report(args.runs))
     print(f"wrote {out / 'agent_ladder.md'}")
+    (out / "swe_ladder.md").write_text(swe_ladder_table.build_report(args.runs))
+    print(f"wrote {out / 'swe_ladder.md'}")
+    (out / "seed_replication.md").write_text(seed_replication_table.build_report(args.runs))
+    print(f"wrote {out / 'seed_replication.md'}")
 
     (out / "methods_appendix.md").write_text(render_methods_appendix(args.runs, args.datasets))
     print(f"wrote {out / 'methods_appendix.md'}")
 
     trace_entry = write_trace_section(args.runs, out)
+    agent_trace_entry = write_agent_trace_section(args.runs, out)
 
     manifest = {"git_commit": _git_commit(), **build_manifest(args.runs, args.datasets)}
     manifest["trace_pack"] = trace_entry or "no judge raw log on disk — run judge_trace_pack.py"
+    manifest["agent_trace_pack"] = (
+        agent_trace_entry or "no agent judge raw log — run judge_agent_trace_pack.py"
+    )
+    run_dirs = sorted(p for p in args.runs.iterdir() if p.is_dir())
+    manifest["swe_ladder"] = {
+        rung: [c.run_id for c in spec_cells(run_dirs, SWE_AGENT_SPEC, rung)] for rung in SWE_RUNGS
+    }
+    manifest["seed_replication"] = {
+        "seed": REPLICATION_SEED,
+        "rungs": REPLICATION_RUNGS,
+        "run_ids": sorted(
+            run.name
+            for run in run_dirs
+            if (run / "resolved_config.yaml").exists()
+            and f"seed: {REPLICATION_SEED}" in (run / "resolved_config.yaml").read_text()
+        ),
+    }
     (out / "paper_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"wrote {out / 'paper_manifest.json'}")
 

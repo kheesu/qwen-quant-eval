@@ -57,8 +57,9 @@ class LadderSpec(BaseModel):
     metric: str
     # Held constant across quantizations: lower-bit models inflate
     # chain-of-thought, so an unequal allowance would measure budget rather
-    # than precision.
-    reasoning_budget: int
+    # than precision. None means the board ran unbudgeted (the SWE-bench agent
+    # board, 08-18 §2) — matched exactly, like every budget value.
+    reasoning_budget: int | None
     # None means the board is not subset-selected (the agent task set is
     # evaluated whole, never in thirds).
     subset_contains: str | None
@@ -140,6 +141,38 @@ AGENT_SPEC = LadderSpec(
     harness_profile="calls100-wall1800s-tools200",
 )
 
+
+# The SWE-bench Lite agent board (journal 08-18 §2): the frozen ladder60
+# subset through mini-SWE in per-instance containers, scored by the official
+# harness. Unbudgeted on purpose — recorded as the condition it ran under
+# (08-17 §8 correction) — and identical across rungs, so the board is
+# internally valid. Only four rungs ran (the 21.2 plan).
+SWE_AGENT_SPEC = LadderSpec(
+    benchmark_id="swe_bench_lite_ladder60",
+    label="SWE-bench Lite (60)",
+    metric="task_passed",
+    reasoning_budget=None,
+    subset_contains=None,
+    context_length=131072,
+    binarize_at=None,
+    harness="mini-swe-agent",
+    harness_profile="calls75-wall3600s-tools300",
+)
+SWE_RUNGS = ["BF16", "Q4_K_M", "Q3_K_M", "IQ2_M"]
+
+# The seed replication (journal 08-19 §1/§4): identical conditions at
+# generation.seed=43 for the claim-bearing rungs. Its cells must NEVER pool
+# with the published seed-42 boards — guaranteed by the seed filter.
+REPLICATION_SEED = 43
+REPLICATION_RUNGS = ["BF16", "IQ2_M"]
+
+# The agent trajectory-pack judging condition (journal 08-19 §3; rubric
+# notes/agent_trace_rubric.md): same judges as the LCB pack, blinded
+# both-resolved pairs with the Q4_K_M specificity control.
+AGENT_TRACE_JUDGE = "gpt-5.6-sol"
+AGENT_TRACE_SECOND_RATER = "gpt-5.6-luna"
+AGENT_TRACE_TARGET = "BF16-vs-IQ2_M"
+AGENT_TRACE_CONTROL = "BF16-vs-Q4_K_M"
 
 # The trace-pack judging condition (journal 08-16 §12–14, 08-17): the
 # qualitative mechanism section's benchmark, its annotator of record and
