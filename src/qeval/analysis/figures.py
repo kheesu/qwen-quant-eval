@@ -26,12 +26,21 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from qeval.analysis.ladder import load_example_metadata, pool_metric
+from qeval.analysis.ladder import (
+    at_budget_count,
+    load_example_metadata,
+    paired_mcnemar,
+    pool_metric,
+    select_cells,
+)
 from qeval.analysis.paper_pack import (
     ALL_SPECS,
     BFCL_SPEC,
     REFERENCE_RUNG,
+    REPLICATION_SEED,
     RUNGS,
+    SWE_AGENT_SPEC,
+    SWE_RUNGS,
     LadderSpec,
     filter_bfcl_ast,
     ladder_run_dirs,
@@ -47,6 +56,11 @@ SERIES_COLORS = {
     "livecodebench": "#1baf7a",  # aqua
     "bfcl-v4": "#eda100",  # yellow
 }
+# Categorical slot 5 (magenta), for the SWE-bench agent board — a new entity,
+# never a recycled hue. Validated with slots 1-4 on the light surface
+# (adjacent-pair CVD and normal-vision gates pass); its sub-3:1 contrast
+# obligates the direct value labels the bar figures carry.
+SWE_COLOR = "#e87ba4"
 # Chart chrome (light surface): recessive grid and axes, text in ink tokens.
 INK_PRIMARY = "#0b0b0b"
 INK_SECONDARY = "#52514e"
@@ -288,6 +302,179 @@ def at_budget_figure(boards: list[BoardData], output: Path) -> None:
     _save(fig, output)
 
 
+def swe_board_figure(runs_root: Path, output: Path) -> None:
+    """The SWE-bench board: outcomes flat to 2 bits, process cost is not.
+
+    Two panels, one measure each (never a dual axis): resolve rate, then
+    median model calls with the 75-call step limit drawn as the ceiling the
+    2-bit rung is drifting toward.
+    """
+    import json
+    import statistics
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    run_dirs = ladder_run_dirs(runs_root)
+    rates: dict[str, float] = {}
+    counts: dict[str, tuple[int, int]] = {}
+    steps: dict[str, float] = {}
+    for rung in SWE_RUNGS:
+        cells = spec_cells(run_dirs, SWE_AGENT_SPEC, rung)
+        pooled = pool_metric(cells, SWE_AGENT_SPEC.metric, binarize_at=0.5)
+        if not pooled:
+            continue
+        rates[rung] = sum(pooled.values()) / len(pooled)
+        counts[rung] = (sum(1 for v in pooled.values() if v >= 1.0), len(pooled))
+        calls: list[int] = []
+        for cell in cells:
+            results = cell.run_dir / "agent_results.jsonl"
+            if results.exists():
+                for line in results.read_text().splitlines():
+                    if line.strip():
+                        calls.append(int(json.loads(line).get("model_calls") or 0))
+        steps[rung] = statistics.median(calls) if calls else float("nan")
+    if not rates:
+        return
+
+    rungs = [r for r in SWE_RUNGS if r in rates]
+    xs = range(len(rungs))
+    fig, (ax_rate, ax_steps) = plt.subplots(1, 2, figsize=(6.5, 3.2), facecolor=SURFACE)
+    for ax in (ax_rate, ax_steps):
+        _style_axes(ax)
+        ax.set_xticks(list(xs), rungs, rotation=30, ha="right", fontsize=8)
+
+    ax_rate.bar(list(xs), [rates[r] for r in rungs], width=0.62, color=SWE_COLOR, zorder=2)
+    for x, rung in zip(xs, rungs, strict=True):
+        resolved, n = counts[rung]
+        ax_rate.text(
+            x, rates[rung] + 0.015, f"{resolved}/{n}", ha="center", fontsize=7, color=INK_SECONDARY
+        )
+    ax_rate.set_ylim(0, 0.75)
+    ax_rate.set_ylabel("SWE-bench Lite resolve rate", color=INK_SECONDARY, fontsize=9)
+    ax_rate.set_title(
+        "Outcomes: flat to 2 bits (all pairs null)", color=INK_PRIMARY, fontsize=9, loc="left"
+    )
+
+    limit = 75.0
+    ax_steps.axhline(limit, color=BASELINE, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
+    ax_steps.text(len(rungs) - 0.55, limit - 6, "75-call limit", fontsize=7, color=INK_MUTED)
+    ax_steps.bar(list(xs), [steps[r] for r in rungs], width=0.62, color=SWE_COLOR, zorder=2)
+    for x, rung in zip(xs, rungs, strict=True):
+        ax_steps.text(
+            x, steps[rung] + 1.5, f"{steps[rung]:.0f}", ha="center", fontsize=7, color=INK_SECONDARY
+        )
+    ax_steps.set_ylim(0, 80)
+    ax_steps.set_ylabel("median model calls per instance", color=INK_SECONDARY, fontsize=9)
+    ax_steps.set_title(
+        "Process: 2 bits pays ~1.5× the steps", color=INK_PRIMARY, fontsize=9, loc="left"
+    )
+    fig.suptitle(
+        "SWE-bench Lite (60 instances): parity in outcomes, a tax in motion",
+        color=INK_PRIMARY,
+        fontsize=11,
+        x=0.01,
+        ha="left",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    _save(fig, output)
+
+
+def seed_stability_figure(runs_root: Path, output: Path) -> None:
+    """The replication: the outcome gap moves with the seed; the mechanism
+    (at-budget rate) does not. Rung identity: BF16 in ink, IQ2_M in the
+    LiveCodeBench series hue — both panels are LiveCodeBench."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    lcb = next(s for s in ALL_SPECS if s.benchmark_id == "livecodebench")
+    run_dirs = ladder_run_dirs(runs_root)
+    seeds = [42, REPLICATION_SEED]
+    rung_colors = {"BF16": INK_SECONDARY, "IQ2_M": SERIES_COLORS["livecodebench"]}
+
+    pooled: dict[tuple[int, str], dict[str, float]] = {}
+    at_budget: dict[tuple[int, str], tuple[int, int]] = {}
+    for seed in seeds:
+        for rung in rung_colors:
+            cells = select_cells(
+                run_dirs,
+                benchmark=lcb.benchmark_id,
+                seed=seed,
+                reasoning_budget=lcb.reasoning_budget,
+                subset_contains=lcb.subset_contains,
+                quantization=rung,
+                context_length=lcb.context_length,
+            )
+            board = pool_metric(cells, lcb.metric, binarize_at=lcb.binarize_at)
+            if not board:
+                continue
+            pooled[(seed, rung)] = board
+            at_budget[(seed, rung)] = (at_budget_count(cells), len(board))
+    if len(pooled) < 4:
+        return
+
+    fig, (ax_gap, ax_mech) = plt.subplots(1, 2, figsize=(6.5, 3.2), facecolor=SURFACE)
+    for ax in (ax_gap, ax_mech):
+        _style_axes(ax)
+
+    for rung, color in rung_colors.items():
+        ys = [sum(pooled[(s, rung)].values()) / len(pooled[(s, rung)]) for s in seeds]
+        ax_gap.plot(
+            [0, 1],
+            ys,
+            color=color,
+            linewidth=2,
+            marker="o",
+            markersize=5,
+            markeredgecolor=SURFACE,
+            markeredgewidth=1,
+        )
+        ax_gap.text(1.06, ys[-1], rung, fontsize=8, color=INK_SECONDARY, va="center")
+    for i, seed in enumerate(seeds):
+        result = paired_mcnemar(pooled[(seed, "BF16")], pooled[(seed, "IQ2_M")], str(seed))
+        ax_gap.text(
+            i,
+            0.735,
+            f"p = {result.p_value:.4f}",
+            ha="center",
+            fontsize=7,
+            color=INK_MUTED,
+        )
+    ax_gap.set_xticks([0, 1], [f"seed {s}" for s in seeds], fontsize=8)
+    ax_gap.set_xlim(-0.25, 1.45)
+    ax_gap.set_ylim(0.7, 1.0)
+    ax_gap.set_ylabel("LiveCodeBench pass@1", color=INK_SECONDARY, fontsize=9)
+    ax_gap.set_title(
+        "The outcome gap moves with the seed", color=INK_PRIMARY, fontsize=9, loc="left"
+    )
+
+    width = 0.36
+    for offset, (rung, color) in zip((-width / 2, width / 2), rung_colors.items(), strict=True):
+        values = [100 * at_budget[(s, rung)][0] / at_budget[(s, rung)][1] for s in seeds]
+        positions = [i + offset for i in range(len(seeds))]
+        ax_mech.bar(positions, values, width=width - 0.03, color=color, zorder=2, label=rung)
+        for x, value in zip(positions, values, strict=True):
+            ax_mech.text(x, value + 2, f"{value:.0f}", ha="center", fontsize=7, color=INK_SECONDARY)
+    ax_mech.set_xticks(range(len(seeds)), [f"seed {s}" for s in seeds], fontsize=8)
+    ax_mech.set_ylim(0, 100)
+    ax_mech.set_ylabel("% of items at thinking budget", color=INK_SECONDARY, fontsize=9)
+    ax_mech.set_title("The mechanism does not", color=INK_PRIMARY, fontsize=9, loc="left")
+    ax_mech.legend(frameon=False, fontsize=8, labelcolor=INK_SECONDARY, loc="upper left")
+    fig.suptitle(
+        "Seed replication: fragile significance, invariant cause",
+        color=INK_PRIMARY,
+        fontsize=11,
+        x=0.01,
+        ha="left",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    _save(fig, output)
+
+
 def _save(fig: Any, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output.with_suffix(".png"), dpi=200, facecolor=SURFACE)
@@ -310,4 +497,12 @@ def render_paper_figures(runs_root: Path, datasets_root: Path, output_dir: Path)
         path = output_dir / name
         render(plotted, path)
         outputs.append(path.with_suffix(".png"))
+    for name, render_from_runs in (
+        ("swe_agent_board", swe_board_figure),
+        ("seed_stability", seed_stability_figure),
+    ):
+        path = output_dir / name
+        render_from_runs(runs_root, path)
+        if path.with_suffix(".png").exists():
+            outputs.append(path.with_suffix(".png"))
     return outputs
