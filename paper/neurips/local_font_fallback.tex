@@ -1,0 +1,9 @@
+% Font fallback for THIS build machine only: its TeX Live lacks the Times
+% (ptm) metrics the NeurIPS style selects. On a full TeX Live install this
+% file is a no-op (ptmr8t resolves and Times is used, as NeurIPS requires).
+% Camera-ready must be built on a full install.
+\IfFileExists{ptmr8t.tfm}{}{%
+  \usepackage{lmodern}%
+  \renewcommand{\rmdefault}{lmr}%
+  \typeout{NOTE: Times metrics absent; built with Latin Modern fallback.}%
+}

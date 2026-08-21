@@ -59,3 +59,10 @@ datasets/prepared/*/swe_bench_lite_*.jsonl
 
 # Agent tool scratch (git worktrees created by Claude Code)
 .claude/worktrees/
+paper/neurips/*.pdf
+paper/neurips/*.aux
+paper/neurips/*.log
+paper/neurips/*.out
+paper/neurips/*.bbl
+paper/neurips/*.blg
+paper/neurips/figures/
