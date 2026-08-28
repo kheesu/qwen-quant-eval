@@ -59,6 +59,9 @@ datasets/prepared/*/swe_bench_lite_*.jsonl
 
 # Agent tool scratch (git worktrees created by Claude Code)
 .claude/worktrees/
+
+# Worktree for the `results` orphan branch (scripts/sync_results.sh)
+.results_sync/
 paper/neurips/*.pdf
 paper/neurips/*.aux
 paper/neurips/*.log

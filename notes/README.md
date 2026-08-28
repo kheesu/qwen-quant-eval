@@ -14,6 +14,7 @@ us) can pick up the thread.
   is the part that's expensive to reconstruct later.
 
 ## Index
+- [2026-08-28](journal/2026-08-28.md) — cross-machine results sync: `results` orphan branch + scripts/sync_results.sh (per-run tar.zst; 100 MB blob limit and GPQA-leak constraints)
 - [2026-08-21](journal/2026-08-21.md) — NeurIPS conversion (11-page build vs neurips_2026.sty, Times-fallback caveat) + the SWE-board and seed-stability figures
 - [2026-07-17](journal/2026-07-17.md) — repo bootstrap (README, license)
 - [2026-07-18](journal/2026-07-18.md) — Stage 1 infrastructure (W1–W9)
