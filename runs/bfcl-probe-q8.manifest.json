@@ -1,0 +1,14 @@
+{
+  "benchmarks": {
+    "bfcl-v4": {
+      "run_id": "20260810T221219Z__qwen36-q8-llama-cpp__bfcl-v4__f0c6403c",
+      "state": "COMPLETED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_q8_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8130"
+  ],
+  "suite_config": "/tmp/claude-1111/-work-heesu-qwen-quant-eval/e34657fd-5fb0-4c2d-be6f-e14615929795/scratchpad/bfcl_probe_suite.yaml",
+  "suite_id": "bfcl-probe"
+}

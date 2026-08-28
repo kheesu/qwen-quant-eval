@@ -1,0 +1,14 @@
+{
+  "benchmarks": {
+    "livecodebench": {
+      "run_id": "20260812T004025Z__qwen36-iq2m-bigctx-llama-cpp__livecodebench__8ff586d6",
+      "state": "COMPLETED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_iq2m_bigctx_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8151"
+  ],
+  "suite_config": "configs/benchmark_suites/lcb_bigbudget_third1.yaml",
+  "suite_id": "lcb-bigbudget-third1"
+}

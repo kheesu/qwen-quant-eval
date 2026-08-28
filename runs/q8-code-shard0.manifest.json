@@ -1,0 +1,18 @@
+{
+  "benchmarks": {
+    "humaneval-plus": {
+      "run_id": "",
+      "state": "FAILED"
+    },
+    "livecodebench": {
+      "run_id": "",
+      "state": "FAILED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_q8_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8080"
+  ],
+  "suite_config": "configs/benchmark_suites/code_shard0.yaml",
+  "suite_id": "code-shard0"
+}

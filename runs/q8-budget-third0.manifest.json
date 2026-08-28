@@ -1,0 +1,22 @@
+{
+  "benchmarks": {
+    "humaneval-plus": {
+      "run_id": "20260809T120214Z__qwen36-q8-llama-cpp__humaneval-plus__8f531c0b",
+      "state": "COMPLETED"
+    },
+    "livecodebench": {
+      "run_id": "20260809T140721Z__qwen36-q8-llama-cpp__livecodebench__75047a86",
+      "state": "COMPLETED"
+    },
+    "mbpp-plus": {
+      "run_id": "20260809T122928Z__qwen36-q8-llama-cpp__mbpp-plus__ede65665",
+      "state": "COMPLETED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_q8_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8100"
+  ],
+  "suite_config": "configs/benchmark_suites/code_third0.yaml",
+  "suite_id": "code-third0"
+}

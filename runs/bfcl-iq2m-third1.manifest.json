@@ -1,0 +1,14 @@
+{
+  "benchmarks": {
+    "bfcl-v4": {
+      "run_id": "20260811T163306Z__qwen36-iq2m-llama-cpp__bfcl-v4__83940a14",
+      "state": "COMPLETED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_iq2m_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8141"
+  ],
+  "suite_config": "configs/benchmark_suites/bfcl_third1.yaml",
+  "suite_id": "bfcl-third1"
+}

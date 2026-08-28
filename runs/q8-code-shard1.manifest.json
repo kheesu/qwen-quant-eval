@@ -1,0 +1,14 @@
+{
+  "benchmarks": {
+    "mbpp-plus": {
+      "run_id": "",
+      "state": "FAILED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_q8_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8081"
+  ],
+  "suite_config": "configs/benchmark_suites/code_shard1.yaml",
+  "suite_id": "code-shard1"
+}

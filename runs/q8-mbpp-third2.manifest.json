@@ -1,0 +1,14 @@
+{
+  "benchmarks": {
+    "mbpp-plus": {
+      "run_id": "20260803T013435Z__qwen36-q8-llama-cpp__mbpp-plus__7a60ad15",
+      "state": "COMPLETED"
+    }
+  },
+  "experiment_config": "configs/experiments/qwen36_q8_llama_cpp.yaml",
+  "overrides": [
+    "engine.endpoint=http://127.0.0.1:8097"
+  ],
+  "suite_config": "configs/benchmark_suites/mbpp_third2.yaml",
+  "suite_id": "mbpp-third2"
+}
