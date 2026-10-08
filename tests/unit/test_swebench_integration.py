@@ -43,6 +43,23 @@ BUDGET = AgentBudget(
 IMAGE = "docker.io/swebench/sweb.eval.x86_64.repo_1776_x-1:latest"
 
 
+def _patch_agent_process(monkeypatch, fake_run) -> None:  # noqa: ANN001
+    """Route the adapter's process launch through a `subprocess.run`-shaped
+    fake: a CompletedProcess is a normal exit, a raised TimeoutExpired is the
+    backstop firing. The adapter itself launches via Popen in its own process
+    group (so a backstop kills uv AND the mini child), which is why the seam is
+    `_run_agent_process` rather than `subprocess.run`."""
+
+    def shim(cmd, *, env, cwd, timeout):  # noqa: ANN001, ANN202
+        try:
+            proc = fake_run(cmd, env=env, cwd=cwd, timeout=timeout)
+        except sp.TimeoutExpired as exc:
+            return -1, str(exc.output or ""), str(exc.stderr or ""), True
+        return proc.returncode, proc.stdout or "", proc.stderr or "", False
+
+    monkeypatch.setattr("qeval.agents.mini_swe._run_agent_process", shim)
+
+
 def _swebench_task(tmp_path: Path | None = None, **metadata_overrides: Any) -> AgentTask:
     metadata: dict[str, Any] = {
         "validator": "swe-bench",
@@ -186,7 +203,7 @@ def _run_container_task(tmp_path: Path, monkeypatch, submission: str):  # noqa: 
         (Path(kwargs["cwd"]) / "mini_swe_trajectory.json").write_text(json.dumps(native))
         return sp.CompletedProcess(cmd, 0, "", "")
 
-    monkeypatch.setattr("qeval.agents.mini_swe.subprocess.run", fake_run)
+    _patch_agent_process(monkeypatch, fake_run)
     result, _ = harness.run(
         _swebench_task(),
         EngineSection(manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1"),

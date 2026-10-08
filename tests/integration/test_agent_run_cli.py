@@ -425,3 +425,80 @@ def test_reference_loop_reports_engine_error_not_invalid_calls() -> None:
     assert result.termination_reason == "engine_error"
     assert trajectory.termination_reason == "engine_error"
     assert result.model_calls == 0, "a failed transport is not a model call"
+
+
+def _fixture_task_ids() -> list[str]:
+    return [orjson.loads(line)["id"] for line in TASKS.read_bytes().splitlines() if line.strip()]
+
+
+def test_subset_ids_file_selects_tasks_and_is_recorded_as_the_subset_condition(
+    tmp_path: Path,
+    monkeypatch,  # noqa: ANN001
+) -> None:
+    """A 500-instance board runs as committed shards. The shard must filter the
+    tasks AND land in the resolved config's benchmark.subset_ids_file, so the
+    shards keep one benchmark id and pool via the `subset` dimension — exactly
+    how the code benchmarks' thirds already work."""
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setenv("QEVAL_RUN_ROOT", str(run_root))
+    ids = _fixture_task_ids()
+    wanted = [ids[0], ids[-1]]
+    subset = tmp_path / "shard_00.json"
+    subset.write_text(orjson.dumps({"name": "shard_00", "ids": wanted}).decode())
+
+    runner.invoke(
+        app,
+        [
+            "agent",
+            "run",
+            "--harness",
+            str(HARNESS_CONFIG),
+            "--benchmark",
+            str(TASKS),
+            "--experiment",
+            str(SMOKE_EXPERIMENT),
+            "--subset-ids-file",
+            str(subset),
+        ],
+    )
+    (run_dir,) = list(run_root.iterdir())
+    agent_results = [
+        orjson.loads(line) for line in (run_dir / "agent_results.jsonl").read_bytes().splitlines()
+    ]
+    assert [r["task_id"] for r in agent_results] == wanted
+    resolved = yaml.safe_load((run_dir / "resolved_config.yaml").read_text())
+    assert resolved["benchmark"]["subset_ids_file"] == str(subset)
+    assert resolved["benchmark"]["max_samples"] is None
+
+
+def test_stale_subset_ids_fail_before_anything_runs(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """An id-list that only partly matches would silently shrink the cell,
+    and a shrunken shard pools into the board looking like every other."""
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setenv("QEVAL_RUN_ROOT", str(run_root))
+    subset = tmp_path / "stale.json"
+    subset.write_text(
+        orjson.dumps({"ids": [_fixture_task_ids()[0], "no-such-task-anywhere"]}).decode()
+    )
+    result = runner.invoke(
+        app,
+        [
+            "agent",
+            "run",
+            "--harness",
+            str(HARNESS_CONFIG),
+            "--benchmark",
+            str(TASKS),
+            "--experiment",
+            str(SMOKE_EXPERIMENT),
+            "--subset-ids-file",
+            str(subset),
+        ],
+    )
+    assert result.exit_code == 1
+    assert "no-such-task-anywhere" in result.output
+    assert list(run_root.iterdir()) == []

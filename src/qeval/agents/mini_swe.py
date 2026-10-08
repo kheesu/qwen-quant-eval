@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import shutil
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -75,6 +77,108 @@ def _docker_image(task: AgentTask | None) -> str | None:
         return None
     image = task.metadata.get("image")
     return str(image) if image else None
+
+
+def sampler_model_kwargs(
+    generation: GenerationSection, model_endpoint: EngineSection | None = None
+) -> dict[str, Any]:
+    """litellm kwargs that carry the experiment's generation settings into every
+    model call mini-SWE-agent makes.
+
+    Until 2026-10-08 nothing from ``generation`` except the reasoning budget
+    reached mini, so every agent cell recorded before then — the fixture
+    ladder, the SWE-bench pilots and the ladder60 board — ran at llama-server's
+    own sampling defaults (temperature 0.8, top_k 40, top_p 0.95, min_p 0.05)
+    with no per-call output cap, whatever its ``resolved_config.yaml`` says.
+    The single-shot path never had this gap (engines/openai_http.py builds the
+    request from ``generation`` directly); the agent path does now too.
+
+    Two routing rules, both learned the hard way:
+
+    - Standard OpenAI fields (temperature, top_p, seed, max_tokens, the two
+      OpenAI penalties) go top-level; litellm forwards them for the ``openai/``
+      provider.
+    - Everything else goes in ``extra_body``, which litellm copies verbatim
+      into the request JSON. mini's own swebench.yaml sets ``drop_params:
+      true``, so an unrecognised top-level kwarg is silently DROPPED rather
+      than rejected — a top-level ``top_k`` would vanish without a trace.
+
+    ``drop_params``/``parallel_tool_calls`` are mini's swebench.yaml defaults,
+    restated because this block replaces that file's ``model_kwargs``.
+    """
+    kwargs: dict[str, Any] = {
+        "drop_params": True,
+        "parallel_tool_calls": True,
+        # litellm's own default is 600 s. A 27B model decoding at ~13 tok/s on
+        # two 48 GB cards cannot finish a >7.8k-token call inside that, and
+        # mini's retry wrapper then re-sends the same prompt (same seed, same
+        # long answer) up to 10 times: 2026-10-08, seed-42 shard_00, task
+        # django-15128 burned its whole hour this way, and every task after it
+        # was starved by the orphan it left behind. Same budget as the
+        # single-shot path (engine.request_timeout_seconds).
+        "timeout": (
+            model_endpoint.request_timeout_seconds if model_endpoint is not None else 300.0
+        ),
+        "temperature": generation.temperature,
+        "top_p": generation.top_p,
+        "seed": generation.seed,
+        "max_tokens": generation.max_output_tokens,
+    }
+    for key in ("presence_penalty", "frequency_penalty"):
+        value = getattr(generation, key)
+        if value is not None:
+            kwargs[key] = value
+    # Same spelling split as OpenAIHTTPTransport: llama.cpp parses
+    # `repeat_penalty`, vLLM/MLX parse `repetition_penalty`.
+    engine_kind = model_endpoint.engine_kind if model_endpoint is not None else "llama_cpp"
+    repetition_key = "repeat_penalty" if engine_kind == "llama_cpp" else "repetition_penalty"
+    extra_body: dict[str, Any] = {}
+    for key, value in (
+        ("top_k", generation.top_k),
+        ("min_p", generation.min_p),
+        (repetition_key, generation.repetition_penalty),
+        ("reasoning_budget_tokens", generation.reasoning_budget_tokens),
+    ):
+        # None means "omit so the engine default applies" (schemas.py); an
+        # explicit 0 or 1.0 is a real value and is sent.
+        if value is not None:
+            extra_body[key] = value
+    if extra_body:
+        kwargs["extra_body"] = extra_body
+    return kwargs
+
+
+def _run_agent_process(
+    cmd: list[str], *, env: dict[str, str], cwd: str, timeout: float
+) -> tuple[int, str, str, bool]:
+    """Run the agent command to completion or to ``timeout``, returning
+    ``(returncode, stdout, stderr, timed_out)``.
+
+    The command is ``uv run ... mini ...``: uv spawns mini as a *child* and
+    waits. ``subprocess.run(timeout=...)`` only SIGKILLs the direct child, so
+    on a backstop timeout the python mini process survived, reparented to
+    init, and kept retrying its stuck model call against the engine — one
+    orphan starved every later task in the run (2026-10-08, seed-42 shard_00).
+    The agent therefore runs in its own session (= its own process group) and
+    the timeout kills the whole group.
+    """
+    proc = subprocess.Popen(  # noqa: S603
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        cwd=cwd,
+        start_new_session=True,
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return proc.returncode, stdout or "", stderr or "", False
+    except subprocess.TimeoutExpired:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+        stdout, stderr = proc.communicate()
+        return -1, stdout or "", stderr or "", True
 
 
 class MiniSWEAgentHarness:
@@ -156,16 +260,10 @@ class MiniSWEAgentHarness:
                 overrides.setdefault("model", {})["model_name"] = (
                     f"openai/{model_endpoint.api_model}"
                 )
-        reasoning_budget = generation.reasoning_budget_tokens if generation is not None else None
-        if reasoning_budget is not None:
-            # extra_body, not a bare model kwarg: litellm forwards extra_body
-            # verbatim into the request JSON, which is exactly how the
-            # single-shot path sends this field (engines/openai_http.py). An
-            # unrecognised top-level kwarg would instead risk litellm raising
-            # UnsupportedParamsError, which mini treats as a fatal abort.
-            overrides.setdefault("model", {})["model_kwargs"] = {
-                "extra_body": {"reasoning_budget_tokens": reasoning_budget}
-            }
+        if generation is not None:
+            overrides.setdefault("model", {})["model_kwargs"] = sampler_model_kwargs(
+                generation, model_endpoint
+            )
         return overrides
 
     def write_overrides(
@@ -366,8 +464,6 @@ class MiniSWEAgentHarness:
                 "configs/harnesses/mini_swe_agent.yaml` and `cd infra/mini_swe_agent && "
                 "uv sync --locked` first (spec section 2: never triggered implicitly)."
             )
-        import os
-
         image = _docker_image(task)
         if image is not None:
             problem = _docker_image_problem(image)
@@ -404,25 +500,16 @@ class MiniSWEAgentHarness:
         # API, so FilesystemSandbox's escape guards do not constrain it at all.
         # Without this the agent runs arbitrary bash in the repository checkout,
         # next to the git tree, the model weights and every run artifact.
-        timed_out = False
-        try:
-            proc = subprocess.run(  # noqa: S603
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=budget.wall_time_seconds + _OUTER_TIMEOUT_GRACE_SECONDS,
-                env=env,
-                cwd=str(sandbox_root),
-                check=False,
-            )
-            returncode, stdout, stderr = proc.returncode, proc.stdout or "", proc.stderr or ""
-        except subprocess.TimeoutExpired as exc:
+        returncode, stdout, stderr, timed_out = _run_agent_process(
+            cmd,
+            env=env,
+            cwd=str(sandbox_root),
+            timeout=budget.wall_time_seconds + _OUTER_TIMEOUT_GRACE_SECONDS,
+        )
+        if timed_out:
             # Previously this propagated and failed the entire run — one wedged
             # task would discard every other task's result. It is an outcome for
             # this task, not an error for the run.
-            timed_out = True
-            returncode = -1
-            stdout, stderr = _as_text(exc.stdout), _as_text(exc.stderr)
             limitations.append(
                 f"outer wall-clock backstop fired at "
                 f"{budget.wall_time_seconds + _OUTER_TIMEOUT_GRACE_SECONDS:.0f}s "

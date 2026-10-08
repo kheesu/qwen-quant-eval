@@ -50,8 +50,14 @@ QWEN_EXPERIMENTS = [
 # budget is the only thing that was allowed to change.
 OFF_CONDITION_EXPERIMENTS = ["qwen36_iq2m_bigctx_llama_cpp.yaml"]
 
+# The 2026-10-08 final SWE-bench Verified baseline. Greedy was considered for
+# determinism and rejected; it must stay on the preset like everything else.
+FINAL_EXPERIMENTS = ["final_bf16_llama_cpp.yaml"]
 
-@pytest.mark.parametrize("config_name", QWEN_EXPERIMENTS + OFF_CONDITION_EXPERIMENTS)
+
+@pytest.mark.parametrize(
+    "config_name", QWEN_EXPERIMENTS + OFF_CONDITION_EXPERIMENTS + FINAL_EXPERIMENTS
+)
 def test_experiment_uses_the_official_coding_preset(config_name: str) -> None:
     resolved = resolve_experiment_config(REPO_ROOT / "configs" / "experiments" / config_name)
     generation = resolved.generation

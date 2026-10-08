@@ -1,0 +1,127 @@
+# FINAL-RUN baseline: Qwen3.6-27B BF16 GGUF (Unsloth) on llama.cpp CUDA for
+# the SWE-bench Verified board (prepared 2026-10-08).
+#
+# This is a deliberately SEPARATE condition from every run before it, marked
+# in two independent ways — never rely on just one:
+#   1. experiment.name `final-bf16-llama-cpp` (prefix of every run dir) and
+#      tags `final` + `baseline`,
+#   2. the condition itself: benchmark id `swe-bench-verified` (a new prepared
+#      directory, not Lite).
+# None of the paper's ladder cells can pool with these runs.
+#
+# Sampler: the Qwen3.6-27B card's thinking-mode coding preset, identical to
+# every ladder experiment (qwen36_*_llama_cpp.yaml) and enforced by
+# tests/unit/test_sampling_preset.py. Greedy decoding was considered for
+# determinism and rejected (2026-10-08): the card warns it "can lead to
+# performance degradation and endless repetitions", and journal 08-03
+# measured 48% degenerate loops on MBPP+ under it. Determinism rests on the
+# fixed seed. NOTE: as of 2026-10-08 these settings actually reach
+# mini-SWE-agent (qeval.agents.mini_swe.sampler_model_kwargs); every agent
+# cell before that date ran at llama-server's own defaults (temp 0.8 / top_k
+# 40 / top_p 0.95 / min_p 0.05, no per-call max_tokens) regardless of what its
+# resolved_config.yaml recorded — see notes/journal/2026-10-08.md. So this is
+# the first agent board on the recorded preset; the sampler IS a condition
+# dimension now (qeval.suites.matrix.sampler_label) and the archived agent
+# cells carry a mislabelled one.
+#
+# Hardware: this host (sirius) has 48 GB cards, not spica's 96 GB. BF16 is
+# ~54 GB of weights and must be split across two GPUs (layer split, selected by
+# CUDA_VISIBLE_DEVICES in the launcher — by UUID, because CUDA's default device
+# order on this mixed Ada/A6000 box does NOT match nvidia-smi's indices).
+#
+# Run via scripts/evaluations/run_final_swebench_verified.sh (preflight-gated),
+# or by hand:
+#   uv run qeval agent run \
+#     --harness configs/harnesses/mini_swe_agent_swebench.yaml \
+#     --benchmark datasets/prepared/swe-bench-verified/tasks.jsonl \
+#     --subset-ids-file datasets/prepared/swe-bench-verified/subsets/shard_00.json \
+#     --experiment configs/experiments/final_bf16_llama_cpp.yaml \
+#     --set engine.endpoint=http://127.0.0.1:8281
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: final-bf16-llama-cpp
+  description: >-
+    FINAL baseline — BF16 GGUF on llama.cpp CUDA, official coding preset,
+    SWE-bench Verified through mini-SWE-agent. Separate condition from all
+    prior runs.
+  seed: 42
+  tags:
+    - final
+    - baseline
+    - real-engine
+    - llama-cpp
+    - gguf
+    - bf16
+    - swe-bench-verified
+
+# Identical to configs/experiments/qwen36_bf16_llama_cpp.yaml: the same two
+# Unsloth BF16 shards, verified by hash against the registered manifest.
+model:
+  manifest_id: qwen36-27b-gguf-bf16
+  local_path: qwen36-27b-gguf-bf16/BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf
+  expected_sha256: 897fb005062c86d71d86b4aabc702af46e2c2c81643bad3a77ce2bb5745b73f1
+  format: gguf
+  quantization: BF16
+  tokenizer_source: embedded
+  revision: "82d411acf4a06cfb8d9b073a5211bf410bfc29bf"
+
+# `agent run` replaces this section with the task set it actually drives
+# (benchmark id = the task file's parent directory, `swe-bench-verified`), so
+# the benchmark recorded in the run is the one evaluated. This is the default
+# target so that a plain `qeval config resolve` on this file shows the intent.
+benchmark:
+  id: swe-bench-verified
+  dataset_path: datasets/prepared/swe-bench-verified/tasks.jsonl
+  split: test
+  max_samples: null
+
+generation:
+  mode: chat
+  # Qwen3.6-27B card, "thinking mode, precise coding tasks" — must match the
+  # ladder experiments exactly (see qwen36_q8_llama_cpp.yaml for the history).
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
+  seed: 42
+  # Same output budget and context as every ladder cell (the only budget at
+  # which nothing is truncated for budget reasons, journal 08-03). Reaches
+  # mini as a per-call max_tokens; the ladder cells before 2026-10-08 had no
+  # per-call cap at all.
+  max_output_tokens: 126976
+  stop: []
+  context_length: 131072
+  # `agent run` drives one task at a time, so one server slot is all that is
+  # ever used; extra slots would only multiply the KV reservation. At
+  # ~0.065 MB/token: 131072 x 1 slot = 8.5 GB KV + ~54 GB weights = ~63 GB,
+  # split across two 48 GB cards. (Three slots = 80 GB, too tight here.)
+  concurrency: 1
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+  # Unbudgeted, like every SWE-bench cell so far (journal 08-18 §2), so the
+  # recorded generation condition matches ladder60 apart from the per-call
+  # max_tokens that now actually reaches the agent.
+  reasoning_budget_tokens: null
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

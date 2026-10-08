@@ -14,6 +14,7 @@ us) can pick up the thread.
   is the part that's expensive to reconstruct later.
 
 ## Index
+- [2026-10-08](journal/2026-10-08.md) — **final-run prep on sirius (not launched): SWE-bench Verified fetched+sharded, BF16 final experiment on the official preset (greedy considered, withdrawn), UUID-pinned 2-GPU launcher, 3 seeds (42/43/44) as independent boards; launched on a 10% subset (shard_00 × 3 seeds); **first real run wedged at task 18 — litellm's 600 s default timeout + the backstop orphaning mini (§6), both fixed, run quarantined under runs/invalidated/, relaunched 03:38 UTC**; **finding: no agent cell ever received the sampler — all ran at llama-server defaults (temp 0.8), fixed + `sampler` is now a condition dimension**; Terminal-Bench dropped from scope
 - [2026-08-28](journal/2026-08-28.md) — cross-machine results sync: `results` orphan branch + scripts/sync_results.sh (per-run tar.zst; 100 MB blob limit and GPQA-leak constraints)
 - [2026-08-21](journal/2026-08-21.md) — NeurIPS conversion (11-page build vs neurips_2026.sty, Times-fallback caveat) + the SWE-board and seed-stability figures
 - [2026-07-17](journal/2026-07-17.md) — repo bootstrap (README, license)

@@ -10,6 +10,7 @@ configs, and never by discovering dimensions that weren't explicitly listed.
 from __future__ import annotations
 
 import itertools
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
 
@@ -116,6 +117,12 @@ CONDITION_DIMENSIONS = (
     # changes which items it is asked about — neither is incidental tuning.
     "reasoning_budget",
     "subset",
+    # The decoding setup. Temperature/top-p/top-k change what the model emits
+    # at least as much as a thinking budget does (greedy decoding alone moved
+    # MBPP+ by 23 points, journal 08-03), yet until 2026-10-08 a greedy run and
+    # a preset run of the same benchmark shared a condition_id. See
+    # sampler_label for the canonical value.
+    "sampler",
 )
 
 PAIRING_DIMENSIONS = (
@@ -125,6 +132,35 @@ PAIRING_DIMENSIONS = (
     "prompt_version",
     "sampling_seed",
 )
+
+
+def sampler_label(generation: Mapping[str, Any]) -> str:
+    """Canonical label of a resolved ``generation`` section's decoding setup,
+    e.g. ``t0.6-p0.95-k20-m0-pp0-rp1`` for the Qwen coding preset.
+
+    Temperature 0 is ``greedy`` regardless of the other knobs: at temperature 0
+    llama.cpp (and vLLM) take the argmax, so top-k/min-p/penalties cannot
+    change the output and must not split one condition into several. Unset
+    knobs (``None`` = engine default) are omitted from the label, which keeps
+    runs that never set them distinct from runs that pinned them — an engine
+    default is a hidden input, not the same thing as an explicit value.
+    """
+    temperature = generation.get("temperature")
+    if temperature is not None and float(temperature) == 0.0:
+        return "greedy"
+    parts = [f"t{temperature:g}" if temperature is not None else "t?"]
+    for prefix, key in (
+        ("p", "top_p"),
+        ("k", "top_k"),
+        ("m", "min_p"),
+        ("pp", "presence_penalty"),
+        ("fp", "frequency_penalty"),
+        ("rp", "repetition_penalty"),
+    ):
+        value = generation.get(key)
+        if value is not None:
+            parts.append(f"{prefix}{value:g}")
+    return "-".join(parts)
 
 
 def condition_id(condition: dict[str, Any]) -> str:

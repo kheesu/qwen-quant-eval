@@ -870,6 +870,18 @@ def agent_validate(harness: Path = typer.Option(..., "--harness", exists=True)) 
         raise typer.Exit(code=1)
 
 
+def _load_subset_ids(path: Path) -> set[str]:
+    """The ids of a frozen subset file (scripts/freeze_subset.py /
+    prepare_swe_bench_lite.py shard|freeze): ``{"ids": [...]}``."""
+    import json
+
+    doc = json.loads(path.read_text())
+    ids = doc.get("ids") if isinstance(doc, dict) else None
+    if not isinstance(ids, list) or not ids:
+        raise ConfigError(f"subset id-list {path} has no non-empty 'ids' list")
+    return {str(i) for i in ids}
+
+
 def _archive_harness_artifacts(sandbox_root: Path, run_dir: Path, task_id: str) -> None:
     """Copy a harness's own artifacts out of the sandbox before it is destroyed.
 
@@ -898,6 +910,17 @@ def agent_run(
     experiment: Path = typer.Option(..., "--experiment", exists=True),
     set_: list[str] = typer.Option([], "--set"),
     max_tasks: int | None = typer.Option(None, "--max-tasks"),
+    subset_ids_file: Path | None = typer.Option(
+        None,
+        "--subset-ids-file",
+        exists=True,
+        help=(
+            "Frozen JSON id-list (datasets/prepared/<benchmark>/subsets/*.json): run only "
+            "these tasks, recorded as the run's `subset` condition. Applied before "
+            "--max-tasks. This is how a 500-instance board runs as shards that pool "
+            "back into one benchmark id, instead of as differently-named task files."
+        ),
+    ),
 ) -> None:
     """Run every task in `benchmark` through `harness`, sharing the base
     experiment's model/engine/telemetry settings. Reuses the same Run state
@@ -926,6 +949,19 @@ def agent_run(
         raise typer.Exit(code=1) from exc
 
     tasks = [AgentTask.model_validate(r) for r in read_jsonl(benchmark)]
+    if subset_ids_file is not None:
+        wanted = _load_subset_ids(subset_ids_file)
+        tasks = [task for task in tasks if task.id in wanted]
+        # Fail loud, not small: a stale id-list that matches only some tasks
+        # would silently shrink the cell, and a shrunken cell pools into the
+        # board looking like every other shard.
+        missing = sorted(wanted - {task.id for task in tasks})
+        if missing:
+            err_console.print(
+                f"[red]{len(missing)} id(s) in {subset_ids_file} are not in {benchmark}: "
+                f"{missing[:5]}{' ...' if len(missing) > 5 else ''}[/red]"
+            )
+            raise typer.Exit(code=1)
     if max_tasks is not None:
         tasks = tasks[:max_tasks]
 
@@ -940,6 +976,7 @@ def agent_run(
                 id=agent_benchmark_id(benchmark),
                 dataset_path=str(benchmark),
                 max_samples=max_tasks,
+                subset_ids_file=str(subset_ids_file) if subset_ids_file is not None else None,
             ),
             "harness": harness_config.harness_id,
             # The limits are part of the condition: a step_limit=3 probe and a

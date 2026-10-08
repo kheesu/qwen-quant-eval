@@ -75,6 +75,23 @@ def _fake_run_writing(native: dict[str, Any] | None, returncode: int = 0):  # no
     return fake_run
 
 
+def _patch_agent_process(monkeypatch, fake_run) -> None:  # noqa: ANN001
+    """Route the adapter's process launch through a `subprocess.run`-shaped
+    fake: a CompletedProcess is a normal exit, a raised TimeoutExpired is the
+    backstop firing. The adapter itself launches via Popen in its own process
+    group (so a backstop kills uv AND the mini child), which is why the seam is
+    `_run_agent_process` rather than `subprocess.run`."""
+
+    def shim(cmd, *, env, cwd, timeout):  # noqa: ANN001, ANN202
+        try:
+            proc = fake_run(cmd, env=env, cwd=cwd, timeout=timeout)
+        except sp.TimeoutExpired as exc:
+            return -1, str(exc.output or ""), str(exc.stderr or ""), True
+        return proc.returncode, proc.stdout or "", proc.stderr or "", False
+
+    monkeypatch.setattr("qeval.agents.mini_swe._run_agent_process", shim)
+
+
 def _harness(tmp_path: Path, *, vendored: bool, installed: bool) -> MiniSWEAgentHarness:
     vendor = tmp_path / "vendor"
     infra = tmp_path / "infra"
@@ -162,7 +179,7 @@ def test_run_executes_in_the_sandbox_not_the_repo(tmp_path: Path, monkeypatch) -
         (Path(kwargs["cwd"]) / "mini_swe_trajectory.json").write_text('{"messages": []}')
         return sp.CompletedProcess(cmd, 0, "", "")
 
-    monkeypatch.setattr("qeval.agents.mini_swe.subprocess.run", fake_run)
+    _patch_agent_process(monkeypatch, fake_run)
     harness.run(
         AgentTask(id="t", prompt="p"),
         EngineSection(manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1"),
@@ -186,9 +203,7 @@ def _run_with(
 ):  # noqa: ANN202
     harness = _harness(tmp_path, vendored=True, installed=True)
     sandbox = FilesystemSandbox(root=tmp_path / "sbx")
-    monkeypatch.setattr(
-        "qeval.agents.mini_swe.subprocess.run", _fake_run_writing(native, returncode)
-    )
+    _patch_agent_process(monkeypatch, _fake_run_writing(native, returncode))
     return harness.run(
         AgentTask(id="t", prompt="p"),
         EngineSection(manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1"),
@@ -255,7 +270,7 @@ def test_timeout_is_budget_exhausted_and_does_not_escape(tmp_path: Path, monkeyp
         raise sp.TimeoutExpired(cmd, timeout=1, output="partial", stderr="")
 
     harness = _harness(tmp_path, vendored=True, installed=True)
-    monkeypatch.setattr("qeval.agents.mini_swe.subprocess.run", fake_run)
+    _patch_agent_process(monkeypatch, fake_run)
     result, _ = harness.run(
         AgentTask(id="t", prompt="p"),
         EngineSection(manifest_id="m", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1"),
@@ -290,13 +305,85 @@ def test_overrides_carry_the_agent_budget(tmp_path: Path) -> None:
     assert overrides["agent"]["cost_limit"] == 0
 
 
-def test_no_reasoning_budget_means_no_model_block(tmp_path: Path) -> None:
-    """Missing-value behaviour: an unset reasoning budget must leave the request
-    unrestricted rather than sending a null the server would reject."""
+def test_no_generation_means_no_model_block(tmp_path: Path) -> None:
     harness = _harness(tmp_path, vendored=True, installed=True)
     assert "model" not in harness.build_overrides(BUDGET, None)
+
+
+def test_no_reasoning_budget_means_the_key_is_absent_not_null(tmp_path: Path) -> None:
+    """Missing-value behaviour: an unset reasoning budget must leave the request
+    unrestricted rather than sending a null the server would reject. Likewise
+    every unset sampler knob (None = engine default) is omitted, not nulled."""
+    harness = _harness(tmp_path, vendored=True, installed=True)
     generation = GenerationSection(seed=1, max_output_tokens=64, context_length=512)
-    assert "model" not in harness.build_overrides(BUDGET, generation)
+    kwargs = harness.build_overrides(BUDGET, generation)["model"]["model_kwargs"]
+    assert "extra_body" not in kwargs
+    assert None not in kwargs.values()
+
+
+def test_sampler_reaches_mini_as_litellm_kwargs(tmp_path: Path) -> None:
+    """Until 2026-10-08 only the reasoning budget reached mini, so every agent
+    cell ran at llama-server's defaults (temp 0.8) whatever resolved_config
+    recorded. Standard OpenAI fields go top-level; llama.cpp extensions go in
+    extra_body, because mini's swebench.yaml sets drop_params=True and a
+    top-level `top_k` would be silently dropped, not rejected."""
+    harness = _harness(tmp_path, vendored=True, installed=True)
+    generation = GenerationSection(
+        seed=42,
+        max_output_tokens=126976,
+        context_length=131072,
+        temperature=0.6,
+        top_p=0.95,
+        top_k=20,
+        min_p=0.0,
+        presence_penalty=0.0,
+        repetition_penalty=1.0,
+    )
+    endpoint = EngineSection(
+        manifest_id="llama-cpp-cuda", engine_kind="llama_cpp", endpoint="http://127.0.0.1:1"
+    )
+    kwargs = harness.build_overrides(BUDGET, generation, None, endpoint)["model"]["model_kwargs"]
+    assert kwargs["temperature"] == 0.6
+    assert kwargs["top_p"] == 0.95
+    assert kwargs["seed"] == 42
+    assert kwargs["max_tokens"] == 126976
+    assert kwargs["presence_penalty"] == 0.0
+    # mini's own swebench.yaml defaults, restated because this block replaces
+    # that file's model_kwargs wholesale.
+    assert kwargs["drop_params"] is True
+    assert kwargs["parallel_tool_calls"] is True
+    assert kwargs["extra_body"] == {"top_k": 20, "min_p": 0.0, "repeat_penalty": 1.0}
+    for key in ("top_k", "min_p", "repeat_penalty", "repetition_penalty"):
+        assert key not in kwargs, f"{key} must never be a top-level litellm kwarg"
+
+
+def test_repetition_penalty_spelling_follows_the_engine(tmp_path: Path) -> None:
+    harness = _harness(tmp_path, vendored=True, installed=True)
+    generation = GenerationSection(
+        seed=1, max_output_tokens=64, context_length=512, repetition_penalty=1.1
+    )
+    vllm = EngineSection(manifest_id="vllm-dgx", engine_kind="vllm", endpoint="http://127.0.0.1:1")
+    kwargs = harness.build_overrides(BUDGET, generation, None, vllm)["model"]["model_kwargs"]
+    assert kwargs["extra_body"] == {"repetition_penalty": 1.1}
+
+
+def test_final_config_reaches_mini_with_the_official_preset() -> None:
+    """The 2026-10-08 final baseline: the resolved config's sampler must arrive
+    at the agent exactly, or the recorded condition is a lie again (as it was
+    for every agent cell before this date)."""
+    from qeval.config import resolve_experiment_config
+
+    resolved = resolve_experiment_config(
+        REPO_ROOT / "configs" / "experiments" / "final_bf16_llama_cpp.yaml"
+    )
+    kwargs = MiniSWEAgentHarness().build_overrides(
+        BUDGET, resolved.generation, None, resolved.engine
+    )["model"]["model_kwargs"]
+    assert kwargs["temperature"] == 0.6
+    assert kwargs["top_p"] == 0.95
+    assert kwargs["seed"] == 42
+    assert kwargs["max_tokens"] == 126976
+    assert kwargs["extra_body"] == {"top_k": 20, "min_p": 0.0, "repeat_penalty": 1.0}
 
 
 def test_reasoning_budget_is_sent_as_extra_body(tmp_path: Path) -> None:
@@ -339,3 +426,65 @@ def test_overspending_the_token_budget_is_recorded(tmp_path: Path, monkeypatch) 
     native = _native_trajectory(completion_tokens=(BUDGET.max_generated_tokens + 1,))
     (result, _), _ = _run_with(tmp_path, monkeypatch, native)
     assert any("cannot enforce" in limit for limit in result.observability_limitations)
+
+
+# --------------------------------------------------------------------------- #
+# 2026-10-08: the two bugs that wedged seed-42 shard_00
+# --------------------------------------------------------------------------- #
+def test_engine_request_timeout_reaches_litellm(tmp_path: Path) -> None:
+    """litellm's default is 600 s; at ~13 tok/s a >7.8k-token call can never
+    finish inside it, and mini's retry re-sends the same prompt ten times. The
+    single-shot path already uses engine.request_timeout_seconds — so must the
+    agent path."""
+    harness = _harness(tmp_path, vendored=True, installed=True)
+    generation = GenerationSection(seed=1, max_output_tokens=64, context_length=512)
+    endpoint = EngineSection(
+        manifest_id="m",
+        engine_kind="llama_cpp",
+        endpoint="http://127.0.0.1:1",
+        request_timeout_seconds=21600.0,
+    )
+    kwargs = harness.build_overrides(BUDGET, generation, None, endpoint)["model"]["model_kwargs"]
+    assert kwargs["timeout"] == 21600.0
+
+
+def test_final_config_timeout_covers_a_full_length_call() -> None:
+    from qeval.config import resolve_experiment_config
+
+    resolved = resolve_experiment_config(
+        REPO_ROOT / "configs" / "experiments" / "final_bf16_llama_cpp.yaml"
+    )
+    kwargs = MiniSWEAgentHarness().build_overrides(
+        BUDGET, resolved.generation, None, resolved.engine
+    )["model"]["model_kwargs"]
+    # 126,976 tokens at 13 tok/s is ~9,800 s; the engine budget must exceed it.
+    assert kwargs["timeout"] >= resolved.generation.max_output_tokens / 13
+
+
+def test_backstop_kills_the_whole_process_group(tmp_path: Path) -> None:
+    """`uv run` spawns mini as a grandchild. Killing only the direct child on
+    timeout left the python mini alive (reparented to init) still hammering
+    the engine — the orphan starved every later task on 2026-10-08."""
+    import os
+    import time
+
+    from qeval.agents.mini_swe import _run_agent_process
+
+    pid_file = tmp_path / "grandchild.pid"
+    # bash (child) starts sleep (grandchild) and waits on it, like uv -> mini.
+    cmd = ["bash", "-c", f"sleep 300 & echo $! > {pid_file}; wait"]
+    returncode, _, _, timed_out = _run_agent_process(
+        cmd, env=dict(os.environ), cwd=str(tmp_path), timeout=1.0
+    )
+    assert timed_out and returncode == -1
+    grandchild = int(pid_file.read_text().strip())
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            os.kill(grandchild, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        os.kill(grandchild, 9)
+        raise AssertionError(f"grandchild {grandchild} survived the backstop")
