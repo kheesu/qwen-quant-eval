@@ -1,0 +1,16 @@
+{
+ "ids": [
+  "django__django-16502",
+  "pytest-dev__pytest-10051",
+  "sympy__sympy-23413"
+ ],
+ "provenance": {
+  "kind": "wall-cut tasks of one final board, for the raised-wall sensitivity cell",
+  "source_run_id": "20261008T235526Z__final-bf16-llama-cpp__mini-swe-agent__090bc614",
+  "experiment": "configs/experiments/final_bf16_llama_cpp.yaml",
+  "seed": 43,
+  "source_harness_profile": "calls75-wall3600s-tools300",
+  "rule": "termination_reason == budget_exhausted AND model_calls < 75 AND wall_time_seconds >= 3590 (tasks that also reached 75 calls are step-limited and excluded)",
+  "written": "2026-10-14"
+ }
+}

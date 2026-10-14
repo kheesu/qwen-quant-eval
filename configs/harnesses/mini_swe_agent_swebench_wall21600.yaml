@@ -1,0 +1,36 @@
+# RAISED-WALL SENSITIVITY profile for the final SWE-bench Verified board.
+# Identical to mini_swe_agent_swebench.yaml except wall_time_seconds, so its
+# harness_profile label (calls75-wall21600s-tools300) is a different condition
+# and can never pool with the main board (calls75-wall3600s-tools300).
+#
+# Why 21600 s (6x): every main-board wall cut was a SINGLE model call still
+# decoding at the kill (25k-104k tokens at 12-29 tok/s, journal 10-14 §1).
+# Such a call ends only at max_tokens / the 131072 context, which on BF16 at
+# ~12.4 tok/s takes up to ~2.9 h. Six hours is the smallest round multiple that
+# lets that call finish with time left for the agent to continue, so that the
+# hardware-invariant step limit (75 calls) is what binds. A 2x or 3x wall
+# would leave BF16 still cut mid-call and measure nothing.
+#
+# Used ONLY on the tasks the main board cut at the wall
+# (datasets/prepared/swe-bench-verified/subsets/wallcut/final-<rung>-seed<N>.json,
+# same seed as the board they came from). Scripts:
+# scripts/evaluations/run_wallcut_sensitivity.sh.
+schema_version: 1
+harness_id: mini-swe-agent
+adapter: "qeval.agents.mini_swe:MiniSWEAgentHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 21600
+  max_model_calls: 75
+  max_generated_tokens: 400000
+  max_tool_calls: 300
+  max_subagents: 0
+  network_access: true
+validated: true
+notes: >
+  Same adapter and limits as mini_swe_agent_swebench.yaml (validated
+  2026-08-17) with the wall raised 3600 -> 21600 s for the wall-cut
+  sensitivity cell of the final board (2026-10-14). The adapter derives the
+  container lifetime (wall + 600 s) and the outer backstop (wall + 60 s)
+  from this value; the litellm request timeout (21600 s, from the experiment's
+  engine section) exceeds the longest possible single call (~2.9 h).

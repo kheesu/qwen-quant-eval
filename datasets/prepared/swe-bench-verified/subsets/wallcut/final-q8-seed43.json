@@ -1,0 +1,15 @@
+{
+ "ids": [
+  "django__django-14034",
+  "django__django-15128"
+ ],
+ "provenance": {
+  "kind": "wall-cut tasks of one final board, for the raised-wall sensitivity cell",
+  "source_run_id": "20261011T092653Z__final-q8-llama-cpp__mini-swe-agent__4ba07dce",
+  "experiment": "configs/experiments/final_q8_llama_cpp.yaml",
+  "seed": 43,
+  "source_harness_profile": "calls75-wall3600s-tools300",
+  "rule": "termination_reason == budget_exhausted AND model_calls < 75 AND wall_time_seconds >= 3590 (tasks that also reached 75 calls are step-limited and excluded)",
+  "written": "2026-10-14"
+ }
+}

@@ -12,7 +12,7 @@
 # benchmarks' thirds do. Sharding exists for operational reasons (per-shard
 # image pull/prune, resumability), not statistical ones.
 id: swe-bench-verified
-status: running_subset   # 2026-10-08 17:09 UTC: shard_00 (10%) x seeds 42/43/44 running on sirius GPUs 4,5 (first launch cancelled, relaunched)
+status: subset_complete   # shard_00 (10%) x seeds 42/43/44 done for all four rungs by 2026-10-12: BF16 52.7 / Q8_0 64.0 / Q4_K_M 58.7 / IQ2_M 47.3 % mean (journal 10-12); raised-wall sensitivity cell on the wall-cut tasks running since 2026-10-14 (journal 10-14); shards 01-09 not run
 blocker: >
   Nothing in code. Operational preconditions on this host (sirius) are listed
   in scripts/evaluations/prepare_final_baseline.sh and gated by the launcher's
@@ -22,12 +22,12 @@ blocker: >
   hardware — the first shard is the validation.
 required_harness: mini-swe-agent
 harness_config: configs/harnesses/mini_swe_agent_swebench.yaml
-experiment_config: configs/experiments/final_bf16_llama_cpp.yaml
+experiment_config: configs/experiments/final_bf16_llama_cpp.yaml   # baseline; rungs: final_{q8,q4km,iq2m}_llama_cpp.yaml
 dataset:
   hf_repo: princeton-nlp/SWE-bench_Verified
   hf_revision: c104f840cc67f8b6eec6f759ebc8b2693d585d4a
   prepared_dir: datasets/prepared/swe-bench-verified
-validated_weight_quants_planned: [bf16]
+validated_weight_quants_planned: [bf16, q8_0, q4_k_m, iq2_m]   # all four done on shard_00 x 3 seeds (2026-10-12)
 seeds: [42, 43, 44]   # independent boards, --set generation.seed=N per run; never pooled
 notes: >
   Baseline only for now (BF16, official coding preset; greedy was considered

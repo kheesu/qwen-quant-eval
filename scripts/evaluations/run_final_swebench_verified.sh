@@ -15,6 +15,11 @@
 # complete seed-42 board exists as early as possible.
 #
 # Environment knobs (all optional):
+#   QEVAL_FINAL_EXPERIMENT="${QEVAL_FINAL_EXPERIMENT:-configs/experiments/final_bf16_llama_cpp.yaml}"
+#                             the rung to run. The quant rungs
+#                             (final_{q8,q4km,iq2m}_llama_cpp.yaml) fit one
+#                             48 GB card each, so they can run in parallel on
+#                             different GPUs/ports (run_final_quant_rungs.sh).
 #   QEVAL_FINAL_SEEDS="42 43 44"  sampling seeds, each a separate board. Set via
 #                             `--set generation.seed=N` exactly as the 08-19
 #                             seed-43 replication was; the experiment config's
@@ -30,6 +35,18 @@
 #   QEVAL_FINAL_PORT=8281     llama-server port (managed launch, per shard).
 #   QEVAL_ALLOW_SHARED_GPU=1  proceed on a GPU with a foreign compute process
 #                             (timing contaminated; accuracy unaffected).
+#   QEVAL_FINAL_HARNESS=configs/harnesses/mini_swe_agent_swebench.yaml
+#                             the harness profile. A different file is a
+#                             different harness_profile condition (e.g. the
+#                             raised-wall sensitivity profile).
+#   QEVAL_FINAL_SUBSET_TEMPLATE=  when set, shard arguments are ignored and
+#                             each seed runs ONE id-list: the template with
+#                             `{seed}` substituted, e.g.
+#                             datasets/.../subsets/wallcut/final-bf16-seed{seed}.json
+#                             (the wall-cut tasks of that seed's own board).
+#   QEVAL_FINAL_LABEL=        suffix for the master log / per-run logs / sentry
+#                             file, so a sensitivity cell of a rung never
+#                             appends to that rung's main-board logs.
 #
 # Preflight fails closed on anything that would otherwise produce the
 # plausible-zeros shape this project has hit four times: missing weights,
@@ -43,13 +60,19 @@ export PATH=/usr/local/cuda/bin:$PATH
 GPUS="${QEVAL_FINAL_GPUS:-4,5}"
 PORT="${QEVAL_FINAL_PORT:-8281}"
 read -r -a SEEDS <<< "${QEVAL_FINAL_SEEDS:-42 43 44}"
-EXPERIMENT=configs/experiments/final_bf16_llama_cpp.yaml
-HARNESS=configs/harnesses/mini_swe_agent_swebench.yaml
+EXPERIMENT="${QEVAL_FINAL_EXPERIMENT:-configs/experiments/final_bf16_llama_cpp.yaml}"
+HARNESS="${QEVAL_FINAL_HARNESS:-configs/harnesses/mini_swe_agent_swebench.yaml}"
+SUBSET_TEMPLATE="${QEVAL_FINAL_SUBSET_TEMPLATE:-}"
+LABEL="${QEVAL_FINAL_LABEL:-}"
 PREPARED=datasets/prepared/swe-bench-verified
 TASKS="${PREPARED}/tasks.jsonl"
 MODEL_ROOT="${QEVAL_MODEL_ROOT:-models}"
 LOG_DIR=runs/campaign-logs
-SENTRY_OUT=runs/setup-logs/gpu_sentry_final_swebench_verified.jsonl
+# Per-rung log/sentry names, from the experiment's own name, so parallel rungs
+# never write into each other's logs.
+RUNG="$(grep -E '^  name:' "${EXPERIMENT}" 2>/dev/null | head -1 | awk '{print $2}')"
+RUNG="${RUNG:-unknown-rung}${LABEL:+-${LABEL}}"
+SENTRY_OUT="runs/setup-logs/gpu_sentry_${RUNG}.jsonl"
 SERVER=.vendor/llama.cpp/build-cuda/bin/llama-server
 
 DRY_RUN=0
@@ -60,14 +83,25 @@ for arg in "$@"; do
     *) SHARDS+=("$arg") ;;
   esac
 done
-[ ${#SHARDS[@]} -eq 0 ] && SHARDS=($(seq -f "%02g" 0 9))
+if [ -n "${SUBSET_TEMPLATE}" ]; then
+  SHARDS=(subset)   # one id-list per seed; the shard loop runs once
+elif [ ${#SHARDS[@]} -eq 0 ]; then
+  SHARDS=($(seq -f "%02g" 0 9))
+fi
+# The id-list a (seed, shard) pair runs, and a short tag for its log name.
+subset_file() {  # seed shard
+  if [ -n "${SUBSET_TEMPLATE}" ]; then echo "${SUBSET_TEMPLATE//\{seed\}/$1}"; else echo "${PREPARED}/subsets/shard_$2.json"; fi
+}
+subset_tag() {   # seed shard
+  if [ -n "${SUBSET_TEMPLATE}" ]; then basename "$(subset_file "$1" "$2")" .json; else echo "shard_$2"; fi
+}
 
 mkdir -p "${LOG_DIR}" "$(dirname "${SENTRY_OUT}")"
-MASTER_LOG="${LOG_DIR}/final-swebench-verified.log"
+MASTER_LOG="${LOG_DIR}/${RUNG}.log"
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "${MASTER_LOG}"; }
 fail() { log "REFUSING: $*"; exit 3; }
 
-log "final SWE-bench Verified baseline: seeds ${SEEDS[*]} x shards ${SHARDS[*]} on nvidia-smi GPUs ${GPUS}, port ${PORT}, dry_run=${DRY_RUN}"
+log "final SWE-bench Verified ${RUNG}: experiment ${EXPERIMENT}, harness ${HARNESS}, seeds ${SEEDS[*]} x shards ${SHARDS[*]}${SUBSET_TEMPLATE:+ (subset template ${SUBSET_TEMPLATE})} on nvidia-smi GPUs ${GPUS}, port ${PORT}, dry_run=${DRY_RUN}"
 for seed in "${SEEDS[@]}"; do
   [[ "$seed" =~ ^[0-9]+$ ]] || fail "QEVAL_FINAL_SEEDS must be integers, got '${seed}'"
 done
@@ -83,22 +117,28 @@ for d in infra/mini_swe_agent infra/swe_bench infra/task_validator; do
 done
 [ -d .vendor/mini-swe-agent/.git ] || fail ".vendor/mini-swe-agent not vendored (envs)"
 [ -d .vendor/swe-bench/.git ]      || fail ".vendor/swe-bench not vendored (envs)"
-for s in "${SHARDS[@]}"; do
-  [ -f "${PREPARED}/subsets/shard_${s}.json" ] || fail "shard id-list missing: ${PREPARED}/subsets/shard_${s}.json"
+for seed in "${SEEDS[@]}"; do
+  for s in "${SHARDS[@]}"; do
+    f="$(subset_file "$seed" "$s")"
+    [ -f "$f" ] || fail "id-list missing: $f"
+  done
 done
 docker info >/dev/null 2>&1 || fail "docker daemon not reachable from this login (group membership is picked up at login — start a fresh shell)"
 
 # --- preflight: weights verified against the registered manifest ----------- #
+MANIFEST_ID="$(grep -E '^  manifest_id:' "${EXPERIMENT}" | head -1 | awk '{print $2}')"
+MODEL_CONFIG="$(awk -v id="${MANIFEST_ID}" '$0 ~ "id: "id"$" {getline; print $2}' manifests/models.yaml)"
+[ -n "${MODEL_CONFIG}" ] && [ -f "${MODEL_CONFIG}" ] || fail "model manifest for ${MANIFEST_ID} not found in manifests/models.yaml"
 if ! QEVAL_MODEL_ROOT="${MODEL_ROOT}" uv run qeval model verify \
-      --config configs/models/qwen36-27b-gguf-bf16.yaml >>"${MASTER_LOG}" 2>&1; then
-  fail "BF16 weights failed verification under ${MODEL_ROOT} (prepare_final_baseline.sh weights)"
+      --config "${MODEL_CONFIG}" >>"${MASTER_LOG}" 2>&1; then
+  fail "${MANIFEST_ID} weights failed verification under ${MODEL_ROOT} (prepare_final_baseline.sh weights <rung>)"
 fi
-log "weights verified"
+log "weights verified (${MANIFEST_ID})"
 
 # --- preflight: every image of every requested shard is local AND pinned ---- #
 check_images() {
-  local shard="$1"
-  uv run python - "${TASKS}" "${PREPARED}/subsets/shard_${shard}.json" <<'PY'
+  local subset="$1"
+  uv run python - "${TASKS}" "${subset}" <<'PY'
 import json, subprocess, sys
 tasks_path, subset_path = sys.argv[1], sys.argv[2]
 ids = set(json.load(open(subset_path))["ids"])
@@ -119,12 +159,16 @@ for p in problems:
 sys.exit(1 if problems else 0)
 PY
 }
-for s in "${SHARDS[@]}"; do
-  if ! out="$(check_images "$s")"; then
-    echo "$out" | sed 's/^/  /' | tee -a "${MASTER_LOG}"
-    fail "shard_${s} has images that are not local/pinned (prepare_final_baseline.sh images ${s})"
-  fi
-  log "shard_${s}: all images local and digest-pinned"
+for seed in "${SEEDS[@]}"; do
+  for s in "${SHARDS[@]}"; do
+    f="$(subset_file "$seed" "$s")"
+    if ! out="$(check_images "$f")"; then
+      echo "$out" | sed 's/^/  /' | tee -a "${MASTER_LOG}"
+      fail "$(subset_tag "$seed" "$s") has images that are not local/pinned (prepare_final_baseline.sh images ...)"
+    fi
+    log "$(subset_tag "$seed" "$s") ($(python3 -c "import json,sys;print(len(json.load(open(sys.argv[1]))['ids']))" "$f") ids): all images local and digest-pinned"
+  done
+  [ -n "${SUBSET_TEMPLATE}" ] || break   # shard files do not depend on the seed
 done
 
 # --- preflight: port free -------------------------------------------------- #
@@ -160,7 +204,7 @@ RUN_CMD_BASE=(uv run qeval agent run
 log "preflight OK. env: CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=${CUDA_DEVICES}"
 for seed in "${SEEDS[@]}"; do
   for s in "${SHARDS[@]}"; do
-    log "plan: ${RUN_CMD_BASE[*]} --set generation.seed=${seed} --subset-ids-file ${PREPARED}/subsets/shard_${s}.json"
+    log "plan: ${RUN_CMD_BASE[*]} --set generation.seed=${seed} --subset-ids-file $(subset_file "$seed" "$s")"
   done
 done
 log "plan: $(( ${#SEEDS[@]} * ${#SHARDS[@]} )) run dir(s) = ${#SEEDS[@]} seed board(s) x ${#SHARDS[@]} shard(s)"
@@ -186,16 +230,17 @@ declare -a RESULTS
 for seed in "${SEEDS[@]}"; do
   log "##### seed ${seed} #####"
   for s in "${SHARDS[@]}"; do
-    shard_log="${LOG_DIR}/final-swebench-verified-seed${seed}-shard_${s}.log"
-    log "=== seed ${seed} shard_${s} start -> ${shard_log}"
+    tag="$(subset_tag "$seed" "$s")"
+    shard_log="${LOG_DIR}/${RUNG}-seed${seed}-${tag}.log"
+    log "=== seed ${seed} ${tag} start -> ${shard_log}"
     start=$(date +%s)
     "${RUN_CMD_BASE[@]}" --set "generation.seed=${seed}" \
-      --subset-ids-file "${PREPARED}/subsets/shard_${s}.json" >>"${shard_log}" 2>&1
+      --subset-ids-file "$(subset_file "$seed" "$s")" >>"${shard_log}" 2>&1
     ec=$?
     # exit 1 = some tasks failed/unscored (a normal board outcome); anything else
     # is infrastructure. Both are logged; neither stops the next shard.
-    log "=== seed ${seed} shard_${s} done exit=${ec} wall=$(( $(date +%s) - start ))s"
-    RESULTS+=("seed ${seed} shard_${s} exit=${ec}")
+    log "=== seed ${seed} ${tag} done exit=${ec} wall=$(( $(date +%s) - start ))s"
+    RESULTS+=("seed ${seed} ${tag} exit=${ec}")
     pkill -f "llama-server.*--port ${PORT}" 2>/dev/null || true
     sleep 5
   done

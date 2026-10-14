@@ -1,0 +1,101 @@
+# FINAL-RUN rung: Qwen3.6-27B Q8_0 GGUF (Unsloth) on llama.cpp CUDA, SWE-bench Verified.
+#
+# Identical to configs/experiments/final_bf16_llama_cpp.yaml in EVERY field but
+# the model section (same sampler, output budget, context, concurrency 1,
+# unbudgeted reasoning; same harness profile via the launcher), so the only
+# thing that differs from the BF16 board is weight precision. The model pins
+# are copied verbatim from the ladder config qwen36_q8_llama_cpp.yaml.
+# Marked `final` like the baseline; benchmark id `swe-bench-verified`.
+#
+# Fits ONE 48 GB card (28.6 GB weights + 8.5 GB KV at one slot), so the three
+# quant rungs run in parallel, one GPU each:
+#   QEVAL_FINAL_EXPERIMENT=configs/experiments/final_q8_llama_cpp.yaml \
+#   QEVAL_FINAL_GPUS=<idx> QEVAL_FINAL_PORT=<port> \
+#     ./scripts/evaluations/run_final_swebench_verified.sh 00
+# or all three at once via scripts/evaluations/run_final_quant_rungs.sh.
+schema_version: 1
+
+includes:
+  engine: configs/engines/llama_cpp_cuda.yaml
+
+experiment:
+  name: final-q8-llama-cpp
+  description: >-
+    FINAL rung — Q8_0 GGUF (Unsloth) on llama.cpp CUDA, official coding preset,
+    SWE-bench Verified through mini-SWE-agent. Same condition as the BF16
+    baseline except weight precision.
+  seed: 42
+  tags:
+    - final
+    - rung
+    - real-engine
+    - llama-cpp
+    - gguf
+    - q8_0
+    - swe-bench-verified
+
+# Pins copied verbatim from the ladder config; verified by hash at launch.
+model:
+  manifest_id: qwen36-27b-gguf-q8-0
+  local_path: qwen36-27b-gguf-q8-0/Qwen3.6-27B-Q8_0.gguf
+  expected_sha256: f93f517f38e696d35a1a7df2c0e3155a64f4c4dcd662107a146ae263f7fb14ce
+  format: gguf
+  quantization: Q8_0
+  tokenizer_source: embedded
+  revision: "82d411acf4a06cfb8d9b073a5211bf410bfc29bf"
+
+# `agent run` replaces this section with the task set it actually drives
+# (benchmark id = the task file's parent directory, `swe-bench-verified`), so
+# the benchmark recorded in the run is the one evaluated. This is the default
+# target so that a plain `qeval config resolve` on this file shows the intent.
+benchmark:
+  id: swe-bench-verified
+  dataset_path: datasets/prepared/swe-bench-verified/tasks.jsonl
+  split: test
+  max_samples: null
+
+generation:
+  mode: chat
+  # Qwen3.6-27B card, "thinking mode, precise coding tasks" — must match the
+  # ladder experiments exactly (see qwen36_q8_llama_cpp.yaml for the history).
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
+  seed: 42
+  # Same output budget and context as every ladder cell (the only budget at
+  # which nothing is truncated for budget reasons, journal 08-03). Reaches
+  # mini as a per-call max_tokens; the ladder cells before 2026-10-08 had no
+  # per-call cap at all.
+  max_output_tokens: 126976
+  stop: []
+  context_length: 131072
+  # One slot, like the baseline (agent run is sequential per task). 8.5 GB KV
+  # + 28.6 GB weights fits one 48 GB card; kept at 1 anyway so the engine
+  # condition matches BF16 exactly.
+  concurrency: 1
+  kv_cache_precision: f16_f16
+  mtp_enabled: false
+  mtp_num_speculative_tokens: 0
+  # Unbudgeted, like every SWE-bench cell so far (journal 08-18 §2), so the
+  # recorded generation condition matches ladder60 apart from the per-call
+  # max_tokens that now actually reaches the agent.
+  reasoning_budget_tokens: null
+
+evaluation:
+  evaluators:
+    - multiple_choice
+    - latency
+  retain_logprobs: false
+
+telemetry:
+  enabled: true
+  interval_seconds: 1.0
+
+repetitions:
+  count: 1
+
+output:
+  root: runs

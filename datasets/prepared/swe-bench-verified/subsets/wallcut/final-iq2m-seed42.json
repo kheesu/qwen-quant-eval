@@ -1,0 +1,15 @@
+{
+ "ids": [
+  "sphinx-doc__sphinx-8638",
+  "sympy__sympy-13031"
+ ],
+ "provenance": {
+  "kind": "wall-cut tasks of one final board, for the raised-wall sensitivity cell",
+  "source_run_id": "20261010T205603Z__final-iq2m-llama-cpp__mini-swe-agent__2fe11ff5",
+  "experiment": "configs/experiments/final_iq2m_llama_cpp.yaml",
+  "seed": 42,
+  "source_harness_profile": "calls75-wall3600s-tools300",
+  "rule": "termination_reason == budget_exhausted AND model_calls < 75 AND wall_time_seconds >= 3590 (tasks that also reached 75 calls are step-limited and excluded)",
+  "written": "2026-10-14"
+ }
+}

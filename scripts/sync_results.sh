@@ -31,7 +31,7 @@ cd "${REPO}"
 
 BRANCH="results"
 WT="${REPO}/.results_sync"          # git worktree for the results branch (gitignored)
-MUTABLE_DIRS=(setup-logs campaign-logs probes)   # under runs/, grow over time
+MUTABLE_DIRS=(setup-logs campaign-logs probes invalidated)   # under runs/, grow over time (invalidated: quarantined runs + aborted logs, see runs/invalidated/README.md)
 QUIESCENT_MIN=60                    # a run dir touched more recently is assumed live
 ZSTD_ARGS="zstd -T0 -8"
 

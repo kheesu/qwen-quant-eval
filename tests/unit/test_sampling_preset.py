@@ -50,9 +50,14 @@ QWEN_EXPERIMENTS = [
 # budget is the only thing that was allowed to change.
 OFF_CONDITION_EXPERIMENTS = ["qwen36_iq2m_bigctx_llama_cpp.yaml"]
 
-# The 2026-10-08 final SWE-bench Verified baseline. Greedy was considered for
-# determinism and rejected; it must stay on the preset like everything else.
-FINAL_EXPERIMENTS = ["final_bf16_llama_cpp.yaml"]
+# The final SWE-bench Verified board (2026-10-08 baseline, 10-11 rungs). Greedy
+# was considered for determinism and rejected; every rung stays on the preset.
+FINAL_EXPERIMENTS = [
+    "final_bf16_llama_cpp.yaml",
+    "final_q8_llama_cpp.yaml",
+    "final_q4km_llama_cpp.yaml",
+    "final_iq2m_llama_cpp.yaml",
+]
 
 
 @pytest.mark.parametrize(
@@ -100,3 +105,29 @@ def test_every_ladder_rung_has_an_experiment_config() -> None:
         resolved = resolve_experiment_config(REPO_ROOT / "configs" / "experiments" / config_name)
         quantizations.add(resolved.model.quantization)
     assert quantizations == {"BF16", "Q8_0", "Q4_K_M", "Q3_K_M", "IQ3_XS", "IQ2_M"}
+
+
+def test_final_rungs_differ_from_the_baseline_only_in_the_model() -> None:
+    """The final board's claim is 'only precision changed'. Everything the run
+    records about generation — sampler, budgets, context, concurrency, KV,
+    MTP, reasoning budget — must be byte-identical across the four rungs, and
+    the model pins must be the ladder's."""
+    resolved = {
+        name: resolve_experiment_config(REPO_ROOT / "configs" / "experiments" / name)
+        for name in FINAL_EXPERIMENTS
+    }
+    generations = {name: r.generation.model_dump() for name, r in resolved.items()}
+    baseline = generations["final_bf16_llama_cpp.yaml"]
+    assert all(g == baseline for g in generations.values()), generations
+    assert {r.model.quantization for r in resolved.values()} == {"BF16", "Q8_0", "Q4_K_M", "IQ2_M"}
+    assert all(r.benchmark.id == "swe-bench-verified" for r in resolved.values())
+    assert all("final" in r.experiment.tags for r in resolved.values())
+    ladder = {
+        "final_q8_llama_cpp.yaml": "qwen36_q8_llama_cpp.yaml",
+        "final_q4km_llama_cpp.yaml": "qwen36_q4_llama_cpp.yaml",
+        "final_iq2m_llama_cpp.yaml": "qwen36_iq2m_llama_cpp.yaml",
+        "final_bf16_llama_cpp.yaml": "qwen36_bf16_llama_cpp.yaml",
+    }
+    for final, source in ladder.items():
+        src = resolve_experiment_config(REPO_ROOT / "configs" / "experiments" / source)
+        assert resolved[final].model == src.model, final
