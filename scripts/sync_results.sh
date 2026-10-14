@@ -76,11 +76,22 @@ is_mutable() {
 quiescent() { [ -z "$(find "$1" -type f -mmin "-${QUIESCENT_MIN}" -print -quit)" ]; }
 
 pack_dir_if_newer() {  # $1 = source dir, $2 = archive path
-  if [ ! -e "$2" ] || [ -n "$(find "$1" -type f -newer "$2" -print -quit)" ]; then
+  # "Newer" is measured against the archive's last COMMIT time, not its file
+  # mtime: a freshly pulled worktree gives every archive today's mtime, which
+  # hid every local log older than the pull (found 2026-10-14 — the final
+  # boards' campaign logs were never pushed).
+  local ref="$2" tmp=""
+  if [ -e "$2" ]; then
+    local ct; ct="$(git -C "${WT}" log -1 --format=%ct -- "${2#"${WT}"/}" 2>/dev/null || true)"
+    if [ -n "${ct}" ]; then tmp="$(mktemp)"; touch -d "@${ct}" "${tmp}"; ref="${tmp}"; fi
+  fi
+  if [ ! -e "$2" ] || [ -n "$(find "$1" -type f -newer "${ref}" -print -quit)" ]; then
     tar -C "$(dirname "$1")" -I "${ZSTD_ARGS}" -cf "$2.tmp" "$(basename "$1")"
     mv "$2.tmp" "$2"
     echo "packed  $(basename "$2")"
   fi
+  [ -n "${tmp}" ] && rm -f "${tmp}"
+  return 0
 }
 
 do_push() {
