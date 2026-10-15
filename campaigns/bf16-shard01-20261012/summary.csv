@@ -1,0 +1,4 @@
+seed,engine,model_format,requested,completed,passed,failed,unscored,accuracy,agent_wall_seconds,model_calls,generated_tokens
+42,llama.cpp,GGUF,50,50,30,20,0,0.6,80165.03470563609,2460,706209
+43,vllm_tp4,safetensors,50,50,32,18,0,0.64,20012.629171862267,2415,670164
+44,vllm_tp4,safetensors,50,50,29,21,0,0.58,22510.434760824777,2377,654219

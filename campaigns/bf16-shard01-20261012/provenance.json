@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "exported_at": "2026-10-15T05:55:26.612253+00:00",
+  "source_root": "/home/dsc_capstone/dsc_capstone_shared/team3/results",
+  "source_repository": "https://github.com/kheesu/qwen-quant-eval",
+  "source_branch": "final-swebench-verified",
+  "source_commit": "8c9f389559748645137f95d2291483515d1be4e1",
+  "export_directory": "/home/dsc_capstone/dsc_capstone_shared/team3/exports/bf16-shard01-20261015T055400Z",
+  "benchmark": "swe-bench-verified",
+  "subset": "shard_01",
+  "campaigns": [
+    {
+      "seed": 42,
+      "engine": "llama.cpp",
+      "archive": "seed42-llama-cpp.tar.zst",
+      "archive_bytes": 5563195,
+      "archive_sha256": "fa4e202103848f23cac4c498ca9fe3377250ef7446aad6bf83347c30f5ae8c72",
+      "source_directories": [
+        "one-bf16-seed42-20261010T065305Z",
+        "remaining49-bf16-seed42-20261010T081221Z"
+      ],
+      "source_file_count": 1859,
+      "source_regular_file_bytes": 84215108,
+      "source_files_sha256": "seed42-source-files.sha256",
+      "source_manifest_sha256": "381e34c48b3a3752bcb8b9e9a1230e657804ff5f63b4906fd44f6057195f127e",
+      "source_unchanged_while_archiving": true,
+      "summary_path": "remaining49-bf16-seed42-20261010T081221Z/campaign_summary.json",
+      "finished_at": "2026-10-11T07:43:17.621466+00:00",
+      "run_status_counts": {
+        "COMPLETED": 50
+      },
+      "outcome_summary": {
+        "seed": 42,
+        "engine": "llama.cpp",
+        "model_format": "GGUF",
+        "requested": 50,
+        "completed": 50,
+        "passed": 30,
+        "failed": 20,
+        "unscored": 0,
+        "accuracy": 0.6,
+        "agent_wall_seconds": 80165.03470563609,
+        "model_calls": 2460,
+        "generated_tokens": 706209
+      },
+      "official_report_files": 35,
+      "termination_reason_counts": {
+        "success": 35,
+        "budget_exhausted": 15
+      }
+    },
+    {
+      "seed": 43,
+      "engine": "vllm_tp4",
+      "archive": "seed43-vllm-tp4.tar.zst",
+      "archive_bytes": 5028413,
+      "archive_sha256": "847ac3a3ad7e948baf0726bdd953196d6b0244674df2107fd2fceac2e4e00fb3",
+      "source_directories": [
+        "one-bf16-seed43-vllm-tp4-20261011T111754Z",
+        "remaining49-bf16-seed43-vllm-tp4-20261011T134000Z"
+      ],
+      "source_file_count": 2109,
+      "source_regular_file_bytes": 94183496,
+      "source_files_sha256": "seed43-source-files.sha256",
+      "source_manifest_sha256": "674080d595e36472738d7fb428b895c9293b73088efe893cfa605d9dc645112a",
+      "source_unchanged_while_archiving": true,
+      "summary_path": "remaining49-bf16-seed43-vllm-tp4-20261011T134000Z/campaign_summary.json",
+      "finished_at": "2026-10-11T20:26:33.004707+00:00",
+      "run_status_counts": {
+        "COMPLETED": 50
+      },
+      "outcome_summary": {
+        "seed": 43,
+        "engine": "vllm_tp4",
+        "model_format": "safetensors",
+        "requested": 50,
+        "completed": 50,
+        "passed": 32,
+        "failed": 18,
+        "unscored": 0,
+        "accuracy": 0.64,
+        "agent_wall_seconds": 20012.629171862267,
+        "model_calls": 2415,
+        "generated_tokens": 670164
+      },
+      "official_report_files": 39,
+      "termination_reason_counts": {
+        "success": 39,
+        "budget_exhausted": 11
+      }
+    },
+    {
+      "seed": 44,
+      "engine": "vllm_tp4",
+      "archive": "seed44-vllm-tp4.tar.zst",
+      "archive_bytes": 4792004,
+      "archive_sha256": "f58086be7dd79584bf9e94ee6a96acf210c3a4d2f79b5edc2032de63f9a00701",
+      "source_directories": [
+        "bf16-seed44-vllm-tp4-20261012T053800Z"
+      ],
+      "source_file_count": 1990,
+      "source_regular_file_bytes": 92565816,
+      "source_files_sha256": "seed44-source-files.sha256",
+      "source_manifest_sha256": "74e3fb5828b0b244ea4bf04183627eae4cf6773c0be44669d616a0f60f75455a",
+      "source_unchanged_while_archiving": true,
+      "summary_path": "bf16-seed44-vllm-tp4-20261012T053800Z/campaign_summary.json",
+      "finished_at": "2026-10-12T13:10:28.734446+00:00",
+      "run_status_counts": {
+        "COMPLETED": 50
+      },
+      "outcome_summary": {
+        "seed": 44,
+        "engine": "vllm_tp4",
+        "model_format": "safetensors",
+        "requested": 50,
+        "completed": 50,
+        "passed": 29,
+        "failed": 21,
+        "unscored": 0,
+        "accuracy": 0.58,
+        "agent_wall_seconds": 22510.434760824777,
+        "model_calls": 2377,
+        "generated_tokens": 654219
+      },
+      "official_report_files": 40,
+      "termination_reason_counts": {
+        "success": 40,
+        "budget_exhausted": 10
+      }
+    }
+  ],
+  "publication": {
+    "target_repository": "kheesu/qwen-quant-eval",
+    "target_branch": "results",
+    "path": "campaigns/bf16-shard01-20261012",
+    "conditions_from_saved_run_metadata": {
+      "42": {
+        "settings": {
+          "temperature": "0.6",
+          "top_p": "0.95",
+          "top_k": "20",
+          "max_output_tokens": "126976",
+          "context_length": "131072",
+          "kv_cache_precision": "f16_f16"
+        },
+        "model_id": "qwen36-27b-gguf-bf16",
+        "model_source": {
+          "repository": "unsloth/Qwen3.6-27B-GGUF",
+          "revision": "82d411acf4a06cfb8d9b073a5211bf410bfc29bf"
+        },
+        "model_format": "gguf",
+        "harness_profile": "calls75-wall3600s-tools300",
+        "runs_checked": 50
+      },
+      "43": {
+        "settings": {
+          "temperature": "0.6",
+          "top_p": "0.95",
+          "top_k": "20",
+          "max_output_tokens": "126976",
+          "context_length": "131072",
+          "kv_cache_precision": "bf16_bf16"
+        },
+        "model_id": "qwen36-27b-bf16",
+        "model_source": {
+          "repository": "Qwen/Qwen3.6-27B",
+          "revision": "6a9e13bd6fc8f0983b9b99948120bc37f49c13e9"
+        },
+        "model_format": "safetensors",
+        "harness_profile": "calls75-wall3600s-tools300",
+        "runs_checked": 50
+      },
+      "44": {
+        "settings": {
+          "temperature": "0.6",
+          "top_p": "0.95",
+          "top_k": "20",
+          "max_output_tokens": "126976",
+          "context_length": "131072",
+          "kv_cache_precision": "bf16_bf16"
+        },
+        "model_id": "qwen36-27b-bf16",
+        "model_source": {
+          "repository": "Qwen/Qwen3.6-27B",
+          "revision": "6a9e13bd6fc8f0983b9b99948120bc37f49c13e9"
+        },
+        "model_format": "safetensors",
+        "harness_profile": "calls75-wall3600s-tools300",
+        "runs_checked": 50
+      }
+    },
+    "source_git_state": "Base commit is recorded; saved run git.json and patches preserve runtime modifications.",
+    "local_archive_content_verification": {
+      "archives": 3,
+      "source_regular_files": 5958,
+      "source_file_hashes_all_matched": true
+    },
+    "scoring_note": "150 terminal scores include 36 budget-exhausted zero-score outcomes without an official report.json; 114 outcomes have official report.json files."
+  }
+}
