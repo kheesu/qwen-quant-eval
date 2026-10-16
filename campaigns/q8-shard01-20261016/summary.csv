@@ -1,0 +1,4 @@
+seed,engine,tp,processed,passed,failed,unscored,budget_exhausted,official_report_count,wall_time_seconds,evaluation_wall_seconds,model_calls,tool_calls,generated_tokens
+42,vllm,4,50,31,19,0,8,42,19783.530095187947,21312.26184171252,2416,2410,708941
+43,vllm,4,50,33,17,0,8,42,19401.667544016615,20983.37439081818,2372,2365,684940
+44,vllm,4,50,32,18,0,12,38,26937.33757516276,28393.68072381057,2379,2370,715542

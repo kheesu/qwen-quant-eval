@@ -1,0 +1,33 @@
+{
+  "archives": [
+    {
+      "seed": 42,
+      "archive": "seed42-vllm-tp4.tar.zst",
+      "files_verified": 1952,
+      "source_bytes_verified": 110557515,
+      "terminal_results_verified": 50,
+      "official_reports_verified": 42,
+      "archive_sha256": "de48fb07bac7f5d1a0a284d1e9c0e317e863f7f0b61dd21a73ae5ebf4390dae2"
+    },
+    {
+      "seed": 43,
+      "archive": "seed43-vllm-tp4.tar.zst",
+      "files_verified": 1786,
+      "source_bytes_verified": 84771926,
+      "terminal_results_verified": 50,
+      "official_reports_verified": 42,
+      "archive_sha256": "c69f4882093b772a4bb5fa143039f89a514b71efdcbabc521c5471aee9c2aff3"
+    },
+    {
+      "seed": 44,
+      "archive": "seed44-vllm-tp4.tar.zst",
+      "files_verified": 1776,
+      "source_bytes_verified": 86000510,
+      "terminal_results_verified": 50,
+      "official_reports_verified": 38,
+      "archive_sha256": "5ee4ec0add2261a43e00a34457dc8a289514c97b95018bd20d1416c826598425"
+    }
+  ],
+  "total_files_verified": 5514,
+  "total_terminal_results_verified": 150
+}

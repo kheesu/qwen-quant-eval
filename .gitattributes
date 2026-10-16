@@ -1,1 +1,2 @@
 campaigns/bf16-shard01-20261012/*.tar.zst filter=lfs diff=lfs merge=lfs -text
+campaigns/q8-shard01-20261016/*.tar.zst filter=lfs diff=lfs merge=lfs -text
