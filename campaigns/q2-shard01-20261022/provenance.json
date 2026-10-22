@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "exported_at": "2026-10-22T13:49:09.216345+00:00",
+  "source_campaign": "/mnt/dsc_capstone_shared/team3/results/gguf-vllm-remaining450-20261014T083500Z",
+  "source_repository": "https://github.com/kheesu/qwen-quant-eval",
+  "source_branch": "final-swebench-verified",
+  "source_commit": "8c9f389559748645137f95d2291483515d1be4e1",
+  "model_id": "qwen36-27b-gguf-iq2-m",
+  "checkpoint_repository": "bartowski/Qwen_Qwen3.6-27B-GGUF",
+  "checkpoint_revision": "4612927928b49982f8319dc3e2e6f62b9b73b192",
+  "checkpoint_sha256": "df70ee8d55f6fa6e3e12ebbd5752657540d187b507883904a351379b217748ee",
+  "plugin_commit": "e2b8ad532b8b5ea175100202c30430c1d2b5e6a8",
+  "campaigns": [
+    {
+      "seed": 42,
+      "archive": "seed42-vllm-tp4.tar.zst",
+      "archive_bytes": 9323701,
+      "archive_sha256": "683bd555f1613670c8ba76fe48a6116d2c84b4a27e3e36b66ac3a35d4de02ae6",
+      "source_file_count": 1948,
+      "source_regular_file_bytes": 111923594,
+      "source_files_sha256": "seed42-source-files.sha256",
+      "source_unchanged_while_archiving": true
+    },
+    {
+      "seed": 43,
+      "archive": "seed43-vllm-tp4.tar.zst",
+      "archive_bytes": 3964609,
+      "archive_sha256": "e7cb36be8bb033d31beeb47c44d6df67dd5dee5f90de9444f247fdbeea132db5",
+      "source_file_count": 1730,
+      "source_regular_file_bytes": 97504284,
+      "source_files_sha256": "seed43-source-files.sha256",
+      "source_unchanged_while_archiving": true
+    },
+    {
+      "seed": 44,
+      "archive": "seed44-vllm-tp4.tar.zst",
+      "archive_bytes": 4036256,
+      "archive_sha256": "2cc7795db29a57938599eb76e2cfcc96570667da63b905c95b56a555aaf60961",
+      "source_file_count": 1720,
+      "source_regular_file_bytes": 94296465,
+      "source_files_sha256": "seed44-source-files.sha256",
+      "source_unchanged_while_archiving": true
+    }
+  ],
+  "summary": [
+    {
+      "seed": 42,
+      "engine": "vllm",
+      "tp": 4,
+      "processed": 50,
+      "passed": 28,
+      "failed": 22,
+      "unscored": 0,
+      "budget_exhausted": 15,
+      "official_report_count": 35,
+      "wall_time_seconds": 16909.325247887056,
+      "evaluation_wall_seconds": 18264.762980499712,
+      "model_calls": 2745,
+      "tool_calls": 2736,
+      "generated_tokens": 708594
+    },
+    {
+      "seed": 43,
+      "engine": "vllm",
+      "tp": 4,
+      "processed": 50,
+      "passed": 28,
+      "failed": 22,
+      "unscored": 0,
+      "budget_exhausted": 15,
+      "official_report_count": 35,
+      "wall_time_seconds": 27258.063249291212,
+      "evaluation_wall_seconds": 28403.02325629907,
+      "model_calls": 2560,
+      "tool_calls": 2552,
+      "generated_tokens": 669930
+    },
+    {
+      "seed": 44,
+      "engine": "vllm",
+      "tp": 4,
+      "processed": 50,
+      "passed": 26,
+      "failed": 23,
+      "unscored": 1,
+      "budget_exhausted": 16,
+      "official_report_count": 33,
+      "wall_time_seconds": 23139.256159717595,
+      "evaluation_wall_seconds": 24380.660737007755,
+      "model_calls": 2676,
+      "tool_calls": 2665,
+      "generated_tokens": 679655
+    }
+  ],
+  "terminal_count": 150,
+  "shared_context_archive": "seed42-vllm-tp4.tar.zst",
+  "interrupted_attempt_and_resumption_archive": "seed42-vllm-tp4.tar.zst",
+  "reviewed_unscored_archive": "seed44-vllm-tp4.tar.zst",
+  "scored_count": 149,
+  "unscored_count": 1,
+  "frozen_source_policy": "All shared source files match recorded IQ2_M frozen hashes",
+  "excludes": [
+    "model weights",
+    "Docker images",
+    "Q8 results",
+    "Q4 results"
+  ]
+}

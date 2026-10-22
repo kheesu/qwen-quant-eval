@@ -1,0 +1,13 @@
+{
+  "task_id": "django__django-15382",
+  "seed": 44,
+  "state": "unscored",
+  "score": null,
+  "passed": null,
+  "submission_bytes": 1906,
+  "submission_sha256": "cd2a3070abe45ceb071328157d06d7c276ad7705a9e974b575c2a63cc282b5a5",
+  "submission_boundaries_identical": true,
+  "diagnosis": "Final submission contains source code, not a unified diff; official harness rejects patch syntax",
+  "policy": "Preserve original output and null score; no substitution, regeneration or regrading",
+  "outcome_sha256": "f44d1ca3fdf3ae23a4ca4ee61da353e0ba903cb8c6a1c2c39ed819d369afda3a"
+}
