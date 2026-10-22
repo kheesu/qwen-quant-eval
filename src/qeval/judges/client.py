@@ -49,6 +49,10 @@ class JudgeClient:
             for line in raw_log.read_text().splitlines():
                 if line.strip():
                     row = json.loads(line)
+                    if row.get("content") is None and row.get("error"):
+                        # A transport failure (auth, rate limit, timeout) is not a
+                        # verdict: leave it out of the cache so this run retries it.
+                        continue
                     self._cache[row["call_id"]] = row.get("content")
             print(f"resuming: {len(self._cache)} calls already in {raw_log}")
 
@@ -68,12 +72,15 @@ class JudgeClient:
             payload["reasoning_budget_tokens"] = self.reasoning_budget
         content: str | None = None
         error: str | None = None
+        usage: dict[str, Any] | None = None
         for attempt in range(3):
             try:
                 response = self._client.post(f"{self.endpoint}/chat/completions", json=payload)
                 response.raise_for_status()
-                message = response.json()["choices"][0]["message"]
+                body = response.json()
+                message = body["choices"][0]["message"]
                 content = message.get("content") or None
+                usage = body.get("usage")
                 error = None
                 break
             except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
@@ -86,6 +93,7 @@ class JudgeClient:
                             "call_id": call_id,
                             "content": content,
                             "error": error,
+                            "usage": usage,
                             "timestamp": datetime.now(UTC).isoformat(),
                         }
                     )

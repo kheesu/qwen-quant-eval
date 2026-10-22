@@ -34,7 +34,7 @@ FAILURE_SALT = "qeval-failure-attribution-v1"
 CONTROL_PER_RUNG = 10
 ABLATION_PER_RUNG = 10
 CALIBRATION_PER_CELL = 4
-CALIBRATION_CONTROLS = 4
+CALIBRATION_CONTROLS_PER_RUNG = 1
 # Rung names and the decode-speed fields; "timestamp" is deliberately absent —
 # the word occurs in agent commands (Django code), and the metadata field it
 # names is never rendered in the first place.
@@ -327,9 +327,7 @@ def assign_sets(items: Sequence[PackItem]) -> list[PackItem]:
     ablation = {it.pack_id for it in _take_per_rung(submitted_failed, ABLATION_PER_RUNG)}
     calibration = {it.pack_id for it in _take_per_rung(cut, CALIBRATION_PER_CELL)}
     calibration |= {it.pack_id for it in _take_per_rung(submitted_failed, CALIBRATION_PER_CELL)}
-    calibration |= {
-        it.pack_id for it in sorted(resolved, key=lambda it: it.pack_id)[:CALIBRATION_CONTROLS]
-    }
+    calibration |= {it.pack_id for it in _take_per_rung(resolved, CALIBRATION_CONTROLS_PER_RUNG)}
 
     out: list[PackItem] = []
     for it in items:

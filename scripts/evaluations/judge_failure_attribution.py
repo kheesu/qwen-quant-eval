@@ -53,6 +53,7 @@ HUMAN_COLUMNS = [
     "recoverable_at_cut",
     "localization_reached",
     "confidence",
+    "outcome_guess",
     "evidence",
     "secondary",
     "notes",
@@ -84,7 +85,8 @@ def export_human_pack(items: list[PackItem], output: Path) -> None:
         "reference patch, no gold-derived hints). Fill `../human_calibration_sheet.csv`: one row "
         "per pack_id with critical_step (1-based step; 0 = no decisive model error), root_cause "
         "(a taxonomy leaf from notes/failure_attribution_rubric.md), recoverable_at_cut and "
-        "localization_reached (y/n/na), confidence (low/medium/high), evidence (a verbatim "
+        "localization_reached (y/n/na), confidence (low/medium/high), outcome_guess "
+        "(resolved/failed), evidence (a verbatim "
         "quote), secondary (`step:code:impact|step:code:impact`), notes, minutes. Annotate "
         "before reading any judge output.\n"
     )

@@ -17,6 +17,7 @@ from qeval.analysis.failure_pack import (
     render_step_transcript,
 )
 from qeval.analysis.failure_stage import FailureStage
+from qeval.analysis.final_board import FINAL_RUNGS
 from qeval.judges.failure_agreement import (
     calibration_metrics,
     compare_failure_sheets,
@@ -201,6 +202,7 @@ def test_assign_sets_follows_the_registered_rule() -> None:
     assert sum(it.stage == FailureStage.STEP_CUT for it in calibration) == 16
     assert sum(it.stage == FailureStage.F2P_FAIL for it in calibration) == 16
     assert sum(it.resolved for it in calibration) == 4
+    assert sorted(it.rung for it in calibration if it.resolved) == sorted(FINAL_RUNGS)
     key = pack_key(items)
     assert key[items[0].pack_id]["rung"] == items[0].rung and "sets" in key[items[0].pack_id]
 

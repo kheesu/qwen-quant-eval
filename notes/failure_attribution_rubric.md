@@ -64,8 +64,11 @@ caused failure).
 - `main`: every failed trajectory (266 at registration). `blind`: 40 resolved
   controls + 40 submitted-but-failed (10 per rung each, in pack-id order within
   rung). `nolog`, `bisect`, `retest`: the same 40 failed. Calibration (human):
-  4 rungs × {cut, submitted-failed} × 4 + 4 resolved controls = 36, in pack-id
-  order within strata — rule-selected, not hand-picked.
+  4 rungs × {cut, submitted-failed} × 4 + 4 resolved controls (one per rung) =
+  36, in pack-id order within strata — rule-selected, not hand-picked.
+  (Amended 2026-10-18, before any annotation or judge call: the controls were
+  registered as the first four resolved items in pack-id order regardless of
+  rung, which drew BF16 / IQ2_M / Q4_K_M ×2 and no Q8_0.)
 - Blinding: `pack_id = sha256(salt : benchmark : rung : seed : instance)[:10]`.
   The judge sees issue, numbered transcript (every step kept; reasoning,
   thought, observation clipped per step; commands verbatim), patch, and in
