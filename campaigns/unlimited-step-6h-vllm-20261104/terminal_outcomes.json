@@ -1,0 +1,2498 @@
+[
+  {
+    "task_id": "django__django-11490",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T090050Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__cc2e4b67",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-11490",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 71,
+      "tool_calls": 71,
+      "generated_tokens": 15474,
+      "wall_time_seconds": 431.11539367516525,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-dtvertw8/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T090050Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__cc2e4b67/trajectory_django__django-11490.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-04T09:10:32.668068+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 582.3250784911215
+  },
+  {
+    "task_id": "django__django-12125",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T091145Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__d0680a01",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-12125",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 58,
+      "tool_calls": 58,
+      "generated_tokens": 11661,
+      "wall_time_seconds": 329.6722975280136,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-_f0_zjjp/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T091145Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__d0680a01/trajectory_django__django-12125.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-04T09:17:44.593103+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 360.0007538048085
+  },
+  {
+    "task_id": "django__django-13158",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T091835Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__4c382515",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-13158",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 69,
+      "tool_calls": 69,
+      "generated_tokens": 17346,
+      "wall_time_seconds": 490.0716707559768,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-8_6a9q77/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T091835Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__4c382515/trajectory_django__django-13158.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-04T09:27:15.981363+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 520.8526280969381
+  },
+  {
+    "task_id": "django__django-14053",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T092753Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__6c97c740",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-14053",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 39,
+      "tool_calls": 39,
+      "generated_tokens": 23289,
+      "wall_time_seconds": 589.428057840094,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-0_bjaar4/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T092753Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__6c97c740/trajectory_django__django-14053.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-04T09:38:11.290384+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 617.9273331209552
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T161407Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__2e2f1d6a",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 58,
+      "tool_calls": 58,
+      "generated_tokens": 25924,
+      "wall_time_seconds": 673.3052597830538,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-buenzuo8/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T161407Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__2e2f1d6a/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-04T16:25:48.144426+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 701.5375321409665
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "unscored",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T162556Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__0183dd6c",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": null,
+      "passed": null,
+      "validator_exit_code": null,
+      "model_calls": 166,
+      "tool_calls": 165,
+      "generated_tokens": 62171,
+      "wall_time_seconds": 1737.0926837390289,
+      "termination_reason": "harness_error",
+      "final_artifact_path": null,
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261104T162556Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__0183dd6c/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "unrecognised mini-SWE-agent exit_status 'ContextWindowExceededError'",
+        "mini-SWE-agent exited 1: tokens and your prompt contains at least 131073 input tokens, for a total of at  | least 131073 tokens. Please reduce the length of the input prompt or the number  | of requested output tokens. (parameter=input_tokens, value=131073)",
+        "no model patch submitted (empty submission in trajectory)",
+        "harness_error and no submitted patch \u2014 the agent never really ran, so this task is unscored rather than failed"
+      ]
+    },
+    "recorded_at": "2026-11-04T16:54:54.843775+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 1738.7311500420328
+  },
+  {
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "task_id": "django__django-15957",
+    "state": "unscored",
+    "result": null,
+    "run_dir": null,
+    "evaluation_exit_code": null,
+    "recorded_at": "2026-11-05T04:58:26.288867+00:00"
+  },
+  {
+    "task_id": "pydata__xarray-6461",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T045955Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__e34e83a7",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "pydata__xarray-6461",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 42,
+      "tool_calls": 42,
+      "generated_tokens": 10083,
+      "wall_time_seconds": 306.62380039086565,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-zs1nsu45/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T045955Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__e34e83a7/trajectory_pydata__xarray-6461.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T05:05:37.007644+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 342.20587808522396
+  },
+  {
+    "task_id": "pylint-dev__pylint-4604",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T050609Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__00301cd5",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "pylint-dev__pylint-4604",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 67,
+      "tool_calls": 67,
+      "generated_tokens": 15565,
+      "wall_time_seconds": 471.3872764359694,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-re79pk4i/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T050609Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__00301cd5/trajectory_pylint-dev__pylint-4604.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T05:14:25.146572+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 496.3977693079505
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8265",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T051457Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__d7a1d1b2",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8265",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 37,
+      "tool_calls": 37,
+      "generated_tokens": 8128,
+      "wall_time_seconds": 231.86836529895663,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-1ut_kh0g/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T051457Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__d7a1d1b2/trajectory_sphinx-doc__sphinx-8265.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T05:19:13.554025+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 256.71383347082883
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-9658",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T051945Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__f0342527",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-9658",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 45,
+      "tool_calls": 45,
+      "generated_tokens": 17238,
+      "wall_time_seconds": 462.6909884570632,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-hxdusf0u/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T051945Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__f0342527/trajectory_sphinx-doc__sphinx-9658.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T05:27:53.073034+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 487.72759243519977
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T052823Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__f8f478c3",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 113,
+      "tool_calls": 113,
+      "generated_tokens": 23205,
+      "wall_time_seconds": 969.5406830720603,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-4jq9oj5t/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T052823Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__f8f478c3/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T05:45:15.448246+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 1012.2830332939047
+  },
+  {
+    "task_id": "sympy__sympy-17630",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T054610Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__264b3961",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-17630",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 58,
+      "tool_calls": 58,
+      "generated_tokens": 22197,
+      "wall_time_seconds": 585.7390281180851,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-y2q2a33j/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed42/20261105T054610Z__unlimited-unlimited-qwen36-27b-bf16-seed42-vllm__mini-swe-agent__264b3961/trajectory_sympy__sympy-17630.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T05:56:22.993236+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 42,
+    "evaluation_wall_seconds": 612.9690394029021
+  },
+  {
+    "task_id": "django__django-12325",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T060706Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__349d2b7a",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-12325",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 116,
+      "tool_calls": 116,
+      "generated_tokens": 22710,
+      "wall_time_seconds": 628.0877819929738,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-7h5gdu9p/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T060706Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__349d2b7a/trajectory_django__django-12325.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T06:19:08.559117+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 722.3072723757941
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T061918Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__d7fef5a6",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 148,
+      "tool_calls": 148,
+      "generated_tokens": 35394,
+      "wall_time_seconds": 964.8625632300973,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-wooir9qi/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T061918Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__d7fef5a6/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T06:35:51.267524+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 993.7930726250634
+  },
+  {
+    "task_id": "django__django-15382",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T063559Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__161c2415",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15382",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 60,
+      "tool_calls": 60,
+      "generated_tokens": 12615,
+      "wall_time_seconds": 346.51556579605676,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-sm95ygeh/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T063559Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__161c2415/trajectory_django__django-15382.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T06:42:14.410210+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 374.87397921201773
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T064215Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__77355eb1",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 256,
+      "tool_calls": 255,
+      "generated_tokens": 72570,
+      "wall_time_seconds": 2098.804974962026,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-skxcop2q/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T064215Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__77355eb1/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T07:17:43.810682+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 2128.7043862510473
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T071744Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__c487f76e",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 102,
+      "tool_calls": 102,
+      "generated_tokens": 26966,
+      "wall_time_seconds": 699.4283397679683,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-l6fyg3wz/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T071744Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__c487f76e/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T07:29:52.525440+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 728.0556410260033
+  },
+  {
+    "task_id": "matplotlib__matplotlib-24627",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T073223Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__17cce2b3",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "matplotlib__matplotlib-24627",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 60,
+      "tool_calls": 60,
+      "generated_tokens": 11909,
+      "wall_time_seconds": 395.4917959230952,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ijbyf8ki/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T073223Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__17cce2b3/trajectory_matplotlib__matplotlib-24627.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T07:41:19.038369+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 536.3191085609142
+  },
+  {
+    "task_id": "pytest-dev__pytest-7236",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T074147Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__89a309fb",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "pytest-dev__pytest-7236",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 99,
+      "tool_calls": 99,
+      "generated_tokens": 20342,
+      "wall_time_seconds": 586.2511573559605,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-pxh8nvsy/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T074147Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__89a309fb/trajectory_pytest-dev__pytest-7236.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T07:52:01.387578+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 614.4317902398761
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T075202Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__ad93fbee",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 104,
+      "tool_calls": 103,
+      "generated_tokens": 17090,
+      "wall_time_seconds": 805.0687678991817,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-uy2kddey/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed42/20261105T075202Z__unlimited-qwen36-27b-gguf-q8-0-seed42-vllm-tp4-shard01__mini-swe-agent__ad93fbee/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T08:06:10.249919+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 42,
+    "evaluation_wall_seconds": 848.1907243630849
+  },
+  {
+    "task_id": "django__django-12965",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T081405Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__18442bfe",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-12965",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 94,
+      "tool_calls": 93,
+      "generated_tokens": 18187,
+      "wall_time_seconds": 495.81432258407585,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-909oie9v/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T081405Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__18442bfe/trajectory_django__django-12965.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T08:23:36.508395+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 571.6903480270412
+  },
+  {
+    "task_id": "django__django-13401",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T082350Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__4bf90e2a",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-13401",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 64,
+      "tool_calls": 64,
+      "generated_tokens": 16415,
+      "wall_time_seconds": 401.6956103590783,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-7utcn2t3/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T082350Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__4bf90e2a/trajectory_django__django-13401.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T08:31:03.795101+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 433.25732213491574
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T083104Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__58731224",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 83,
+      "tool_calls": 83,
+      "generated_tokens": 23397,
+      "wall_time_seconds": 605.3814125929493,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-bx_oia6u/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T083104Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__58731224/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T08:41:38.572354+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 634.0642737338785
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T084139Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__d95a4aa4",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 98,
+      "tool_calls": 98,
+      "generated_tokens": 27347,
+      "wall_time_seconds": 630.0939967611339,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-7v5wkmbc/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T084139Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__d95a4aa4/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T08:52:38.144652+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 658.8838656370062
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T085239Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__e8866c9e",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 89,
+      "tool_calls": 89,
+      "generated_tokens": 22418,
+      "wall_time_seconds": 584.5364822240081,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ipww7lde/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T085239Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__e8866c9e/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T09:02:52.756803+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 613.9285181961022
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "unscored",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T090253Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__eb531888",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": null,
+      "passed": null,
+      "validator_exit_code": null,
+      "model_calls": 155,
+      "tool_calls": 151,
+      "generated_tokens": 125576,
+      "wall_time_seconds": 2771.4992078449577,
+      "termination_reason": "harness_error",
+      "final_artifact_path": null,
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T090253Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__eb531888/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "unrecognised mini-SWE-agent exit_status 'ContextWindowExceededError'",
+        "mini-SWE-agent exited 1: tokens and your prompt contains at least 131073 input tokens, for a total of at  | least 131073 tokens. Please reduce the length of the input prompt or the number  | of requested output tokens. (parameter=input_tokens, value=131073)",
+        "no model patch submitted (empty submission in trajectory)",
+        "harness_error and no submitted patch \u2014 the agent never really ran, so this task is unscored rather than failed"
+      ]
+    },
+    "recorded_at": "2026-11-05T09:49:06.499269+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 2773.0714098471217
+  },
+  {
+    "task_id": "matplotlib__matplotlib-25960",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T095138Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__7fc7a872",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "matplotlib__matplotlib-25960",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 109,
+      "tool_calls": 109,
+      "generated_tokens": 21998,
+      "wall_time_seconds": 628.2406882669311,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-p9pl97g_/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T095138Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__7fc7a872/trajectory_matplotlib__matplotlib-25960.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T10:03:48.254986+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 730.5515830048826
+  },
+  {
+    "task_id": "pylint-dev__pylint-4604",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T100349Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__3fd08458",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "pylint-dev__pylint-4604",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 95,
+      "tool_calls": 95,
+      "generated_tokens": 13875,
+      "wall_time_seconds": 465.284903624095,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-f19xs2wo/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T100349Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__3fd08458/trajectory_pylint-dev__pylint-4604.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T10:12:00.183769+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 491.1707644960843
+  },
+  {
+    "task_id": "sympy__sympy-13091",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T101206Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__06d8a6f8",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sympy__sympy-13091",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 147,
+      "tool_calls": 147,
+      "generated_tokens": 30666,
+      "wall_time_seconds": 785.8226362189744,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-0c4zm28a/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T101206Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__06d8a6f8/trajectory_sympy__sympy-13091.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T10:25:37.493330+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 811.8456341400743
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T102538Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__9db7ce07",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 168,
+      "tool_calls": 167,
+      "generated_tokens": 38529,
+      "wall_time_seconds": 1268.2848809980787,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-6d2wdtfz/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed42/20261105T102538Z__unlimited-qwen36-27b-gguf-q4-k-m-seed42-vllm-tp4-shard01__mini-swe-agent__9db7ce07/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T10:47:30.345714+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 1312.1166019279044
+  },
+  {
+    "task_id": "astropy__astropy-14369",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-iq2-m/seed42/20261105T105127Z__unlimited-qwen36-27b-gguf-iq2-m-seed42-vllm-tp4-shard01__mini-swe-agent__a1c23ffb",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "astropy__astropy-14369",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": null,
+      "model_calls": 40,
+      "tool_calls": 37,
+      "generated_tokens": 14766,
+      "wall_time_seconds": 4905.430532092927,
+      "termination_reason": "repeated_invalid_calls",
+      "final_artifact_path": null,
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-iq2-m/seed42/20261105T105127Z__unlimited-qwen36-27b-gguf-iq2-m-seed42-vllm-tp4-shard01__mini-swe-agent__a1c23ffb/trajectory_astropy__astropy-14369.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "no model patch submitted (empty submission in trajectory)"
+      ]
+    },
+    "recorded_at": "2026-11-05T12:13:43.480725+00:00",
+    "model_id": "qwen36-27b-gguf-iq2-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 4936.065564549062
+  },
+  {
+    "task_id": "django__django-11490",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-iq2-m/seed42/20261105T121344Z__unlimited-qwen36-27b-gguf-iq2-m-seed42-vllm-tp4-shard01__mini-swe-agent__ede93fa4",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-11490",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 66,
+      "tool_calls": 65,
+      "generated_tokens": 15582,
+      "wall_time_seconds": 1941.6803351880517,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-h4wtp3sp/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-iq2-m/seed42/20261105T121344Z__unlimited-qwen36-27b-gguf-iq2-m-seed42-vllm-tp4-shard01__mini-swe-agent__ede93fa4/trajectory_django__django-11490.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-05T12:46:36.573110+00:00",
+    "model_id": "qwen36-27b-gguf-iq2-m",
+    "seed": 42,
+    "evaluation_wall_seconds": 1972.329607784981
+  },
+  {
+    "model_id": "qwen36-27b-gguf-iq2-m",
+    "seed": 42,
+    "task_id": "django__django-12965",
+    "state": "unscored",
+    "result": null,
+    "run_dir": null,
+    "evaluation_exit_code": null,
+    "recorded_at": "2026-11-09T09:59:40.874524+00:00"
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T140145Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__e28ccf22",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 100,
+      "tool_calls": 100,
+      "generated_tokens": 33568,
+      "wall_time_seconds": 925.327418386998,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-joqcvj25/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T140145Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__e28ccf22/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T14:17:37.099427+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 952.588234873001
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T141816Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__e3f6ca6c",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 102,
+      "tool_calls": 102,
+      "generated_tokens": 18770,
+      "wall_time_seconds": 543.3952701519993,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-dlwaz8ll/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T141816Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__e3f6ca6c/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T14:27:45.216508+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 569.1130953370011
+  },
+  {
+    "task_id": "django__django-15382",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T142826Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__e4da94ab",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15382",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 87,
+      "tool_calls": 87,
+      "generated_tokens": 14805,
+      "wall_time_seconds": 452.70548733899705,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-do29juen/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T142826Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__e4da94ab/trajectory_django__django-15382.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T14:36:24.847480+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 478.6154497440002
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T143703Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__4cb077c1",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 139,
+      "tool_calls": 139,
+      "generated_tokens": 34904,
+      "wall_time_seconds": 985.9756547400029,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-8kx2ctsa/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T143703Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__4cb077c1/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T14:53:55.793847+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 1012.5457068210017
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T145433Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__9e3763ce",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 81,
+      "tool_calls": 81,
+      "generated_tokens": 20888,
+      "wall_time_seconds": 575.7379450619992,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-cdk_v6f_/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T145433Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__9e3763ce/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T15:04:34.761308+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 601.547862098003
+  },
+  {
+    "task_id": "matplotlib__matplotlib-25960",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T150716Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__9dd3af38",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "matplotlib__matplotlib-25960",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 37,
+      "tool_calls": 37,
+      "generated_tokens": 29274,
+      "wall_time_seconds": 753.7420080209995,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ry8fqyy1/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T150716Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__9dd3af38/trajectory_matplotlib__matplotlib-25960.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T15:21:31.754223+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 855.9905988709979
+  },
+  {
+    "task_id": "pydata__xarray-6461",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T152308Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__8eb9361e",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "pydata__xarray-6461",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 173,
+      "tool_calls": 172,
+      "generated_tokens": 115195,
+      "wall_time_seconds": 3010.781328797999,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-0kgx3u28/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T152308Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__8eb9361e/trajectory_pydata__xarray-6461.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T16:13:51.221489+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 3043.4004219689996
+  },
+  {
+    "task_id": "pylint-dev__pylint-4604",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T161425Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__39f76a36",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "pylint-dev__pylint-4604",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 74,
+      "tool_calls": 74,
+      "generated_tokens": 18588,
+      "wall_time_seconds": 526.4354976030008,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-com31fs7/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T161425Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__39f76a36/trajectory_pylint-dev__pylint-4604.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T16:23:33.574986+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 549.1007846869979
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8265",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T162407Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__c918ba1a",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8265",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 55,
+      "tool_calls": 55,
+      "generated_tokens": 9675,
+      "wall_time_seconds": 285.7544236579997,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-p3_czb6s/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T162407Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__c918ba1a/trajectory_sphinx-doc__sphinx-8265.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T16:29:15.373392+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 308.41570987999876
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8721",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T163012Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__0eb8c6fd",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8721",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 43,
+      "tool_calls": 43,
+      "generated_tokens": 4046,
+      "wall_time_seconds": 143.63520899500145,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ye4cocau/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T163012Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__0eb8c6fd/trajectory_sphinx-doc__sphinx-8721.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T16:33:00.771210+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 168.5039990339974
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T163330Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__de2f33f8",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 127,
+      "tool_calls": 126,
+      "generated_tokens": 31900,
+      "wall_time_seconds": 2761.503367671001,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-easd_7dc/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed43/20261110T163330Z__unlimited-unlimited-qwen36-27b-bf16-seed43-vllm__mini-swe-agent__de2f33f8/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T17:20:12.052925+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 43,
+    "evaluation_wall_seconds": 2801.701904548998
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T173220Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__e17f16b3",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": null,
+      "model_calls": 202,
+      "tool_calls": 201,
+      "generated_tokens": 128261,
+      "wall_time_seconds": 2777.897176542996,
+      "termination_reason": "success",
+      "final_artifact_path": null,
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T173220Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__e17f16b3/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "no model patch submitted (empty submission in trajectory)"
+      ]
+    },
+    "recorded_at": "2026-11-10T18:18:39.708597+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 2779.4247658489985
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T181918Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__a6cce3ff",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 69,
+      "tool_calls": 69,
+      "generated_tokens": 21597,
+      "wall_time_seconds": 495.69976316799875,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-8ka2o7xg/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T181918Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__a6cce3ff/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T18:27:59.616066+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 521.232809373003
+  },
+  {
+    "task_id": "django__django-15382",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T182837Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__cd9d94e3",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15382",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 70,
+      "tool_calls": 70,
+      "generated_tokens": 11251,
+      "wall_time_seconds": 358.5500125369945,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-_6qov77h/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T182837Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__cd9d94e3/trajectory_django__django-15382.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T18:35:01.676460+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 384.200057146998
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T183543Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__57852c96",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 119,
+      "tool_calls": 119,
+      "generated_tokens": 20140,
+      "wall_time_seconds": 671.3987212499997,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ob6pdosg/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T183543Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__57852c96/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T18:47:21.021728+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 698.0778150220067
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T184800Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__6950aced",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 73,
+      "tool_calls": 72,
+      "generated_tokens": 18035,
+      "wall_time_seconds": 500.780483824994,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-54fpxat5/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T184800Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__6950aced/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T18:56:47.246216+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 527.6487125440035
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8265",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T185719Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__30a98839",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8265",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 92,
+      "tool_calls": 92,
+      "generated_tokens": 13360,
+      "wall_time_seconds": 477.1874885329962,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-663qir4c/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T185719Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__30a98839/trajectory_sphinx-doc__sphinx-8265.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T19:05:39.217003+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 499.67986212699907
+  },
+  {
+    "task_id": "sympy__sympy-13091",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T190610Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__c5c179c1",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13091",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 89,
+      "tool_calls": 88,
+      "generated_tokens": 16009,
+      "wall_time_seconds": 479.17107206799847,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-w86bx8v1/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T190610Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__c5c179c1/trajectory_sympy__sympy-13091.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T19:14:32.926981+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 502.3486971120001
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T191504Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__0e742433",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 131,
+      "tool_calls": 130,
+      "generated_tokens": 75083,
+      "wall_time_seconds": 2232.774377545,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-noggxq5x/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed43/20261110T191504Z__unlimited-qwen36-27b-gguf-q8-0-seed43-vllm-tp4-shard01__mini-swe-agent__0e742433/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T19:52:56.709829+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 43,
+    "evaluation_wall_seconds": 2272.863698497
+  },
+  {
+    "task_id": "django__django-11490",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T200008Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__b67c5845",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-11490",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 57,
+      "tool_calls": 56,
+      "generated_tokens": 15166,
+      "wall_time_seconds": 2499.8601046080003,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-b15fvjf0/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T200008Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__b67c5845/trajectory_django__django-11490.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T20:42:16.030362+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 2527.7004779140043
+  },
+  {
+    "task_id": "django__django-12125",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T204315Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__ce7d3ab1",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-12125",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 100,
+      "tool_calls": 99,
+      "generated_tokens": 18804,
+      "wall_time_seconds": 537.0234330559979,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-dk_a9v2w/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T204315Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__ce7d3ab1/trajectory_django__django-12125.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T20:52:40.120476+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 564.8739813220018
+  },
+  {
+    "task_id": "django__django-12325",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T205315Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__db22f092",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-12325",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 43,
+      "tool_calls": 43,
+      "generated_tokens": 8161,
+      "wall_time_seconds": 244.9046934930011,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-8_lpdl1y/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T205315Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__db22f092/trajectory_django__django-12325.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T20:57:47.276266+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 272.33499586300604
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T205756Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__9c9fa0ce",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 122,
+      "tool_calls": 124,
+      "generated_tokens": 20951,
+      "wall_time_seconds": 717.202480988999,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ycdpjps3/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T205756Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__9c9fa0ce/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T21:10:19.615319+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 743.0256018020009
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T211100Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__7fa44967",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 102,
+      "tool_calls": 102,
+      "generated_tokens": 45711,
+      "wall_time_seconds": 998.5811803690012,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-ewbztcrn/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T211100Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__7fa44967/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T21:28:03.846678+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 1024.1658114340025
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T212843Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__2116ef6c",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 91,
+      "tool_calls": 91,
+      "generated_tokens": 22781,
+      "wall_time_seconds": 614.654122478998,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-t9l3ishu/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T212843Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__2116ef6c/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T21:39:24.107328+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 641.1222753770053
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T214001Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__493d6e0c",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 90,
+      "tool_calls": 89,
+      "generated_tokens": 17173,
+      "wall_time_seconds": 509.1948470729985,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-822myzms/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T214001Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__493d6e0c/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T21:48:56.106318+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 534.9996632990005
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8265",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T214929Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__47820bb7",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8265",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 60,
+      "tool_calls": 60,
+      "generated_tokens": 14700,
+      "wall_time_seconds": 388.16209627000353,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-pl300fc0/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T214929Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__47820bb7/trajectory_sphinx-doc__sphinx-8265.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T21:56:19.923311+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 410.46302737399674
+  },
+  {
+    "task_id": "sympy__sympy-13091",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T215651Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__c36dcbff",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13091",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 44,
+      "tool_calls": 44,
+      "generated_tokens": 10986,
+      "wall_time_seconds": 278.4469110619975,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-dk_adykb/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T215651Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__c36dcbff/trajectory_sympy__sympy-13091.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T22:01:52.903979+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 301.97267942599865
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T220222Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__a3eef83e",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 86,
+      "tool_calls": 86,
+      "generated_tokens": 27598,
+      "wall_time_seconds": 1171.9173555820016,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-7jczlprf/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T220222Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__a3eef83e/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T22:22:34.885096+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 1212.8259433600033
+  },
+  {
+    "task_id": "sympy__sympy-21596",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T222305Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__c95b9204",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-21596",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 39,
+      "tool_calls": 39,
+      "generated_tokens": 17515,
+      "wall_time_seconds": 376.52377514699765,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-xkei2amb/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed43/20261110T222305Z__unlimited-qwen36-27b-gguf-q4-k-m-seed43-vllm-tp4-shard01__mini-swe-agent__c95b9204/trajectory_sympy__sympy-21596.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T22:29:54.486103+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 43,
+    "evaluation_wall_seconds": 409.1889509600005
+  },
+  {
+    "task_id": "django__django-11490",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T223455Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__9deea17c",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-11490",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 84,
+      "tool_calls": 84,
+      "generated_tokens": 24757,
+      "wall_time_seconds": 695.6395365330027,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-r3qaqshy/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T223455Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__9deea17c/trajectory_django__django-11490.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T22:46:57.710585+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 722.8945029470051
+  },
+  {
+    "task_id": "django__django-12125",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T224756Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__420dfdd0",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-12125",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 94,
+      "tool_calls": 94,
+      "generated_tokens": 18318,
+      "wall_time_seconds": 536.3954329300032,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-hjh7sxlb/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T224756Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__420dfdd0/trajectory_django__django-12125.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T22:57:19.924876+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 564.3757619919998
+  },
+  {
+    "task_id": "django__django-13401",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T225822Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__c880b2fd",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-13401",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 79,
+      "tool_calls": 79,
+      "generated_tokens": 19812,
+      "wall_time_seconds": 574.2182345450055,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-iywjhyn3/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T225822Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__c880b2fd/trajectory_django__django-13401.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T23:08:25.009227+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 602.5839960249941
+  },
+  {
+    "task_id": "django__django-13569",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T230901Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__0e97f1f6",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-13569",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 63,
+      "tool_calls": 63,
+      "generated_tokens": 13959,
+      "wall_time_seconds": 402.6659434660032,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-lf65c00w/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T230901Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__0e97f1f6/trajectory_django__django-13569.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-10T23:16:10.630878+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 429.89843196799484
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T231620Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__5c96009d",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 294,
+      "tool_calls": 293,
+      "generated_tokens": 140326,
+      "wall_time_seconds": 3860.749595715999,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-5ju9vuu6/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261110T231620Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__5c96009d/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T00:21:06.347982+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 3886.4634163839946
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T002146Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__b7b36563",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 153,
+      "tool_calls": 153,
+      "generated_tokens": 18518,
+      "wall_time_seconds": 587.2205696750025,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-fznz560o/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T002146Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__b7b36563/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T00:31:58.905031+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 612.8352625900006
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T003237Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__edc045c6",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 90,
+      "tool_calls": 90,
+      "generated_tokens": 17625,
+      "wall_time_seconds": 511.8881289139972,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-du3ovd31/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T003237Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__edc045c6/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T00:41:35.263177+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 538.4975513329991
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T004213Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__06324cc9",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 91,
+      "tool_calls": 91,
+      "generated_tokens": 22015,
+      "wall_time_seconds": 625.9716172929984,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-v6itq7a7/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T004213Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__06324cc9/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T00:53:04.632287+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 651.9314084340003
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8265",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T005341Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__18c92887",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8265",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 68,
+      "tool_calls": 68,
+      "generated_tokens": 11917,
+      "wall_time_seconds": 352.8860317350045,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-w1q03vy8/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T005341Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__18c92887/trajectory_sphinx-doc__sphinx-8265.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T00:59:56.194457+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 375.53261223900336
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T010029Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__72a588ce",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 127,
+      "tool_calls": 126,
+      "generated_tokens": 37397,
+      "wall_time_seconds": 1217.7508809880019,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-j9ab_41i/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-bf16/seed44/20261111T010029Z__unlimited-unlimited-qwen36-27b-bf16-seed44-vllm__mini-swe-agent__72a588ce/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T01:21:27.248601+00:00",
+    "model_id": "qwen36-27b-bf16",
+    "seed": 44,
+    "evaluation_wall_seconds": 1258.3664240159997
+  },
+  {
+    "task_id": "django__django-11490",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T012710Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__1997437e",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-11490",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 60,
+      "tool_calls": 60,
+      "generated_tokens": 30449,
+      "wall_time_seconds": 632.7011209499979,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-yvw7_29w/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T012710Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__1997437e/trajectory_django__django-11490.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T01:38:11.420649+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 661.0030431120031
+  },
+  {
+    "task_id": "django__django-12125",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T013917Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__6814a16f",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-12125",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 116,
+      "tool_calls": 116,
+      "generated_tokens": 17010,
+      "wall_time_seconds": 546.3317818409996,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-mtzdnrnj/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T013917Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__6814a16f/trajectory_django__django-12125.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T01:48:51.795708+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 574.2029539869982
+  },
+  {
+    "task_id": "django__django-12965",
+    "state": "unscored",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T014930Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__4aba5360",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-12965",
+      "harness_id": "mini-swe-agent",
+      "validator_score": null,
+      "passed": null,
+      "validator_exit_code": null,
+      "model_calls": 166,
+      "tool_calls": 165,
+      "generated_tokens": 76208,
+      "wall_time_seconds": 1701.157024991,
+      "termination_reason": "harness_error",
+      "final_artifact_path": null,
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T014930Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__4aba5360/trajectory_django__django-12965.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "unrecognised mini-SWE-agent exit_status 'ContextWindowExceededError'",
+        "mini-SWE-agent exited 1: tokens and your prompt contains at least 131073 input tokens, for a total of at  | least 131073 tokens. Please reduce the length of the input prompt or the number  | of requested output tokens. (parameter=input_tokens, value=131073)",
+        "no model patch submitted (empty submission in trajectory)",
+        "harness_error and no submitted patch \u2014 the agent never really ran, so this task is unscored rather than failed"
+      ]
+    },
+    "recorded_at": "2026-11-11T02:17:52.701844+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 1702.8169504440011
+  },
+  {
+    "task_id": "django__django-13401",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T021853Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__ad677a79",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-13401",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 78,
+      "tool_calls": 78,
+      "generated_tokens": 17696,
+      "wall_time_seconds": 464.57805162200384,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-4ocvp4lh/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T021853Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__ad677a79/trajectory_django__django-13401.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T02:27:05.595415+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 492.8682112680035
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T022715Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__960aa3d3",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 377,
+      "tool_calls": 376,
+      "generated_tokens": 97190,
+      "wall_time_seconds": 2635.2543831899966,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-is_8xbqh/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T022715Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__960aa3d3/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T03:11:36.615789+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 2661.2466886280017
+  },
+  {
+    "task_id": "django__django-15161",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T031215Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__d201b5f0",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-15161",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 74,
+      "tool_calls": 74,
+      "generated_tokens": 15860,
+      "wall_time_seconds": 448.28291479399195,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-09z8estc/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T031215Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__d201b5f0/trajectory_django__django-15161.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T03:20:08.822638+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 473.93202512399876
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T032049Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__a86e03a2",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 89,
+      "tool_calls": 89,
+      "generated_tokens": 13473,
+      "wall_time_seconds": 426.3564608329907,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-pvxk7nd1/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T032049Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__a86e03a2/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T03:28:22.055754+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 452.96035641399794
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T032859Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__dafe83bf",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 94,
+      "tool_calls": 94,
+      "generated_tokens": 31568,
+      "wall_time_seconds": 775.3466850710101,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-c9ncfxun/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T032859Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__dafe83bf/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T03:42:20.605137+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 801.177824207989
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8265",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T034256Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__e4656a13",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8265",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 63,
+      "tool_calls": 63,
+      "generated_tokens": 17927,
+      "wall_time_seconds": 468.7006445660081,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-xblm44vj/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T034256Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__e4656a13/trajectory_sphinx-doc__sphinx-8265.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T03:51:07.268101+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 491.20342594600515
+  },
+  {
+    "task_id": "sympy__sympy-13091",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T035137Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__05a78c47",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13091",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 94,
+      "tool_calls": 93,
+      "generated_tokens": 16063,
+      "wall_time_seconds": 458.37699790000624,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-vk64tiyf/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T035137Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__05a78c47/trajectory_sympy__sympy-13091.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T03:59:38.694663+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 481.48932370099647
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T040008Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__9bd93f4e",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 156,
+      "tool_calls": 156,
+      "generated_tokens": 33369,
+      "wall_time_seconds": 1081.4503141479945,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-49ty_vj0/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T040008Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__9bd93f4e/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T04:18:50.310632+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 1122.0376152550016
+  },
+  {
+    "task_id": "sympy__sympy-21596",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T041921Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__47eb547b",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "sympy__sympy-21596",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 137,
+      "tool_calls": 137,
+      "generated_tokens": 18278,
+      "wall_time_seconds": 612.2707572799991,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-k3rleizx/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q8-0/seed44/20261111T041921Z__unlimited-qwen36-27b-gguf-q8-0-seed44-vllm-tp4-shard01__mini-swe-agent__47eb547b/trajectory_sympy__sympy-21596.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T04:30:06.337123+00:00",
+    "model_id": "qwen36-27b-gguf-q8-0",
+    "seed": 44,
+    "evaluation_wall_seconds": 645.2772964290052
+  },
+  {
+    "task_id": "django__django-12125",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T043532Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__b5d3bc7d",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-12125",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 76,
+      "tool_calls": 76,
+      "generated_tokens": 20821,
+      "wall_time_seconds": 501.7447419310047,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-jyp9l9r9/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T043532Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__b5d3bc7d/trajectory_django__django-12125.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T04:44:21.002369+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 529.420527151
+  },
+  {
+    "task_id": "django__django-14351",
+    "state": "unscored",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T044432Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__0192327d",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "django__django-14351",
+      "harness_id": "mini-swe-agent",
+      "validator_score": null,
+      "passed": null,
+      "validator_exit_code": null,
+      "model_calls": 132,
+      "tool_calls": 132,
+      "generated_tokens": 35324,
+      "wall_time_seconds": 886.603952467005,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-js20pkg2/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T044432Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__0192327d/trajectory_django__django-14351.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "SWE-bench harness reported instance django__django-14351 as errored/unevaluated \u2014 unscored, not failed"
+      ]
+    },
+    "recorded_at": "2026-11-11T04:59:37.997913+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 906.1523724699946
+  },
+  {
+    "task_id": "django__django-15629",
+    "state": "failed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T050018Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__241cca80",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15629",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 0.0,
+      "passed": false,
+      "validator_exit_code": 0,
+      "model_calls": 101,
+      "tool_calls": 101,
+      "generated_tokens": 17737,
+      "wall_time_seconds": 500.2729585000052,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-1mk3yq47/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T050018Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__241cca80/trajectory_django__django-15629.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T05:09:04.354313+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 526.5482970359881
+  },
+  {
+    "task_id": "django__django-15957",
+    "state": "unscored",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T050942Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__5d6a808e",
+    "evaluation_exit_code": 1,
+    "result": {
+      "task_id": "django__django-15957",
+      "harness_id": "mini-swe-agent",
+      "validator_score": null,
+      "passed": null,
+      "validator_exit_code": null,
+      "model_calls": 204,
+      "tool_calls": 203,
+      "generated_tokens": 89007,
+      "wall_time_seconds": 1905.4790462980018,
+      "termination_reason": "harness_error",
+      "final_artifact_path": null,
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T050942Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__5d6a808e/trajectory_django__django-15957.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort",
+        "unrecognised mini-SWE-agent exit_status 'ContextWindowExceededError'",
+        "mini-SWE-agent exited 1: tokens and your prompt contains at least 131073 input tokens, for a total of at  | least 131073 tokens. Please reduce the length of the input prompt or the number  | of requested output tokens. (parameter=input_tokens, value=131073)",
+        "no model patch submitted (empty submission in trajectory)",
+        "harness_error and no submitted patch \u2014 the agent never really ran, so this task is unscored rather than failed"
+      ]
+    },
+    "recorded_at": "2026-11-11T05:41:29.596845+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 1907.0481139770127
+  },
+  {
+    "task_id": "sphinx-doc__sphinx-8721",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T054233Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__1c5bad06",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sphinx-doc__sphinx-8721",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 34,
+      "tool_calls": 34,
+      "generated_tokens": 5414,
+      "wall_time_seconds": 160.0231596340018,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-y9h13xci/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T054233Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__1c5bad06/trajectory_sphinx-doc__sphinx-8721.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T05:45:37.300878+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 184.63273228799517
+  },
+  {
+    "task_id": "sympy__sympy-13091",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T054607Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__e4d395b6",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sympy__sympy-13091",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 166,
+      "tool_calls": 166,
+      "generated_tokens": 21053,
+      "wall_time_seconds": 690.587031203002,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-4zo44wz_/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T054607Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__e4d395b6/trajectory_sympy__sympy-13091.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T05:58:00.372098+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 713.695443818011
+  },
+  {
+    "task_id": "sympy__sympy-13878",
+    "state": "passed",
+    "run_dir": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T055831Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__8b67c1c4",
+    "evaluation_exit_code": 0,
+    "result": {
+      "task_id": "sympy__sympy-13878",
+      "harness_id": "mini-swe-agent",
+      "validator_score": 1.0,
+      "passed": true,
+      "validator_exit_code": 0,
+      "model_calls": 141,
+      "tool_calls": 141,
+      "generated_tokens": 41903,
+      "wall_time_seconds": 1149.045803119996,
+      "termination_reason": "success",
+      "final_artifact_path": "/tmp/qeval-agent-sandbox-drtp6o4a/qeval-artifacts/model_patch.diff",
+      "trajectory_path": "/mnt/dsc_capstone_shared/team3/results/unlimited-step-6h-vllm-20261104/runs/qwen36-27b-gguf-q4-k-m/seed44/20261111T055831Z__unlimited-qwen36-27b-gguf-q4-k-m-seed44-vllm-tp4-shard01__mini-swe-agent__8b67c1c4/trajectory_sympy__sympy-13878.json",
+      "observability_limitations": [
+        "live mini-SWE-agent launch is not yet validated on a real install; trajectory mapping and token/tool counts are best-effort"
+      ]
+    },
+    "recorded_at": "2026-11-11T06:18:20.659508+00:00",
+    "model_id": "qwen36-27b-gguf-q4-k-m",
+    "seed": 44,
+    "evaluation_wall_seconds": 1189.1748705110076
+  }
+]

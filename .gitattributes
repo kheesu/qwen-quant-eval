@@ -2,3 +2,4 @@ campaigns/bf16-shard01-20261012/*.tar.zst filter=lfs diff=lfs merge=lfs -text
 campaigns/q8-shard01-20261016/*.tar.zst filter=lfs diff=lfs merge=lfs -text
 campaigns/q4-shard01-20261022/*.tar.zst filter=lfs diff=lfs merge=lfs -text
 campaigns/q2-shard01-20261022/*.tar.zst filter=lfs diff=lfs merge=lfs -text
+campaigns/unlimited-step-6h-vllm-20261104/*.tar.zst filter=lfs diff=lfs merge=lfs -text
