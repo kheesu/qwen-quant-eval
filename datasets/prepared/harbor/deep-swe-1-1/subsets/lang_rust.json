@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "deep-swe-1-1",
+  "name": "lang_rust",
+  "size": 5,
+  "method": "tasks whose language is rust",
+  "ids": [
+    "boa-hierarchical-evaluation-cancellation",
+    "fd-deterministic-multi-key-sorting",
+    "oxvg-structural-selector-preservation",
+    "pest-character-class-coalescing",
+    "wasmi-trap-coredumps"
+  ]
+}

@@ -1,0 +1,18 @@
+[project]
+name = "qeval-harbor-env"
+version = "0.1.0"
+description = "Isolated, pinned Python environment for the Harbor benchmark runner (harbor-framework). Deliberately separate from the core qeval project (spec 4.1) — the core package never depends on an external agent framework; qeval invokes `harbor` as a subprocess (`uv run --project infra/harbor harbor ...`)."
+# Harbor itself requires >=3.12 (PyPI metadata, 0.24.0); the core project
+# allows 3.11, which is why this env has its own interpreter pin.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  # Pinned release. `uvx harbor` would resolve whatever is current on PyPI at
+  # launch time (a nightly `0.24.1.devYYYYMMDD` is published daily), which
+  # makes the harness version part of the condition unrecorded. Prefer this
+  # env; see README.md.
+  "harbor==0.24.0",
+]
+
+[tool.uv]
+# Dependency-only environment — nothing here is imported by qeval.
+package = false

@@ -1,0 +1,27 @@
+[project]
+name = "qeval-swe-bench-live-env"
+version = "0.1.0"
+description = "Isolated, pinned Python environment for the SWE-bench-Live (MultiLang) evaluation script. Separate from the core qeval project and from the agent's environment — scoring must never depend on anything the agent could have touched."
+# RepoLaunch (the `launch` submodule the evaluation script imports) declares
+# requires-python >= 3.12.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  # The evaluation script is NOT a package: `python -m evaluation.evaluation`
+  # runs from the vendored checkout's root (.vendor/swe-bench-live, pinned in
+  # manifests/benchmark_sources.yaml id=swe-bench-live) and inserts
+  # `<cwd>/launch` on sys.path itself. These are the imports that code path
+  # actually reaches — evaluation/evaluation.py (datasets), launch/core/runtime
+  # + launch/core/platforms/{base,linux}.py (docker, typing_extensions) and
+  # launch/scripts/parser.py (stdlib). The rest of RepoLaunch's dependency list
+  # (langchain, langgraph, litellm, ...) belongs to its task-CREATION agent,
+  # which is never imported by the evaluator.
+  "docker>=7.1.0",
+  "datasets>=2.19",
+  "typing-extensions>=4.14.1",
+]
+
+[tool.uv]
+# Dependency-only environment — nothing here is imported by qeval; it is
+# invoked as a subprocess (`uv run --project infra/swe_bench_live -- python -m
+# evaluation.evaluation ...` with cwd=.vendor/swe-bench-live).
+package = false

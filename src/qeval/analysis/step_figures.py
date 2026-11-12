@@ -23,10 +23,13 @@ from qeval.analysis.figures import (
     _save,
     _style_axes,
 )
+from qeval.analysis.final_board import BOARD_PROFILE, RAISED_WALL_PROFILE
 from qeval.analysis.step_pipeline import load_features
 from qeval.analysis.step_stats import (
     by_cell,
     paired_feature_deltas,
+    relax_board,
+    rows_of_profile,
     rungs_of,
     seeds_of,
     violation_rates,
@@ -111,27 +114,40 @@ def _legend(ax: Any, rungs: Sequence[str]) -> None:
     )
 
 
-def failure_stage_figure(rows: Rows, output: Path) -> None:
+def failure_stage_figure(
+    rows: Rows,
+    output: Path,
+    *,
+    title: str | None = None,
+) -> None:
     """One panel per stage; bars = mean count across seeds, dots = seeds."""
     plt = _plt()
     rungs, seeds, cells = rungs_of(rows), seeds_of(rows), by_cell(rows)
+    n_tasks = max((len(c) for c in cells.values()), default=0)
+    if title is None:
+        what = f"mean of {len(seeds)} seeds, dots = seeds" if len(seeds) > 1 else f"seed {seeds[0]}"
+        title = f"Where each attempt ended, by rung ({what})"
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), facecolor=SURFACE, sharey=False)
     for ax, stage in zip(axes.flat, STAGE_ORDER, strict=True):
         _style_axes(ax)
+        peak = 0.0
         for i, rung in enumerate(rungs):
             per_seed = [
                 float(sum(1 for r in cells[(rung, s)].values() if r.failure_stage == stage))
                 for s in seeds
                 if (rung, s) in cells
             ]
+            peak = max([peak, *per_seed])
             _bar_with_seed_dots(ax, i, per_seed, RUNG_COLORS[rung])
         ax.set_xticks(range(len(rungs)), rungs, fontsize=7, rotation=30, ha="right")
         ax.set_title(STAGE_LABELS[stage], color=INK_PRIMARY, fontsize=8, loc="left")
-        ax.set_ylim(0, 36 if stage == FailureStage.RESOLVED else 20)
-    axes[0][0].set_ylabel("instances of 50 (per seed)", color=INK_SECONDARY, fontsize=8)
-    axes[1][0].set_ylabel("instances of 50 (per seed)", color=INK_SECONDARY, fontsize=8)
+        floor = 36 if stage == FailureStage.RESOLVED else 20
+        ax.set_ylim(0, max(floor, peak + 2))
+    label = f"instances of {n_tasks} (per seed)"
+    axes[0][0].set_ylabel(label, color=INK_SECONDARY, fontsize=8)
+    axes[1][0].set_ylabel(label, color=INK_SECONDARY, fontsize=8)
     fig.suptitle(
-        "Where each attempt ended, by rung (bar = mean of 3 seeds, dots = seeds)",
+        title,
         color=INK_PRIMARY,
         fontsize=10,
         x=0.01,
@@ -171,7 +187,7 @@ def gold_touch_figure(rows: Rows, output: Path) -> None:
     )
     ax_never.set_title("% never edited a gold file", color=INK_PRIMARY, fontsize=8, loc="left")
     ax_view.set_ylabel("step index", color=INK_SECONDARY, fontsize=8)
-    ax_never.set_ylabel("% of 50 instances", color=INK_SECONDARY, fontsize=8)
+    ax_never.set_ylabel("% of instances", color=INK_SECONDARY, fontsize=8)
     fig.suptitle(
         "Localization against the reference patch (bar = mean of 3 seeds, dots = seeds)",
         color=INK_PRIMARY,
@@ -398,11 +414,20 @@ FIGURES = {
 
 
 def render_step_figures(output_dir: Path) -> list[Path]:
-    rows = load_features(output_dir / "features.jsonl")
+    all_rows = load_features(output_dir / "features.jsonl")
+    rows = rows_of_profile(all_rows, BOARD_PROFILE)
     written = []
     for name, render in FIGURES.items():
         path = output_dir / "figures" / name
         render(rows, path)
+        written.append(path.with_suffix(".png"))
+    if rows_of_profile(all_rows, RAISED_WALL_PROFILE):
+        path = output_dir / "figures" / "failure_stages_wall_relaxed"
+        failure_stage_figure(
+            relax_board(all_rows).rows,
+            path,
+            title="Where each attempt ended with the wall relaxed to 6 h (wall cuts re-run)",
+        )
         written.append(path.with_suffix(".png"))
     return written
 

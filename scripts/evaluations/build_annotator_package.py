@@ -9,7 +9,7 @@ directory plus a zip:
       README.md              what to do, in one page
       GUIDE.md               taxonomy, decision rules, column spec (notes/annotation_guide.md)
       ITEMS.csv              pack_id, steps, how the run ended, size — for planning
-      items/<pack_id>.md     the 36 blinded transcripts, exactly the judge's blind view
+      items/<pack_id>.md     the blinded transcripts (all 36, or --pack-ids), the judge's blind view
       annotation_sheet.csv   blank sheet (one per annotator with --annotators)
       check_sheet.py         validator the annotator runs before returning the sheet
 
@@ -111,11 +111,17 @@ def build(
     output: Path,
     annotators: list[str],
     force: bool,
+    pack_ids: list[str] | None = None,
 ) -> Path:
     pack_dir = judge_dir / "human_pack"
     items = sorted(p for p in pack_dir.glob("*.md") if not p.name.upper().startswith("README"))
     if not items:
         raise SystemExit(f"no items under {pack_dir}; export the human pack first")
+    if pack_ids:
+        unknown = sorted(set(pack_ids) - {p.stem for p in items})
+        if unknown:
+            raise SystemExit(f"not in {pack_dir}: {', '.join(unknown)}")
+        items = [p for p in items if p.stem in set(pack_ids)]
     if output.exists():
         filled = [
             p
@@ -189,6 +195,7 @@ def main() -> None:
     )
     parser.add_argument("--annotators", default="", help="comma list; one blank sheet each")
     parser.add_argument("--force", action="store_true", help="rebuild over a filled sheet")
+    parser.add_argument("--pack-ids", default="", help="comma list; package only these items")
     args = parser.parse_args()
     output = args.output or args.judge_dir / "annotator_package"
     annotators = [a.strip() for a in args.annotators.split(",") if a.strip()]
@@ -199,6 +206,7 @@ def main() -> None:
         output=output,
         annotators=annotators,
         force=args.force,
+        pack_ids=[p.strip() for p in args.pack_ids.split(",") if p.strip()],
     )
     n = len(list((output / "items").glob("*.md")))
     print(

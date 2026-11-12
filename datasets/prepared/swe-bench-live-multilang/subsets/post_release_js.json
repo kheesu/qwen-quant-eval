@@ -1,0 +1,31 @@
+{
+  "benchmark_id": "swe-bench-live-multilang",
+  "name": "post_release_js",
+  "size": 15,
+  "ids": [
+    "jsonata-js__jsonata-809",
+    "jsonata-js__jsonata-814",
+    "jsonata-js__jsonata-817",
+    "notionnext-org__NotionNext-4253",
+    "notionnext-org__NotionNext-4290",
+    "notionnext-org__NotionNext-4316",
+    "notionnext-org__NotionNext-4338",
+    "open-gsd__gsd-core-1794",
+    "open-gsd__gsd-core-1799",
+    "open-gsd__gsd-core-2079",
+    "open-gsd__gsd-core-2233",
+    "open-gsd__gsd-core-2492",
+    "playcanvas__engine-9000",
+    "playcanvas__engine-9002",
+    "playcanvas__engine-9066"
+  ],
+  "provenance": {
+    "kind": "date-rule subset",
+    "rule": "created_at > '2026-04-21' (string comparison on the upstream timestamp against the Qwen3.6-27B release date; a task created at any time on 2026-04-21 itself therefore counts as post-release)",
+    "release_date": "2026-04-21",
+    "hf_repo": "SWE-bench-Live/MultiLang",
+    "hf_revision": "3638632e8153a10ca422c1022bed79023084b5c9",
+    "written": "2026-10-18",
+    "language": "js"
+  }
+}

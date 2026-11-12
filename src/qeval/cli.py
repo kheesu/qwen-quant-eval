@@ -1144,6 +1144,14 @@ def agent_run(
                     metadata={
                         "termination_reason": result.termination_reason,
                         "validator_exit_code": result.validator_exit_code,
+                        # Multi-language task sets (SWE-bench-Live MultiLang,
+                        # 10-18) carry the language on the task; copy it so a
+                        # metrics row is sliceable by language without a join.
+                        **(
+                            {"language": task.metadata["language"]}
+                            if "language" in task.metadata
+                            else {}
+                        ),
                     },
                 ).model_dump(),
             )

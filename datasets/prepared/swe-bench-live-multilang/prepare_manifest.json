@@ -1,0 +1,199 @@
+{
+  "benchmark_id": "swe-bench-live-multilang",
+  "hf_repo": "SWE-bench-Live/MultiLang",
+  "hf_splits": [
+    "go",
+    "js",
+    "ts",
+    "rust",
+    "java",
+    "c",
+    "cpp",
+    "cs"
+  ],
+  "hf_revision": "3638632e8153a10ca422c1022bed79023084b5c9",
+  "row_count": 1077,
+  "per_language": {
+    "go": {
+      "total": 138,
+      "post_release": 0
+    },
+    "js": {
+      "total": 108,
+      "post_release": 15
+    },
+    "ts": {
+      "total": 111,
+      "post_release": 0
+    },
+    "rust": {
+      "total": 171,
+      "post_release": 77
+    },
+    "java": {
+      "total": 160,
+      "post_release": 51
+    },
+    "c": {
+      "total": 111,
+      "post_release": 74
+    },
+    "cpp": {
+      "total": 142,
+      "post_release": 65
+    },
+    "cs": {
+      "total": 136,
+      "post_release": 52
+    }
+  },
+  "post_release_total": 334,
+  "release_day_ids_included": [
+    "MudBlazor__MudBlazor-13104",
+    "MudBlazor__MudBlazor-13109"
+  ],
+  "latest_created_at": "2026-07-31T05:37:17Z",
+  "date_rule": "created_at > '2026-04-21' (string comparison on the upstream timestamp against the Qwen3.6-27B release date; a task created at any time on 2026-04-21 itself therefore counts as post-release)",
+  "release_date": "2026-04-21",
+  "validator": "swe-bench-live",
+  "evaluation_source": {
+    "manifest_id": "swe-bench-live",
+    "vendor_dir": ".vendor/swe-bench-live",
+    "infra_dir": "infra/swe_bench_live"
+  },
+  "instances_sha256": "50bf094eec87f367823245d53c643cef3f4bd5244672106030bf633624fe19d3",
+  "tasks_sha256": "deb5567edf442773245a8cff7c383e4807dda61d4520b31f4956e9b0a2f96541",
+  "image_digests": {
+    "AOMediaCodec__libavif-3270": "starryzhang/sweb.eval.x86_64.aomediacodec_1776_libavif-3270@sha256:273d46e2a8884a7ca4afd5c32ad4d8234967fd38714d223c248d2cac84126631",
+    "AOMediaCodec__libavif-3273": "starryzhang/sweb.eval.x86_64.aomediacodec_1776_libavif-3273@sha256:55ba3124f19d4481023f2556bf88d68bb40bf4a01b335966104f6a2c138263a2",
+    "DeusData__codebase-memory-mcp-632": "starryzhang/sweb.eval.x86_64.deusdata_1776_codebase-memory-mcp-632@sha256:039ac6075929ecde87989a574217bfb22f0de9c15b5acc3a8b4273ccd352907a",
+    "DynamoRIO__dynamorio-7903": "starryzhang/sweb.eval.x86_64.dynamorio_1776_dynamorio-7903@sha256:676dd40fdfce7edc7c82bd28cee0e6b227bea90a965f8cfdecb075f60fbe265b",
+    "DynamoRIO__dynamorio-7944": "starryzhang/sweb.eval.x86_64.dynamorio_1776_dynamorio-7944@sha256:f1ba9145ead676755c653f24c0755aa8cfbef66290a76d01dbc45bc50fe3b287",
+    "DynamoRIO__dynamorio-7945": "starryzhang/sweb.eval.x86_64.dynamorio_1776_dynamorio-7945@sha256:1bed52b758494cebc451ed12cda5fbc8170a077a653e6436bed9882f5477cd92",
+    "c-ares__c-ares-1190": "starryzhang/sweb.eval.x86_64.c-ares_1776_c-ares-1190@sha256:ee14f068ca371f19f5d9ec5b75de0feb8fbb1f40ad2e981d1c82f2a3e197c151",
+    "c-ares__c-ares-1197": "starryzhang/sweb.eval.x86_64.c-ares_1776_c-ares-1197@sha256:f3a26285a6a1e7fd4b369cc250acf958481f63e1b454b3a154f264688b1a5768",
+    "colbymchenry__codegraph-1051": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-1051@sha256:491d6d11cca6ee6af342004899ce47516abd4a305a76281a0bcac1251d5d868a",
+    "colbymchenry__codegraph-1066": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-1066@sha256:6afc30aadc954060dccf5129a080619337ed076ef18d89a481ad59476dd5726b",
+    "colbymchenry__codegraph-1201": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-1201@sha256:1bffbca2846050efa56894e699e28993af754e20a506d62bd341feaa388b84e1",
+    "colbymchenry__codegraph-1207": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-1207@sha256:0c1ff240b87d3912e26dddf7097b4a914e38c9f07a9c3dd6c609c86b842f6944",
+    "colbymchenry__codegraph-1314": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-1314@sha256:47dc3a1558d5970d70ad4d02e939b35727ad126a1b8550a6e54aa51b9c1881ec",
+    "colbymchenry__codegraph-1317": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-1317@sha256:22437548ec9897bac5b38233721339fe8f167df9b4e19a2bc6eaa58d1384d071",
+    "colbymchenry__codegraph-461": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-461@sha256:7b442fd9daf048bc77d6af4d0affce90621355f4305750456735ef211c32ddf8",
+    "colbymchenry__codegraph-462": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-462@sha256:d648759cd97cf2ac0126ebf9b6fd0052964d1f0d3a2ea9bbbb53a208ff6af2fc",
+    "colbymchenry__codegraph-715": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-715@sha256:1e460c24392a3fb3ea86044f1c4114cd09cc2cc61037c94417eb6778f6e49b12",
+    "colbymchenry__codegraph-749": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-749@sha256:c62da0816eef77d4215462dc0f5a826105b8837cde70bae942e972ebdc57519d",
+    "colbymchenry__codegraph-804": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-804@sha256:a2fbb3c0dcdcbb25c148869ed76d18deb8a11917aedbb6ca99cad4c92144be0d",
+    "colbymchenry__codegraph-868": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-868@sha256:0f2bbcd53d5b762e580d7b913788f8f70570baed2e24435b6ede52a37e0d7082",
+    "colbymchenry__codegraph-894": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-894@sha256:9ea3125458fbd0e147a148e4db8bef421f4c2c73dfc0b16e128047ad2d205e1b",
+    "colbymchenry__codegraph-939": "starryzhang/sweb.eval.x86_64.colbymchenry_1776_codegraph-939@sha256:c75c580497692ace911e4672fb55469ab88b31ff58b92f6606ac62d09068b536",
+    "fluent__fluent-bit-12029": "starryzhang/sweb.eval.x86_64.fluent_1776_fluent-bit-12029@sha256:b44bc0ce79843fa2d50a4d8c89c5b0029907ce8256c2c0cc8e4b98d837ad7b9d",
+    "timescale__timescaledb-9908": "starryzhang/sweb.eval.x86_64.timescale_1776_timescaledb-9908@sha256:13bf5463b4eb7677c97820a9de4a1d4ba94be340c8e7cb83d560288f18c9ca25",
+    "timescale__timescaledb-9955": "starryzhang/sweb.eval.x86_64.timescale_1776_timescaledb-9955@sha256:4bcaff00987399887a2b46468ed2bdf2c102618a5424da96ba0fa76860f613bd",
+    "timescale__timescaledb-9983": "starryzhang/sweb.eval.x86_64.timescale_1776_timescaledb-9983@sha256:b2995533c097236242a9f1583e6b35c2d3a24139bda6e4768806f97837cd4fb4",
+    "timescale__timescaledb-9988": "starryzhang/sweb.eval.x86_64.timescale_1776_timescaledb-9988@sha256:66f780443c2dac4e8855c34c513399e3df02ca073d984aa7e9bb1b54fb3fae59",
+    "xroche__httrack-399": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-399@sha256:1e8e53f847d209cbe92e4e0a31b12d4cafda7ec06917c1d6e90378ac8c8dccc0",
+    "xroche__httrack-408": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-408@sha256:5fc4373118a703567b207be7a7d852cad6726c7f4e589c0e857a102687522a1b",
+    "xroche__httrack-444": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-444@sha256:4634e49b2ce0e886507b2f6db07ac81acec2fdd86dfafc7f12059fa37188eb93",
+    "xroche__httrack-454": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-454@sha256:ebb19c64834d7ba523efba123d73fbe2eab0dce00e3a8f7aa273808f9a3173b5",
+    "xroche__httrack-482": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-482@sha256:69761f3bac3135687d604e29308011040b1e2f1dd1da7addbd3a7c60ff7d263f",
+    "xroche__httrack-522": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-522@sha256:49f5a4f35cacb37546ac0ec4f8ca5f23d5f2f0e910292ac571c0321d02166f61",
+    "xroche__httrack-530": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-530@sha256:ee89694f80c3717a97a9680dbb9c2ceca4a42aeeb31901f038d92be989e1df98",
+    "xroche__httrack-560": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-560@sha256:e634d27aa3511c01151356279e38a43a6727cf1642082d149803864bc2dc402b",
+    "xroche__httrack-596": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-596@sha256:1d87fe294e2dccd419149f334edc062070c2a3c6ffed518dc8ddce0cf24d9fa3",
+    "xroche__httrack-763": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-763@sha256:375991d6f1be40b311295bfe27303fb8836c9eaf51bc984a410e5c2cbb751adb",
+    "xroche__httrack-765": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-765@sha256:082e80af7ca0309d2cda0c4323747e2314bba1641e92b828f1be9df755ba9751",
+    "xroche__httrack-784": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-784@sha256:e226aea67a5c7cf288ed25d2f981247493f034d6eaf77115deabbeb7210845c5",
+    "xroche__httrack-803": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-803@sha256:f85869b5d1c0a9ea7f9916a5150f3284b2ef393836d93bf8c3d18d2e99792bd1",
+    "xroche__httrack-810": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-810@sha256:99574ecbbbfdd29e1662a5483eea29e07bc64bc2e84d7e80b57aa409126c2166",
+    "xroche__httrack-811": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-811@sha256:bf247dab3e4f48e2b73f181e8b010f8ad240a40c084c912ff90c0333c7604429",
+    "xroche__httrack-815": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-815@sha256:674c1f5486ea28cb50ff4b45f8ba3d82ef31405aa32ed4b3d45c18becc7d40b4",
+    "xroche__httrack-817": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-817@sha256:77405092b50b8308dc81a0b04b687a7d116fc6623921d72c7d0ee52a999d6643",
+    "xroche__httrack-837": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-837@sha256:c2b18b3805222751f9828012cecaace69b2cf9c181ae20bf0ca3cf92ad8e0290",
+    "xroche__httrack-849": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-849@sha256:049dc4c7fbcf0c81d8050807be67bad4a39277b8118ce1915df3f997f9edee3c",
+    "xroche__httrack-850": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-850@sha256:8d325c461220f1aeafa875e8a7bfebcde8d290770027b4b94dcdddfc38eb6c3e",
+    "xroche__httrack-856": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-849@sha256:049dc4c7fbcf0c81d8050807be67bad4a39277b8118ce1915df3f997f9edee3c",
+    "xroche__httrack-876": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-876@sha256:ff3d7acb255308e738f099325121af6ae7a49ba55a02911f5e3764c37485d238",
+    "xroche__httrack-893": "starryzhang/sweb.eval.x86_64.xroche_1776_httrack-893@sha256:9bf86e8ed8f060ccf811357b548033db3cbac856504928c132f47588df30cab7"
+  },
+  "image_size_bytes": {
+    "AOMediaCodec__libavif-3270": 4346116286,
+    "AOMediaCodec__libavif-3273": 3898906985,
+    "DeusData__codebase-memory-mcp-632": 5658498733,
+    "DynamoRIO__dynamorio-7903": 12050369492,
+    "DynamoRIO__dynamorio-7944": 12034272477,
+    "DynamoRIO__dynamorio-7945": 12033091796,
+    "c-ares__c-ares-1190": 2103344437,
+    "c-ares__c-ares-1197": 2105422238,
+    "colbymchenry__codegraph-1051": 2382351171,
+    "colbymchenry__codegraph-1066": 2387030602,
+    "colbymchenry__codegraph-1201": 2428220761,
+    "colbymchenry__codegraph-1207": 2428464453,
+    "colbymchenry__codegraph-1314": 2429790306,
+    "colbymchenry__codegraph-1317": 2429808401,
+    "colbymchenry__codegraph-461": 2437890374,
+    "colbymchenry__codegraph-462": 2440075045,
+    "colbymchenry__codegraph-715": 2313906566,
+    "colbymchenry__codegraph-749": 2385847325,
+    "colbymchenry__codegraph-804": 2386191492,
+    "colbymchenry__codegraph-868": 2392114419,
+    "colbymchenry__codegraph-894": 2392161971,
+    "colbymchenry__codegraph-939": 2392255265,
+    "fluent__fluent-bit-12029": 17257735339,
+    "timescale__timescaledb-9908": 4108168761,
+    "timescale__timescaledb-9955": 4103674692,
+    "timescale__timescaledb-9983": 3755358691,
+    "timescale__timescaledb-9988": 4053101154,
+    "xroche__httrack-399": 2148045190,
+    "xroche__httrack-408": 2165985668,
+    "xroche__httrack-444": 2165279598,
+    "xroche__httrack-454": 2165564922,
+    "xroche__httrack-482": 2166549282,
+    "xroche__httrack-522": 2167273458,
+    "xroche__httrack-530": 2200406258,
+    "xroche__httrack-560": 2199746559,
+    "xroche__httrack-596": 2199186436,
+    "xroche__httrack-763": 2476251140,
+    "xroche__httrack-765": 2476241085,
+    "xroche__httrack-784": 2476237301,
+    "xroche__httrack-803": 2475251936,
+    "xroche__httrack-810": 2475230413,
+    "xroche__httrack-811": 2473999894,
+    "xroche__httrack-815": 2464866632,
+    "xroche__httrack-817": 2297341951,
+    "xroche__httrack-837": 2466143721,
+    "xroche__httrack-849": 2466534313,
+    "xroche__httrack-850": 2466429875,
+    "xroche__httrack-856": 2466534313,
+    "xroche__httrack-876": 2469336477,
+    "xroche__httrack-893": 2473704450
+  },
+  "created_at": "2026-10-18T14:08:39.389495+00:00",
+  "validated_on_hardware": false,
+  "gold_validated": true,
+  "subsets": {
+    "post_release_all": 334,
+    "post_release_js": 15,
+    "post_release_rust": 77,
+    "post_release_java": 51,
+    "post_release_c": 74,
+    "post_release_cpp": 65,
+    "post_release_cs": 52
+  },
+  "gold_validation": {
+    "post_release_c50": {
+      "requested": 50,
+      "runs": 1,
+      "passed_per_run": [
+        47
+      ],
+      "dropped_ids": [
+        "DynamoRIO__dynamorio-7903",
+        "DynamoRIO__dynamorio-7944",
+        "colbymchenry__codegraph-1201"
+      ],
+      "subset": "datasets/prepared/swe-bench-live-multilang/subsets/post_release_c50.json",
+      "written": "2026-10-18",
+      "harness": "swe-bench-live"
+    }
+  }
+}

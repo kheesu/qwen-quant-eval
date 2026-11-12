@@ -50,6 +50,9 @@ datasets/prepared/*/instances.jsonl
 datasets/prepared/*/tasks.jsonl
 datasets/prepared/*/swe_bench_lite_*.jsonl
 datasets/prepared/*/swe_bench_verified_*.jsonl
+# Harbor datasets live one level deeper (datasets/prepared/harbor/<slug>/);
+# same rule: task rows are upstream text, manifest + subsets are committed.
+datasets/prepared/harbor/*/tasks.jsonl
 !datasets/prepared/*/prepare_manifest.json
 !datasets/prepared/*/subsets/
 

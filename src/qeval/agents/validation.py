@@ -128,6 +128,31 @@ def run_task_validator(
             env=env,
             termination_reason=termination_reason,
         )
+    if task.metadata.get("validator") in ("swe-bench-live", "swe-rebench"):
+        # The post-release cells (2026-10-18): same decision tree, different
+        # official harness. Imported lazily — that module imports this one.
+        from qeval.agents.swe_live_validators import (
+            run_swebench_live_validator,
+            run_swerebench_validator,
+        )
+
+        runner = (
+            run_swebench_live_validator
+            if task.metadata["validator"] == "swe-bench-live"
+            else run_swerebench_validator
+        )
+        return runner(
+            task,
+            sandbox_root,
+            repo_root=repo_root,
+            env=env,
+            termination_reason=termination_reason,
+        )
+    if task.metadata.get("validator") == "harbor":
+        # Harbor runs the task's own verifier inside `harbor run`; the adapter
+        # has already written the verdict into the artifacts directory. Pure
+        # data module, not the harness (validation never imports harnesses).
+        return run_harbor_validator(sandbox_root, termination_reason=termination_reason)
     if task.validator_command is None:
         return ValidatorOutcome(
             executed=False,
@@ -415,6 +440,38 @@ def run_swebench_validator(
         stdout=proc.stdout or "",
         stderr=proc.stderr or "",
         detail="scored by the official SWE-bench evaluation harness",
+    )
+
+
+def run_harbor_validator(
+    sandbox_root: Path, *, termination_reason: str | None = None
+) -> ValidatorOutcome:
+    """Apply the verdict ``qeval.agents.harbor`` wrote for a Harbor task.
+
+    Harbor already ran the task's verifier; ``harbor_verdict.json`` holds the
+    reward and the fail-closed decision (``qeval.agents.harbor_results``).
+    No verdict file at all means the adapter never got as far as reading a
+    trial — unscored, with the termination reason as the only explanation.
+    """
+    from qeval.agents.harbor_results import HARBOR_VERDICT_FILENAME, read_verdict
+
+    verdict = read_verdict(sandbox_root / ARTIFACTS_DIRNAME)
+    if verdict is None:
+        return ValidatorOutcome(
+            executed=False,
+            detail=(
+                f"no {HARBOR_VERDICT_FILENAME} in the artifacts directory "
+                f"(termination {termination_reason}); unscored, not failed"
+            ),
+        )
+    if not verdict.scored:
+        return ValidatorOutcome(executed=False, detail=verdict.detail)
+    return ValidatorOutcome(
+        executed=True,
+        exit_code=None,
+        passed=verdict.passed,
+        validator_score=verdict.validator_score,
+        detail=verdict.detail,
     )
 
 

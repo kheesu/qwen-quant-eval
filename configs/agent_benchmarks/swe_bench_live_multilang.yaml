@@ -1,0 +1,57 @@
+# SWE-bench-Live MultiLang, POST-RELEASE subset — the first of two
+# contamination-controlled agent cells prepared 2026-10-18 (not launched).
+#
+# Why: every SWE-bench Verified instance predates Qwen3.6-27B's training
+# data. SWE-bench-Live/MultiLang keeps adding instances monthly (latest month
+# at the pinned revision: 2026-07), so tasks created strictly AFTER the model's
+# release date 2026-04-21 cannot have been seen. The rule is recorded in
+# qeval.external.swe_live (RELEASE_DATE) and in every committed id-list.
+#
+# Same machinery as swe_bench_verified.yaml: scripts/prepare_swe_bench_live.py
+# (fetch / freeze / pull-images / validate-gold), the mini-SWE-agent container
+# path (metadata.image → mini's builtin swebench.yaml: docker env, /testbed cwd,
+# submit-as-git-diff), one benchmark id with committed id-lists run through
+# `qeval agent run --subset-ids-file`. Scoring is NOT the upstream SWE-bench
+# harness: it is microsoft/SWE-bench-Live's evaluation script (validator kind
+# `swe-bench-live`, qeval.agents.swe_live_validators), which takes per-instance
+# rebuild/test/print commands and a log parser from the dataset row — that is
+# what makes eight languages scorable.
+id: swe-bench-live-multilang
+status: prepared_not_run   # dataset fetched+frozen, envs synced, images NOT pulled, gold NOT validated, nothing launched (journal 10-18)
+blocker: >
+  Operational, not code: pull + digest-pin the 334 post-release images
+  (prepare_final_live_cells.sh images live; 0.5–7 GB each), then run the
+  maintainers' gold-patch validation three times (prepare_final_live_cells.sh
+  validate-gold live) and launch on the *_goldstable id-lists. Resource note
+  from upstream: ~4 CPU / 16 GB per evaluation container; some C++ repos need
+  up to 50 GB RAM and may OOM under the script's hard-coded 16 GB cap
+  (RepoLaunch base.py MEM_LIMIT) — gold validation is what finds those.
+required_harness: mini-swe-agent
+harness_config: configs/harnesses/mini_swe_agent_swebench.yaml   # calls75-wall3600s-tools300, unchanged
+experiment_config: configs/experiments/final_bf16_llama_cpp.yaml   # rungs: final_{q8,q4km,iq2m}_llama_cpp.yaml, unchanged — `agent run` records the benchmark id from the task file, not from the experiment
+dataset:
+  hf_repo: SWE-bench-Live/MultiLang
+  hf_splits: [go, js, ts, rust, java, c, cpp, cs]
+  hf_revision: 3638632e8153a10ca422c1022bed79023084b5c9   # main, resolved 2026-10-18
+  prepared_dir: datasets/prepared/swe-bench-live-multilang
+  total_instances: 1077
+  date_rule: "created_at > 2026-04-21 (calendar day; Qwen3.6-27B release date)"
+  post_release_instances: 334   # js 15, rust 77, java 51, c 74, cpp 65, cs 52; go 0, ts 0
+  subsets:
+    - subsets/post_release_all.json
+    - subsets/post_release_{js,rust,java,c,cpp,cs}.json   # language = the `subset` condition
+evaluation:
+  validator: swe-bench-live
+  source_manifest_id: swe-bench-live          # manifests/benchmark_sources.yaml, microsoft/SWE-bench-Live @ 62d02936 (+ RepoLaunch submodule @ c4b623d9)
+  infra_env: infra/swe_bench_live
+  images: "docker.io/starryzhang/sweb.eval.x86_64.<instance_id with __ -> _1776_, lowercased>:latest, digest-pinned at pull time"
+validated_weight_quants_planned: [bf16, q8_0, q4_k_m, iq2_m]
+seeds: [42, 43, 44]
+launcher: scripts/evaluations/run_final_swe_bench_live.sh   # wraps run_final_swebench_verified.sh with QEVAL_FINAL_PREPARED
+notes: >
+  Languages are selectable as the `subset` condition
+  (select_cells(subset_contains="post_release_rust", seed=N)) and are also on
+  every task record (metadata.language) and every metrics.jsonl row
+  (metadata.language). Risks recorded in notes/journal/2026-10-18.md: mini's
+  swebench.yaml prompt and 60 s per-command timeout are Python-shaped; ~1% of
+  MultiLang images keep the repo at /testbed/<name> rather than /testbed.

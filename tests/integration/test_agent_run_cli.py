@@ -329,13 +329,19 @@ def test_agent_run_flows_through_the_reporting_pipeline(tmp_path: Path, monkeypa
     assert rows[0]["harness"] == "reference-tool-loop"
     assert rows[0]["harness_profile"] == "calls20-wall300s-tools30"
 
-    cells = select_cells([run_dir], benchmark="pipeline_probe_tasks", harness="reference-tool-loop")
+    seed = resolved["generation"].get("seed")
+    cells = select_cells(
+        [run_dir], benchmark="pipeline_probe_tasks", seed=seed, harness="reference-tool-loop"
+    )
     assert len(cells) == 1
     assert cells[0].gpu_hours is not None, "cost must be reportable per rung"
     assert cells[0].harness_profile == "calls20-wall300s-tools30"
     assert pool_metric(cells, "task_passed", binarize_at=1.0) == {"solved-task": 1.0}
     assert not select_cells(
-        [run_dir], benchmark="pipeline_probe_tasks", harness_profile="calls3-wall300s-tools30"
+        [run_dir],
+        benchmark="pipeline_probe_tasks",
+        seed=seed,
+        harness_profile="calls3-wall300s-tools30",
     ), "a different limit profile is a different condition"
 
 
@@ -369,7 +375,11 @@ def test_unscored_agent_task_exports_a_null_row_not_a_zero(
     assert metrics[0]["value"] is None
     assert metrics[0]["metadata"]["termination_reason"]
 
-    cells = select_cells([run_dir], benchmark="unscored_probe_tasks")
+    resolved = yaml.safe_load((run_dir / "resolved_config.yaml").read_text())
+    cells = select_cells(
+        [run_dir], benchmark="unscored_probe_tasks", seed=resolved["generation"].get("seed")
+    )
+    assert len(cells) == 1
     assert pool_metric(cells, "task_passed", binarize_at=1.0) == {}
 
 

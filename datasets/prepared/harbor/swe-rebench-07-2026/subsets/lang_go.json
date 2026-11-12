@@ -1,0 +1,29 @@
+{
+  "benchmark_id": "swe-rebench-07-2026",
+  "name": "lang_go",
+  "size": 21,
+  "method": "tasks whose language is go",
+  "ids": [
+    "Gentleman-Programming__gentle-ai-595",
+    "apache__dubbo-go-3357",
+    "cloudnative-pg__cloudnative-pg-10747",
+    "docker__docker-agent-2992",
+    "gotd__td-1759",
+    "kenn-io__agentsview-602",
+    "kubernetes-sigs__kueue-11559",
+    "kubernetes-sigs__kueue-11619",
+    "ludo-technologies__pyscn-500",
+    "ludo-technologies__pyscn-548",
+    "matrixorigin__matrixone-24632",
+    "microsoft__typescript-go-4062",
+    "microsoft__typescript-go-4194",
+    "microsoft__waza-247",
+    "mvanhorn__cli-printing-press-1920",
+    "mvanhorn__cli-printing-press-2002",
+    "mvanhorn__cli-printing-press-2086",
+    "rest-sh__restish-337",
+    "sipeed__picoclaw-2928",
+    "tailscale__tailscale-19847",
+    "woodpecker-ci__woodpecker-6623"
+  ]
+}

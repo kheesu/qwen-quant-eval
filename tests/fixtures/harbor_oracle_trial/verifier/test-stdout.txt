@@ -1,0 +1,32 @@
+Updated 1 path from 0f68252e
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /hermes-webui
+configfile: pytest.ini
+plugins: asyncio-1.4.0, shard-0.1.2, timeout-2.4.0, anyio-4.14.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 11 items
+Running 11 items in this shard: tests/test_issue3019_cron_project_sessions.py::test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[index-backed], tests/test_issue3019_cron_project_sessions.py::test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[full-scan], tests/test_issue3019_cron_project_sessions.py::test_frontend_filters_actual_api_rows_for_all_project_views, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_send_optimistically_upserts_active_sidebar_row, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_send_renders_pending_assistant_placeholder_before_chat_start, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_sessions_js_has_local_turn_upsert_helper, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_comments_document_why_each_optimistic_upsert_stays_separate, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_chat_start_failure_clears_optimistic_streaming_state, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_backend_compact_counts_pending_first_turn_as_visible, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_backend_index_filter_keeps_pending_first_turn_sessions, tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_session_refresh_preserves_optimistic_first_turn_rows_when_server_lags
+
+tests/test_issue3019_cron_project_sessions.py::test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[index-backed] PASSED [  9%]
+tests/test_issue3019_cron_project_sessions.py::test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[full-scan] PASSED [ 18%]
+tests/test_issue3019_cron_project_sessions.py::test_frontend_filters_actual_api_rows_for_all_project_views SKIPPED [ 27%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_send_optimistically_upserts_active_sidebar_row PASSED [ 36%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_send_renders_pending_assistant_placeholder_before_chat_start PASSED [ 45%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_sessions_js_has_local_turn_upsert_helper PASSED [ 54%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_comments_document_why_each_optimistic_upsert_stays_separate PASSED [ 63%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_chat_start_failure_clears_optimistic_streaming_state PASSED [ 72%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_backend_compact_counts_pending_first_turn_as_visible PASSED [ 81%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_backend_index_filter_keeps_pending_first_turn_sessions PASSED [ 90%]
+tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_session_refresh_preserves_optimistic_first_turn_rows_when_server_lags PASSED [100%]
+
+-------------- generated xml file: /tmp/rebench-test-results.xml ---------------
+======================== 10 passed, 1 skipped in 1.69s =========================
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="1" tests="11" time="1.693" timestamp="2026-10-18T13:58:19.056813+00:00" hostname="a1486f475ec8"><testcase classname="tests.test_issue3019_cron_project_sessions" name="test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[index-backed]" time="1.196" /><testcase classname="tests.test_issue3019_cron_project_sessions" name="test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[full-scan]" time="0.041" /><testcase classname="tests.test_issue3019_cron_project_sessions" name="test_frontend_filters_actual_api_rows_for_all_project_views" time="0.001"><skipped type="pytest.skip" message="node not on PATH">/hermes-webui/tests/test_issue3019_cron_project_sessions.py:190: node not on PATH</skipped></testcase><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_messages_send_optimistically_upserts_active_sidebar_row" time="0.006" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_messages_send_renders_pending_assistant_placeholder_before_chat_start" time="0.015" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_sessions_js_has_local_turn_upsert_helper" time="0.007" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_messages_comments_document_why_each_optimistic_upsert_stays_separate" time="0.006" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_chat_start_failure_clears_optimistic_streaming_state" time="0.007" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_backend_compact_counts_pending_first_turn_as_visible" time="0.017" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_backend_index_filter_keeps_pending_first_turn_sessions" time="0.016" /><testcase classname="tests.test_sidebar_first_turn_visibility.TestSidebarFirstTurnVisibility" name="test_session_refresh_preserves_optimistic_first_turn_rows_when_server_lags" time="0.023" /></testsuite></testsuites>Updated 1 path from 0f68252e
+SWE-rebench parser: parse_log_pytest
+SWE-rebench results:
+PASSED

@@ -1,0 +1,24 @@
+[project]
+name = "qeval-swe-rebench-env"
+version = "0.1.0"
+description = "Isolated, pinned Python environment for Nebius's SWE-bench harness fork, which scores SWE-rebench tasks from each row's install_config. Separate from the core qeval project, from infra/swe_bench (the upstream harness that scores Verified) and from the agent's environment."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  # Pinned to the exact commit vendored in manifests/benchmark_sources.yaml
+  # (id=swe-rebench-fork): SWE-rebench/SWE-bench-fork, which adds
+  # install_config-driven TestSpecs (swebench/harness/utils.py
+  # _clean_install_config, test_spec/test_spec.py) and the `image_name` column
+  # as the instance image key. No PyPI release corresponds to it.
+  "swebench",
+]
+
+[tool.uv.sources]
+# Editable install from the vendored checkout, as infra/swe_bench does for the
+# upstream harness, so the commit is the one `prepare_external_repository`
+# enforces and the package's data files are present.
+swebench = { path = "../../.vendor/swe-rebench-fork", editable = true }
+
+[tool.uv]
+# Dependency-only environment — invoked as a subprocess (`uv run --project
+# infra/swe_rebench -- python -m swebench.harness.run_evaluation ...`).
+package = false

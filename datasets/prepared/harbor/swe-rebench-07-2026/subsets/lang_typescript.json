@@ -1,0 +1,32 @@
+{
+  "benchmark_id": "swe-rebench-07-2026",
+  "name": "lang_typescript",
+  "size": 24,
+  "method": "tasks whose language is typescript",
+  "ids": [
+    "Martian-Engineering__lossless-claw-814",
+    "better-auth__better-auth-10070",
+    "better-auth__better-auth-9756",
+    "cloudflare__vinext-1371",
+    "cloudflare__vinext-1574",
+    "cloudflare__vinext-1837",
+    "danny-avila__LibreChat-13166",
+    "facebook__lexical-8676",
+    "fathah__hermes-desktop-249",
+    "fathah__hermes-desktop-268",
+    "intellectronica__ruler-556",
+    "mikro-orm__mikro-orm-7799",
+    "mui__base-ui-4849",
+    "mui__base-ui-4903",
+    "promptfoo__promptfoo-9313",
+    "react-hook-form__react-hook-form-13464",
+    "stablyai__orca-1934",
+    "stablyai__orca-4331",
+    "stablyai__orca-5176",
+    "tashfeenahmed__freellmapi-289",
+    "ueberdosis__tiptap-7887",
+    "ueberdosis__tiptap-7896",
+    "vuejs__core-14877",
+    "vuejs__core-14897"
+  ]
+}

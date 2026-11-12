@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from qeval.analysis.failure_stage import FAILURE_STAGES
-from qeval.analysis.final_board import REFERENCE_RUNG
+from qeval.analysis.final_board import BOARD_PROFILE, RAISED_WALL_PROFILE, REFERENCE_RUNG
 from qeval.analysis.step_pipeline import load_features
 from qeval.analysis.step_stats import (
     FEATURE_METRICS,
@@ -16,6 +16,8 @@ from qeval.analysis.step_stats import (
     by_cell,
     paired_feature_deltas,
     per_seed_outcome_mcnemar,
+    relax_board,
+    rows_of_profile,
     rungs_of,
     seeds_of,
     stage_agreement,
@@ -47,11 +49,11 @@ def _header(columns: Sequence[str]) -> list[str]:
     return ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
 
 
-def board_outcomes_table(rows: Rows) -> str:
+def board_outcomes_table(rows: Rows, *, label: str = "SWE-bench Verified shard_00") -> str:
     seeds = seeds_of(rows)
     cells = by_cell(rows)
     lines = [
-        "# Board outcomes (SWE-bench Verified shard_00, per seed)",
+        f"# Board outcomes ({label}, per seed)",
         "",
         "Resolve counts per seed, then the paired-by-instance exact McNemar test "
         f"against {REFERENCE_RUNG} within each seed (Holm over the rungs within the "
@@ -224,6 +226,79 @@ def violations_table(rows: Rows) -> str:
     return "\n".join(lines) + "\n"
 
 
+def wall_relaxed_table(rows: Rows) -> str:
+    """Board with the 3600 s wall relaxed (raised-wall cell substituted per rung × seed)."""
+    relaxed = relax_board(rows)
+    seeds = seeds_of(relaxed.rows)
+    lines = [
+        "# Board with the wall relaxed (per seed)",
+        "",
+        f"Each board cell's wall-cut tasks (stage wall_cut_runaway / wall_cut_pace) are "
+        f"replaced by the same rung × seed × instance re-run under `{RAISED_WALL_PROFILE}` "
+        f"(6 h wall, same step limit). Substitution is per (rung, seed); profiles and seeds "
+        "are never pooled. Caveat (journal 10-15): a re-run re-rolls the trajectory as well "
+        "as raising the wall, so this measures both together; the 3600 s re-run control "
+        "has not been run.",
+        "",
+        *_header(
+            [
+                "rung",
+                "seed",
+                "resolved board → relaxed",
+                "wall cuts re-run",
+                "re-runs resolved",
+                "…needing > 1 h",
+                "wall-cut again",
+                "step-cut",
+                "pending",
+            ]
+        ),
+    ]
+    for c in relaxed.cells:
+        lines.append(
+            f"| {c.rung} | {c.seed} | {c.board_resolved} → {c.relaxed_resolved} | "
+            f"{c.substituted}/{c.wall_cut} | {c.rerun_resolved} | {c.rerun_resolved_over_hour} | "
+            f"{c.rerun_wall_cut_again} | {c.rerun_step_cut} | {len(c.pending)} |"
+        )
+    lines += ["", "## Resolve rate per rung (per seed, mean ± sd)", ""]
+    lines += _header(
+        [
+            "rung",
+            f"board % {' / '.join(map(str, seeds))}",
+            "mean",
+            f"relaxed % {' / '.join(map(str, seeds))}",
+            "mean",
+        ]
+    )
+    for rung in rungs_of(relaxed.rows):
+        mine = [c for c in relaxed.cells if c.rung == rung]
+        b = [100 * c.board_resolved / c.n for c in mine]
+        r = [100 * c.relaxed_resolved / c.n for c in mine]
+        lines.append(
+            f"| {rung} | {' / '.join(_fmt(x, 0) for x in b)} | {_fmt(sum(b) / len(b))} | "
+            f"{' / '.join(_fmt(x, 0) for x in r)} | {_fmt(sum(r) / len(r))} |"
+        )
+    lines += ["", f"## Paired McNemar vs {REFERENCE_RUNG} on the relaxed board (per seed)", ""]
+    lines += _header(["seed", "rung", "n pairs", "only BF16", "only rung", "p", "p (Holm)"])
+    for seed, results in per_seed_outcome_mcnemar(relaxed.rows).items():
+        for res in results:
+            lines.append(
+                f"| {seed} | {res.label} | {res.n_pairs} | {res.only_reference_correct} | "
+                f"{res.only_comparison_correct} | {res.p_value:.3f} | {_fmt(res.p_value_holm, 3)} |"
+            )
+    dist = stage_distribution(relaxed.rows)
+    rungs = rungs_of(relaxed.rows)
+    lines += ["", "## Failure stages on the relaxed board (per seed; mean ± sd)", ""]
+    lines += _header(["stage", *rungs])
+    for stage in FAILURE_STAGES:
+        lines.append(
+            f"| {stage.value} | "
+            + " | ".join(_summary_cell(dist[r].get(stage), seeds, 1) for r in rungs)
+            + " |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 TABLES = {
     "board_outcomes.md": board_outcomes_table,
     "failure_stages.md": failure_stages_table,
@@ -234,15 +309,34 @@ TABLES = {
 
 
 def write_tables(output_dir: Path) -> list[Path]:
-    rows = load_features(output_dir / "features.jsonl")
+    all_rows = load_features(output_dir / "features.jsonl")
+    rows = rows_of_profile(all_rows, BOARD_PROFILE)
+    provenance = output_dir / "provenance.json"
+    board = json.loads(provenance.read_text()).get("board") if provenance.exists() else None
+    label = board["label"] if board else "SWE-bench Verified shard_00"
     written = []
     for name, build in TABLES.items():
         path = output_dir / name
-        path.write_text(build(rows))
+        text = (
+            board_outcomes_table(rows, label=label)
+            if build is board_outcomes_table
+            else build(rows)
+        )
+        path.write_text(text)
         written.append(path)
-    summary = {"n_rows": len(rows), "rungs": rungs_of(rows), "seeds": seeds_of(rows)}
+    n_cell = len(rows_of_profile(all_rows, RAISED_WALL_PROFILE))
+    if n_cell:
+        path = output_dir / "wall_relaxed.md"
+        path.write_text(wall_relaxed_table(all_rows))
+        written.append(path)
+    summary = {
+        "n_rows": len(rows),
+        "n_raised_wall_rows": n_cell,
+        "rungs": rungs_of(rows),
+        "seeds": seeds_of(rows),
+    }
     (output_dir / "tables_manifest.json").write_text(json.dumps(summary, indent=1) + "\n")
     return written
 
 
-__all__ = ["TABLES", "write_tables"]
+__all__ = ["TABLES", "wall_relaxed_table", "write_tables"]

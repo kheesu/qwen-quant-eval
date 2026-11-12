@@ -47,6 +47,19 @@
 #   QEVAL_FINAL_LABEL=        suffix for the master log / per-run logs / sentry
 #                             file, so a sensitivity cell of a rung never
 #                             appends to that rung's main-board logs.
+#   QEVAL_FINAL_PREPARED=datasets/prepared/swe-bench-verified
+#                             the prepared task set (benchmark id = its
+#                             directory name). The post-release cells
+#                             (journal 10-18) point this at
+#                             datasets/prepared/swe-bench-live-multilang or
+#                             datasets/prepared/swe-rebench-python and name
+#                             their id-lists as arguments: an argument is a
+#                             two-digit shard index (shard_NN.json) or the
+#                             stem of any committed list under <prepared>/
+#                             subsets/ (post_release_rust, ...). The scoring
+#                             env of each validator kind the task file uses is
+#                             preflighted too. Wrappers:
+#                             run_final_swe_bench_live.sh, run_final_swe_rebench.sh.
 #
 # Preflight fails closed on anything that would otherwise produce the
 # plausible-zeros shape this project has hit four times: missing weights,
@@ -64,7 +77,7 @@ EXPERIMENT="${QEVAL_FINAL_EXPERIMENT:-configs/experiments/final_bf16_llama_cpp.y
 HARNESS="${QEVAL_FINAL_HARNESS:-configs/harnesses/mini_swe_agent_swebench.yaml}"
 SUBSET_TEMPLATE="${QEVAL_FINAL_SUBSET_TEMPLATE:-}"
 LABEL="${QEVAL_FINAL_LABEL:-}"
-PREPARED=datasets/prepared/swe-bench-verified
+PREPARED="${QEVAL_FINAL_PREPARED:-datasets/prepared/swe-bench-verified}"
 TASKS="${PREPARED}/tasks.jsonl"
 MODEL_ROOT="${QEVAL_MODEL_ROOT:-models}"
 LOG_DIR=runs/campaign-logs
@@ -86,14 +99,22 @@ done
 if [ -n "${SUBSET_TEMPLATE}" ]; then
   SHARDS=(subset)   # one id-list per seed; the shard loop runs once
 elif [ ${#SHARDS[@]} -eq 0 ]; then
-  SHARDS=($(seq -f "%02g" 0 9))
+  if [ -f "${PREPARED}/subsets/shard_00.json" ]; then
+    SHARDS=($(seq -f "%02g" 0 9))
+  else
+    echo "REFUSING: ${PREPARED} has no shard_*.json — name its id-lists (subsets/<name>.json) as arguments" >&2
+    exit 3
+  fi
 fi
+# An argument is a two-digit shard index (shard_NN.json, the Verified board)
+# or the stem of any committed id-list under ${PREPARED}/subsets/.
+subset_name() { if [[ "$1" =~ ^[0-9][0-9]$ ]]; then echo "shard_$1"; else echo "$1"; fi; }
 # The id-list a (seed, shard) pair runs, and a short tag for its log name.
 subset_file() {  # seed shard
-  if [ -n "${SUBSET_TEMPLATE}" ]; then echo "${SUBSET_TEMPLATE//\{seed\}/$1}"; else echo "${PREPARED}/subsets/shard_$2.json"; fi
+  if [ -n "${SUBSET_TEMPLATE}" ]; then echo "${SUBSET_TEMPLATE//\{seed\}/$1}"; else echo "${PREPARED}/subsets/$(subset_name "$2").json"; fi
 }
 subset_tag() {   # seed shard
-  if [ -n "${SUBSET_TEMPLATE}" ]; then basename "$(subset_file "$1" "$2")" .json; else echo "shard_$2"; fi
+  if [ -n "${SUBSET_TEMPLATE}" ]; then basename "$(subset_file "$1" "$2")" .json; else subset_name "$2"; fi
 }
 
 mkdir -p "${LOG_DIR}" "$(dirname "${SENTRY_OUT}")"
@@ -101,7 +122,7 @@ MASTER_LOG="${LOG_DIR}/${RUNG}.log"
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "${MASTER_LOG}"; }
 fail() { log "REFUSING: $*"; exit 3; }
 
-log "final SWE-bench Verified ${RUNG}: experiment ${EXPERIMENT}, harness ${HARNESS}, seeds ${SEEDS[*]} x shards ${SHARDS[*]}${SUBSET_TEMPLATE:+ (subset template ${SUBSET_TEMPLATE})} on nvidia-smi GPUs ${GPUS}, port ${PORT}, dry_run=${DRY_RUN}"
+log "final board $(basename "${PREPARED}") ${RUNG}: experiment ${EXPERIMENT}, harness ${HARNESS}, seeds ${SEEDS[*]} x id-lists ${SHARDS[*]}${SUBSET_TEMPLATE:+ (subset template ${SUBSET_TEMPLATE})} on nvidia-smi GPUs ${GPUS}, port ${PORT}, dry_run=${DRY_RUN}"
 for seed in "${SEEDS[@]}"; do
   [[ "$seed" =~ ^[0-9]+$ ]] || fail "QEVAL_FINAL_SEEDS must be integers, got '${seed}'"
 done
@@ -117,6 +138,19 @@ for d in infra/mini_swe_agent infra/swe_bench infra/task_validator; do
 done
 [ -d .vendor/mini-swe-agent/.git ] || fail ".vendor/mini-swe-agent not vendored (envs)"
 [ -d .vendor/swe-bench/.git ]      || fail ".vendor/swe-bench not vendored (envs)"
+# Scoring env + vendored harness for every validator kind the task file uses
+# (the post-release cells score through other harnesses, journal 10-18): a
+# missing one must refuse here, not surface as a rung of unscored tasks.
+for kind in $(uv run python -c "import json,sys; print(' '.join(sorted({str(json.loads(l)['metadata'].get('validator','')) for l in open(sys.argv[1]) if l.strip()})))" "${TASKS}"); do
+  case "$kind" in
+    swe-bench-live)
+      [ -d infra/swe_bench_live/.venv ] || fail "infra/swe_bench_live/.venv not synced (prepare_final_live_cells.sh envs live)"
+      [ -f .vendor/swe-bench-live/launch/launch/core/runtime.py ] || fail ".vendor/swe-bench-live (+ launch submodule) not vendored (prepare_final_live_cells.sh envs live)" ;;
+    swe-rebench)
+      [ -d infra/swe_rebench/.venv ] || fail "infra/swe_rebench/.venv not synced (prepare_final_live_cells.sh envs rebench)"
+      [ -d .vendor/swe-rebench-fork/.git ] || fail ".vendor/swe-rebench-fork not vendored (prepare_final_live_cells.sh envs rebench)" ;;
+  esac
+done
 for seed in "${SEEDS[@]}"; do
   for s in "${SHARDS[@]}"; do
     f="$(subset_file "$seed" "$s")"
@@ -164,7 +198,7 @@ for seed in "${SEEDS[@]}"; do
     f="$(subset_file "$seed" "$s")"
     if ! out="$(check_images "$f")"; then
       echo "$out" | sed 's/^/  /' | tee -a "${MASTER_LOG}"
-      fail "$(subset_tag "$seed" "$s") has images that are not local/pinned (prepare_final_baseline.sh images ...)"
+      fail "$(subset_tag "$seed" "$s") has images that are not local/pinned (pull + pin them: prepare_final_baseline.sh images ... for Verified, prepare_final_live_cells.sh images live|rebench for the post-release cells)"
     fi
     log "$(subset_tag "$seed" "$s") ($(python3 -c "import json,sys;print(len(json.load(open(sys.argv[1]))['ids']))" "$f") ids): all images local and digest-pinned"
   done

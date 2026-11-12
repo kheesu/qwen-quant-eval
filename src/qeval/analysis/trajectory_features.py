@@ -67,10 +67,15 @@ def _json_list(value: Any) -> tuple[str, ...]:
     return tuple(str(x) for x in (value or []))
 
 
-def load_instances(datasets_root: Path) -> dict[str, Instance]:
-    path = datasets_root / "prepared" / "swe-bench-verified" / "instances.jsonl"
+def load_instances(
+    datasets_root: Path, benchmark: str = "swe-bench-verified"
+) -> dict[str, Instance]:
+    path = datasets_root / "prepared" / benchmark / "instances.jsonl"
     instances: dict[str, Instance] = {}
-    for line in path.read_text().splitlines():
+    # Split on "\n" only: str.splitlines() also breaks on U+2028/U+2029 and the
+    # ASCII separators, which occur inside MultiLang problem statements
+    # (journal 10-19).
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
         row = json.loads(line)

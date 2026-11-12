@@ -1,0 +1,44 @@
+# DeepSWE 1.1 (datacurve/deep-swe-1-1) as a Harbor cell (prepared 2026-10-18,
+# NOT RUN). 113 original long-horizon tasks with hand-written verifiers;
+# languages in this release: Go 34 / Python 34 / TypeScript 35 / Rust 5 /
+# JavaScript 5. The dataset's standard scaffold is mini-swe-agent
+# (github.com/datacurve-ai/deep-swe, arXiv 2607.07946), which is what the
+# Harbor harness runs — so the scaffold matches the dataset's own baselines.
+#
+# Contamination: task.toml carries NO creation date, so the post-release
+# criterion used for swe-rebench cannot be checked from the task files
+# (prepare_manifest.json: date_window null, tasks_without_date 113). Treat
+# this board as "original tasks, release date undocumented" until the
+# dataset card's dates are verified.
+id: deep-swe-1-1
+status: prepared   # task definitions downloaded + tasks.jsonl built; images NOT pulled; no run
+blocker: >
+  Operational: (1) 113 prebuilt images on public.ecr.aws (size not yet
+  measured) to pull explicitly; (2) the agent phase is `no-network` — the
+  adapter adds the engine host to Harbor's allowlist (merge_extra_allowlists
+  turns no-network into allowlist), but that path has NOT been exercised:
+  the egress sidecar resolves allowlist hostnames itself, so pass the docker
+  bridge IP via QEVAL_HARBOR_MODEL_HOST rather than host.docker.internal, and
+  prove reachability on one task before a cell; (3) the verifier runs in a
+  SEPARATE environment built from tests/Dockerfile (environment_mode =
+  separate) — more image work per task than swe-rebench; (4) DeepSWE's
+  verifier writes reward -1 when its grader crashes, which the results reader
+  maps to UNSCORED (never 0).
+required_harness: harbor-mini-swe-agent
+harness_config: configs/harnesses/harbor_mini_swe_agent.yaml
+experiment_config: configs/experiments/final_bf16_llama_cpp.yaml
+dataset:
+  harbor_dataset: datacurve/deep-swe-1-1
+  harbor_version: 0.24.0
+  raw_dir: datasets/raw/harbor/deep-swe-1-1
+  prepared_dir: datasets/prepared/harbor/deep-swe-1-1
+  subsets: [all, lang_go, lang_python, lang_typescript, lang_rust, lang_javascript]
+validated_weight_quants_planned: [bf16, q8_0, q4_k_m, iq2_m]
+seeds: [42, 43, 44]
+notes: >
+  Task timeouts in task.toml: agent 5400 s / verifier 1800 s on all 113
+  tasks. The harness budget (wall 3600 s) is BELOW the dataset's own agent
+  timeout; if the cell is meant to replicate DeepSWE's published setting, run
+  it under a raised-wall harness profile (a separate harness_profile
+  condition), not by editing this one. Launch via
+  scripts/evaluations/run_harbor_cell.sh with QEVAL_HARBOR_SLUG=deep-swe-1-1.

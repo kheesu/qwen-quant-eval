@@ -1,0 +1,42 @@
+# Harbor-format benchmarks (SWE-rebench-07-2026, DeepSWE 1.1; Terminal-Bench
+# later) through mini-swe-agent, driven by Harbor 0.24.0 (infra/harbor/).
+# Budgets are copied from mini_swe_agent_swebench.yaml on purpose: the
+# harness_profile label (calls75-wall3600s-tools300) is a condition dimension,
+# and a Harbor cell at the same limits is comparable to the Verified board on
+# that axis. The harness_id differs, so it can never POOL with that board.
+#
+# Mapping (qeval.agents.harbor.HarborHarness.build_mini_overrides):
+#   max_model_calls   -> mini agent.step_limit (hardware-invariant; binds first)
+#   wall_time_seconds -> mini agent.wall_time_limit_seconds, AND Harbor's
+#                        agent override_timeout_sec = wall + 300 s (fires only
+#                        when mini is stuck inside one model call), AND the
+#                        adapter's process-group backstop above both.
+#   max_tool_calls    -> not enforceable (mini: one action per step); observed.
+#   max_generated_tokens -> not enforceable (no token budget in mini); observed.
+#   verifier timeout  -> the task's own task.toml value (3000 s swe-rebench,
+#                        1800 s DeepSWE), restated as the job override.
+schema_version: 1
+harness_id: harbor-mini-swe-agent
+adapter: "qeval.agents.harbor:HarborHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 3600
+  max_model_calls: 75
+  max_generated_tokens: 400000
+  max_tool_calls: 300
+  max_subagents: 0
+  # Harbor task containers follow the TASK's network policy: swe-rebench tasks
+  # are `public`; DeepSWE's agent phase is `no-network`, which the adapter
+  # turns into an allowlist holding only the engine host. Honest value: the
+  # agent can reach the network on at least one of the target datasets.
+  network_access: true
+validated: false
+notes: >
+  PREPARED, NOT RUN (2026-10-18). Harbor 0.24.0 pinned in infra/harbor;
+  mini-swe-agent 2.4.5 installed by Harbor inside each task container (same
+  pin as infra/mini_swe_agent). Sampler forwarding proven offline against the
+  vendored mini 2.4.5 with a fake OpenAI endpoint and against Harbor's
+  MiniSweAgent command builder (tests/unit/test_harbor_harness.py); the oracle
+  agent ran end to end on one swe-rebench task and its reward flowed into the
+  results reader. No model has run through this adapter. Flip `validated`
+  only after a real cell.

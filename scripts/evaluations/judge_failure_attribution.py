@@ -34,6 +34,8 @@ from qeval.analysis.failure_pack import (
     build_failure_pack,
     pack_key,
 )
+from qeval.analysis.final_board import BOARD_PROFILE
+from qeval.analysis.step_pipeline import validation_log_dir
 from qeval.judges.failure_attribution import (
     CONDITIONS,
     enumerate_calls,
@@ -117,10 +119,25 @@ def main() -> None:
     parser.add_argument(
         "--validation-logs", type=Path, default=Path("reports/final_verified/validation_logs")
     )
-    parser.add_argument("--output", type=Path, default=Path("reports/final_verified/judge"))
+    parser.add_argument("--output", type=Path, default=None, help="default: judge dir per profile")
+    parser.add_argument(
+        "--profile",
+        default=BOARD_PROFILE,
+        help="harness profile to judge; never pooled, so a non-board profile gets its own "
+        "validation logs and output directory",
+    )
     parser.add_argument("--dry-run", action="store_true", help="write prompts, make no calls")
     parser.add_argument("--export-human-sheet", action="store_true")
     args = parser.parse_args()
+    board = args.profile == BOARD_PROFILE
+    if args.output is None:
+        args.output = Path("reports/final_verified") / (
+            "judge" if board else f"judge.{args.profile}"
+        )
+    elif not board and args.output.resolve() == Path("reports/final_verified/judge").resolve():
+        raise SystemExit("a non-board profile must not write into the board's judge directory")
+    if not board and args.validation_logs == Path("reports/final_verified/validation_logs"):
+        args.validation_logs = validation_log_dir(Path("reports/final_verified"), args.profile)
 
     conditions = [c for c in args.conditions.split(",") if c]
     unknown = [c for c in conditions if c not in CONDITIONS]
@@ -133,6 +150,7 @@ def main() -> None:
         datasets_root=args.datasets,
         validation_root=args.validation_logs if args.validation_logs.exists() else None,
         salt=args.salt,
+        profile=args.profile,
         budget_chars=args.transcript_chars,
     )
     counts = {

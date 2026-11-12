@@ -251,10 +251,46 @@ def load_report(run_dir: Path, task_id: str) -> dict[str, Any] | None:
     )
     paths = sorted(glob.glob(pattern))
     if not paths:
-        return None
+        return load_live_report(run_dir, task_id)
     loaded = json.loads(Path(paths[-1]).read_text())
     entry = loaded.get(task_id) if isinstance(loaded, dict) else None
     return entry if isinstance(entry, dict) else None
+
+
+def load_live_report(run_dir: Path, task_id: str) -> dict[str, Any] | None:
+    """A SWE-bench-Live evaluation, normalised to the SWE-bench report shape.
+
+    Live writes ``logs/<id>/report.json`` with top-level FAIL_TO_PASS /
+    PASS_TO_PASS and ``logs/results.json`` with success/failure/error ids. A
+    patch that does not apply lands in ``error_ids`` with no report; scored
+    tasks (success or failure) had their patch applied.
+    """
+    logs = run_dir / f"harness_artifacts_{task_id}" / "swebench_live_eval" / "logs"
+    results_path = logs / "results.json"
+    if not results_path.exists():
+        return None
+    results = json.loads(results_path.read_text())
+    scored = set(results.get("success_ids") or []) | set(results.get("failure_ids") or [])
+    report_path = logs / task_id / "report.json"
+    if task_id in scored and report_path.exists():
+        report = json.loads(report_path.read_text())
+        return {
+            "resolved": bool(report.get("resolved")),
+            "patch_successfully_applied": True,
+            "tests_status": {
+                key: report.get(key) or {"success": [], "failure": []}
+                for key in ("FAIL_TO_PASS", "PASS_TO_PASS")
+            },
+            "source": "swe-bench-live",
+        }
+    if task_id in set(results.get("error_ids") or []):
+        return {
+            "resolved": False,
+            "patch_successfully_applied": False,
+            "tests_status": {},
+            "source": "swe-bench-live",
+        }
+    return None
 
 
 def load_patch(run_dir: Path, task_id: str, *, fallback: str = "") -> str:

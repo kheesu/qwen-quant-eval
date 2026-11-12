@@ -35,9 +35,9 @@ from qeval.analysis.failure_stage import (
 )
 from qeval.analysis.final_board import (
     BOARD_PROFILE,
-    FINAL_RUNGS,
-    FINAL_SEEDS,
     RAISED_WALL_PROFILE,
+    VERIFIED_BOARD,
+    BoardSpec,
     board_cells,
     read_agent_results,
 )
@@ -85,11 +85,17 @@ def _reasoning_texts(native: Mapping[str, Any]) -> list[str]:
     ]
 
 
-def rung_completion_p99(run_dirs: Sequence[Path], rung: str, *, seeds: Sequence[int]) -> float:
+def rung_completion_p99(
+    run_dirs: Sequence[Path],
+    rung: str,
+    *,
+    seeds: Sequence[int],
+    board: BoardSpec = VERIFIED_BOARD,
+) -> float:
     """The per-rung completion-token p99 across the rung's board cells (a threshold)."""
     values: list[float] = []
     for seed in seeds:
-        for cell in board_cells(run_dirs, rung=rung, seed=seed, profile=BOARD_PROFILE):
+        for cell in board_cells(run_dirs, rung=rung, seed=seed, profile=BOARD_PROFILE, board=board):
             for task_id in read_agent_results(cell.run_dir):
                 for message in _native(cell.run_dir, task_id).get("messages") or []:
                     if message.get("role") != "assistant":
@@ -197,7 +203,9 @@ def extract_cell(
                 report=report,
                 profile=profile,
             )
-            path = output_dir / "validation_logs" / rung / f"seed{seed}" / f"{task_id}.json"
+            path = (
+                validation_log_dir(output_dir, profile) / rung / f"seed{seed}" / f"{task_id}.json"
+            )
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(log, indent=1, sort_keys=False) + "\n")
     return CellExtract(
@@ -279,6 +287,7 @@ class ExtractResult(BaseModel):
     cells: list[CellExtract]
     completion_p99_by_rung: dict[str, float]
     missing: list[str]
+    board: str = VERIFIED_BOARD.name
 
 
 def extract_board(
@@ -286,18 +295,21 @@ def extract_board(
     *,
     datasets_root: Path,
     output_dir: Path | None,
-    rungs: Sequence[str] = FINAL_RUNGS,
-    seeds: Sequence[int] = FINAL_SEEDS,
+    rungs: Sequence[str] | None = None,
+    seeds: Sequence[int] | None = None,
     profiles: Sequence[str] = (BOARD_PROFILE,),
+    board: BoardSpec = VERIFIED_BOARD,
 ) -> ExtractResult:
-    instances = load_instances(datasets_root)
-    p99 = {rung: rung_completion_p99(run_dirs, rung, seeds=seeds) for rung in rungs}
+    rungs = tuple(rungs or board.rungs)
+    seeds = tuple(seeds or board.seeds)
+    instances = load_instances(datasets_root, board.benchmark)
+    p99 = {rung: rung_completion_p99(run_dirs, rung, seeds=seeds, board=board) for rung in rungs}
     cells: list[CellExtract] = []
     missing: list[str] = []
     for profile in profiles:
         for rung in rungs:
             for seed in seeds:
-                found = board_cells(run_dirs, rung=rung, seed=seed, profile=profile)
+                found = board_cells(run_dirs, rung=rung, seed=seed, profile=profile, board=board)
                 if not found:
                     missing.append(f"{rung}/seed{seed}/{profile}")
                     continue
@@ -312,7 +324,19 @@ def extract_board(
                             output_dir=output_dir,
                         )
                     )
-    return ExtractResult(cells=cells, completion_p99_by_rung=p99, missing=missing)
+    return ExtractResult(cells=cells, completion_p99_by_rung=p99, missing=missing, board=board.name)
+
+
+def validation_log_dir(output_dir: Path, profile: str) -> Path:
+    """Board logs keep the registered path; any other profile gets its own root.
+
+    The raised-wall cell re-runs the board's wall-cut tasks under the same
+    (rung, seed, instance) key, so sharing one root would overwrite the board's
+    logs that the judge pack reads.
+    """
+    if profile == BOARD_PROFILE:
+        return output_dir / "validation_logs"
+    return output_dir / f"validation_logs.{profile}"
 
 
 def write_features(result: ExtractResult, output_dir: Path) -> Path:
@@ -325,10 +349,17 @@ def write_features(result: ExtractResult, output_dir: Path) -> Path:
     return path
 
 
-def write_provenance(result: ExtractResult, output_dir: Path, *, datasets_root: Path) -> Path:
-    manifest_path = datasets_root / "prepared" / "swe-bench-verified" / "prepare_manifest.json"
+def write_provenance(
+    result: ExtractResult,
+    output_dir: Path,
+    *,
+    datasets_root: Path,
+    board: BoardSpec = VERIFIED_BOARD,
+) -> Path:
+    manifest_path = datasets_root / "prepared" / board.benchmark / "prepare_manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     provenance = {
+        "board": board.model_dump(mode="json"),
         "runaway_min_tokens": RUNAWAY_MIN_TOKENS,
         "completion_p99_by_rung": result.completion_p99_by_rung,
         "missing_cells": result.missing,
@@ -374,6 +405,7 @@ def generation_seed(run_dir: Path) -> int | None:
 
 __all__ = [
     "RAISED_WALL_PROFILE",
+    "validation_log_dir",
     "VALIDATION_LOG_SCHEMA",
     "CellExtract",
     "ExtractResult",

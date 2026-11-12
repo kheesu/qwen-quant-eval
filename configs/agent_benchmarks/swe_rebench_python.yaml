@@ -1,0 +1,55 @@
+# SWE-rebench leaderboard (Python), POST-RELEASE subset — the second
+# contamination-controlled agent cell prepared 2026-10-18 (not launched).
+#
+# nebius/SWE-rebench-leaderboard split `test` (860 instances, created
+# 2025-01-03 .. 2026-05-12 at the pinned revision). The clean cell is the 34
+# instances created strictly after Qwen3.6-27B's release date 2026-04-21
+# (subsets/post_release.json). The 30 April-2026 instances created on or
+# before the release date are frozen SEPARATELY and labelled
+# (subsets/post_cutoff_pre_release_2026-04.json): they post-date any plausible
+# training cutoff but not the release, so they are an optional sensitivity
+# cell and never part of the clean subset.
+#
+# Scoring: Nebius's fork of the SWE-bench harness (SWE-rebench/SWE-bench-fork),
+# the ordinary `swebench.harness.run_evaluation` CLI with install/test
+# constants sourced from each row's `install_config` — validator kind
+# `swe-rebench` (qeval.agents.swe_live_validators). Same mini-SWE-agent
+# container path as Verified (Python repos, conda testbed, /testbed cwd).
+id: swe-rebench-python
+status: prepared_not_run   # dataset fetched+frozen, env synced, images NOT pulled, gold NOT validated, nothing launched (journal 10-18)
+blocker: >
+  Operational, not code: pull + digest-pin the 34 (+30 optional) images
+  (prepare_final_live_cells.sh images rebench; ~1.5 GB each), run the
+  gold-patch validation three times (validate-gold rebench), launch on
+  post_release_goldstable.json. 34 instances is a small cell: with three
+  seeds the resolution floor is coarse (a single task is ~3 points) — report
+  it as a contamination check next to the Verified board, not as a board.
+required_harness: mini-swe-agent
+harness_config: configs/harnesses/mini_swe_agent_swebench.yaml   # unchanged
+experiment_config: configs/experiments/final_bf16_llama_cpp.yaml   # rungs: final_{q8,q4km,iq2m}_llama_cpp.yaml, unchanged
+dataset:
+  hf_repo: nebius/SWE-rebench-leaderboard
+  hf_split: test
+  hf_revision: 34d5a58864acf91613740a09ec5d205228dcfa39   # main, resolved 2026-10-18
+  prepared_dir: datasets/prepared/swe-rebench-python
+  total_instances: 860
+  date_rule: "created_at > 2026-04-21 (calendar day; Qwen3.6-27B release date)"
+  post_release_instances: 34
+  pre_release_2026_04_instances: 30   # 2026-04-01..2026-04-21, sensitivity only
+  subsets:
+    - subsets/post_release.json
+    - subsets/post_cutoff_pre_release_2026-04.json   # NOT clean; optional
+evaluation:
+  validator: swe-rebench
+  source_manifest_id: swe-rebench-fork        # manifests/benchmark_sources.yaml, SWE-rebench/SWE-bench-fork @ e4907b7a
+  infra_env: infra/swe_rebench
+  images: "docker.io/swerebench/sweb.eval.x86_64.<instance_id with __ -> _1776_>:latest (the row's docker_image), digest-pinned at pull time"
+validated_weight_quants_planned: [bf16, q8_0, q4_k_m, iq2_m]
+seeds: [42, 43, 44]
+launcher: scripts/evaluations/run_final_swe_rebench.sh
+notes: >
+  The dataset card's own repository link (github.com/nebius/SWE-rebench) 404s;
+  the fork above is the one Nebius's infrastructure post links and whose
+  README documents `--namespace swerebench` against these exact prebuilt
+  images. See notes/journal/2026-10-18.md for the digest-pinning detail (the
+  harness is handed a one-row dataset whose image_name is the pinned digest).

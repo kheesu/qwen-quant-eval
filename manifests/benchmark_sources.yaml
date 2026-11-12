@@ -154,3 +154,46 @@ sources:
       "Claw-SWE-Bench Lite" (spec 21.2), which this repository could not
       confirm as a distinct, separately-named public benchmark. See
       configs/agent_benchmarks/claw_swe_bench_lite.yaml. Not yet installed or run.
+
+  - id: swe-bench-live
+    repository: https://github.com/microsoft/SWE-bench-Live.git
+    commit: 62d02936a0726fbf4597b05bd07b09fb99eddae6
+    license: MIT
+    local_path: .vendor/swe-bench-live
+    acquisition:
+      method: git
+      # evaluation/evaluation.py imports the RepoLaunch SUBMODULE at launch/;
+      # prepare_external_repository does not initialise submodules, so
+      # scripts/evaluations/prepare_final_live_cells.sh runs
+      # `git submodule update --init launch` and checks this commit out.
+      submodules:
+        launch: c4b623d930f3728e5338664bb634021b98492cbf
+    validation:
+      required_files: [README.md, evaluation/evaluation.py]
+    notes: >
+      Evaluation script for SWE-bench-Live/MultiLang (2026-10-18, main
+      resolved via `git ls-remote`). Scores from per-instance rebuild_cmds /
+      test_cmds / print_cmds / log_parser carried in the dataset rows; images
+      `starryzhang/sweb.eval.x86_64.<id with __ -> _1776_, lowercased>`.
+      Used by configs/agent_benchmarks/swe_bench_live_multilang.yaml through
+      qeval.agents.swe_live_validators (validator kind swe-bench-live). Vendored
+      and env-synced; no evaluation has been run.
+
+  - id: swe-rebench-fork
+    repository: https://github.com/SWE-rebench/SWE-bench-fork.git
+    commit: e4907b7a90eafaa1f0a6428fd04fe31cdd8b4284
+    license: MIT
+    local_path: .vendor/swe-rebench-fork
+    acquisition:
+      method: git
+    validation:
+      required_files: [README.md, swebench/harness/run_evaluation.py]
+    notes: >
+      Nebius's fork of the SWE-bench harness (main resolved 2026-10-18; the
+      dataset card's own repo link, github.com/nebius/SWE-rebench, 404s — the
+      fork is linked from nebius.com/blog/posts/infrastructure-behind-swe-rebench).
+      Adds install_config-sourced TestSpecs and `image_name` as the instance
+      image key; images `swerebench/sweb.eval.x86_64.<id>:latest`. Used by
+      configs/agent_benchmarks/swe_rebench_python.yaml through
+      qeval.agents.swe_live_validators (validator kind swe-rebench). Vendored
+      and env-synced; no evaluation has been run.

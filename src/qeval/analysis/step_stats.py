@@ -17,7 +17,13 @@ from pydantic import BaseModel, ConfigDict
 
 from qeval.analysis.bootstrap import ConfidenceInterval, bootstrap_ci
 from qeval.analysis.failure_stage import FAILURE_STAGES, FailureStage
-from qeval.analysis.final_board import FINAL_RUNGS, FINAL_SEEDS, REFERENCE_RUNG
+from qeval.analysis.final_board import (
+    BOARD_PROFILE,
+    FINAL_RUNGS,
+    FINAL_SEEDS,
+    RAISED_WALL_PROFILE,
+    REFERENCE_RUNG,
+)
 from qeval.analysis.ladder import PairedResult, paired_mcnemar, with_holm
 from qeval.analysis.trajectory_features import TrajectoryFeatures
 
@@ -38,6 +44,91 @@ def seeds_of(rows: Rows) -> list[int]:
 def rungs_of(rows: Rows) -> list[str]:
     present = {row.rung for row in rows}
     return [r for r in FINAL_RUNGS if r in present]
+
+
+WALL_CUT_STAGES = (FailureStage.WALL_CUT_RUNAWAY, FailureStage.WALL_CUT_PACE)
+
+
+def rows_of_profile(rows: Rows, profile: str = BOARD_PROFILE) -> list[TrajectoryFeatures]:
+    """One harness profile only. Profiles are never pooled."""
+    return [r for r in rows if r.profile == profile]
+
+
+class RelaxedCell(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rung: str
+    seed: int
+    n: int
+    wall_cut: int
+    substituted: int
+    pending: list[str]
+    board_resolved: int
+    relaxed_resolved: int
+    rerun_resolved: int
+    rerun_resolved_over_hour: int
+    rerun_wall_cut_again: int
+    rerun_step_cut: int
+
+
+class RelaxedBoard(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rows: list[TrajectoryFeatures]
+    cells: list[RelaxedCell]
+
+
+def relax_board(rows: Rows) -> RelaxedBoard:
+    """The board with the wall relaxed, substituted per (rung, seed).
+
+    For each board cell, every wall-cut task (stage wall_cut_runaway or
+    wall_cut_pace) is replaced by the raised-wall cell's row for the same rung,
+    seed and instance; a wall-cut task the cell has not produced stays a board
+    row and is listed as pending. A raised-wall row for a task that was NOT
+    wall-cut on the board is an error: the cell's id lists are the board's
+    wall cuts, so a mismatch means the wrong runs were selected.
+    """
+    board = by_cell(rows_of_profile(rows, BOARD_PROFILE))
+    cell = by_cell(rows_of_profile(rows, RAISED_WALL_PROFILE))
+    extra = set(cell) - set(board)
+    if extra:
+        raise ValueError(f"raised-wall rows for cells absent from the board: {sorted(extra)}")
+    out_rows: list[TrajectoryFeatures] = []
+    cells: list[RelaxedCell] = []
+    for (rung, seed), b in sorted(
+        board.items(), key=lambda kv: (FINAL_RUNGS.index(kv[0][0]), kv[0][1])
+    ):
+        c = cell.get((rung, seed), {})
+        ids = sorted(k for k, v in b.items() if v.failure_stage in WALL_CUT_STAGES)
+        stray = sorted(set(c) - set(ids))
+        if stray:
+            raise ValueError(f"{rung}/seed{seed}: raised-wall rows for non-wall-cut tasks {stray}")
+        relaxed = dict(b)
+        pending = []
+        for task_id in ids:
+            if task_id in c:
+                relaxed[task_id] = c[task_id]
+            else:
+                pending.append(task_id)
+        reruns = [c[t] for t in ids if t in c]
+        out_rows.extend(relaxed.values())
+        cells.append(
+            RelaxedCell(
+                rung=rung,
+                seed=seed,
+                n=len(b),
+                wall_cut=len(ids),
+                substituted=len(reruns),
+                pending=pending,
+                board_resolved=sum(r.resolved for r in b.values()),
+                relaxed_resolved=sum(r.resolved for r in relaxed.values()),
+                rerun_resolved=sum(r.resolved for r in reruns),
+                rerun_resolved_over_hour=sum(r.resolved and r.wall_time_s > 3600 for r in reruns),
+                rerun_wall_cut_again=sum(r.failure_stage in WALL_CUT_STAGES for r in reruns),
+                rerun_step_cut=sum(r.failure_stage == FailureStage.STEP_CUT for r in reruns),
+            )
+        )
+    return RelaxedBoard(rows=out_rows, cells=cells)
 
 
 # --------------------------------------------------------------------------- #
@@ -297,13 +388,18 @@ def permutation_median_diff(
 
 __all__ = [
     "FEATURE_METRICS",
+    "WALL_CUT_STAGES",
     "PairedDelta",
+    "RelaxedBoard",
+    "RelaxedCell",
     "SeedSummary",
     "by_cell",
     "fisher_exact_2x2",
     "paired_feature_deltas",
     "per_seed_outcome_mcnemar",
     "permutation_median_diff",
+    "relax_board",
+    "rows_of_profile",
     "rungs_of",
     "seeds_of",
     "stage_agreement",

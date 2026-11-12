@@ -135,6 +135,9 @@ def is_test_path(path: str) -> bool:
         or name.startswith("test_")
         or name.endswith("_test.py")
         or name == "conftest.py"
+        or name.endswith(("_test.c", "_test.cc", "_test.cpp", ".test"))
+        or ".test." in name
+        or ".spec." in name
     )
 
 
@@ -211,12 +214,35 @@ _PY_WRITE_TEXT_RE = re.compile(r"Path\(\s*r?['\"]([^'\"]+)['\"]\s*\)\s*\.write_(
 _GIT_APPLY_RE = re.compile(r"\bgit\s+apply\b|\bpatch\s+-p\d")
 _CP_MV_RE = re.compile(r"\b(?:cp|mv)\s+(?:-\S+\s+)*(\S+)\s+(\S+)")
 _REVERT_RE = re.compile(rf"{_GIT}(?:checkout(?!\s+-b)|stash(?!\s+pop)|restore|reset)\b")
+# Non-Python suite runners (the SWE-bench-Live C repos: automake `make check`,
+# CMake `ctest`, meson/ninja, npm/vitest/jest, httrack's `NN_name.test`
+# scripts). Anchored to the start of a command segment, optionally behind
+# VAR=value / timeout / sudo prefixes, so a grep for "make check" is not a
+# test run. An agent-built scratch binary (./test_foo) stays RUN, as scratch
+# repro scripts do on Verified.
+_SEGMENT_START = r"(?:^|[;&|(]\s*)(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?(?:sudo\s+(?:-u\s+\S+\s+)?)?"
+_NATIVE_TEST_RE = re.compile(
+    _SEGMENT_START + r"(?:make\b[^|;&\n]*\b(?:check|test|tests|installcheck)\b"
+    r"|ctest\b|meson\s+test\b|ninja\b[^|;&\n]*\btest\b"
+    r"|(?:npm|yarn|pnpm)\s+(?:run\s+)?test\b|npx\s+(?:vitest|jest|mocha)\b|vitest\b|jest\b"
+    r"|(?:ba)?sh\s+(?:-\w+\s+)*\S*\.test\b|\./\S+\.test\b)",
+    re.M,
+)
 _TEST_RE = re.compile(
     r"\bpytest\b|\bpy\.test\b|python[\w.]*\s+(?:\S+/)?runtests\.py\b|-m\s+django\s+test\b|"
     r"manage\.py\s+test\b|\bbin/test\b|-m\s+unittest\b|\btox\b|\bnose(?:tests)?\b|pytest\.main\("
 )
 _RUN_RE = re.compile(
     rf"{_PYTHON}|\bsphinx-build\b|\bmake\b|\bnode\b|\bbash\s+\S+\.sh|\bcurl\b|\btimeout\s+\d+"
+)
+# Native build/run commands (C repos): compilers, build-system drivers,
+# database clients, debuggers, and executing a built binary. Segment-anchored
+# like _NATIVE_TEST_RE; checked after every Verified rule.
+_NATIVE_RUN_RE = re.compile(
+    _SEGMENT_START
+    + r"(?:gcc|g\+\+|cc|clang(?:\+\+)?|cmake|\./configure|autoreconf|autogen\.sh|meson|ninja"
+    r"|psql|pg_ctl|valgrind|gdb|lldb|ldd|\./\S+|/testbed/\S*/(?:build|bin|src)/\S+)\b",
+    re.M,
 )
 _SCAFFOLD_RE = re.compile(
     r"\bmkdir\b|\btouch\b|\brm\s+(?:-\S+\s+)*\S|\bchmod\b|\bpip\s+install\b|\b(?:cp|mv)\s"
@@ -334,7 +360,7 @@ def classify_action(command: str, *, script_edit_targets: Iterable[str] = ()) ->
     real_targets = {t for t in targets if not is_scratch_path(t)}
     if real_targets or _GIT_APPLY_RE.search(head) or list(script_edit_targets):
         return ActionClass.EDIT
-    if _TEST_RE.search(head):
+    if _TEST_RE.search(head) or _NATIVE_TEST_RE.search(head):
         return ActionClass.TEST
     if _REVERT_RE.search(head):
         return ActionClass.REVERT
@@ -348,6 +374,8 @@ def classify_action(command: str, *, script_edit_targets: Iterable[str] = ()) ->
         return ActionClass.READ
     if _NAVIGATE_RE.search(head):
         return ActionClass.NAVIGATE
+    if _NATIVE_RUN_RE.search(head):
+        return ActionClass.RUN
     return ActionClass.MISC
 
 
@@ -385,6 +413,14 @@ _PYTEST_FAIL_RE = re.compile(r"\b(\d+) (?:failed|error)s?\b")
 _PYTEST_PASS_RE = re.compile(r"\b(\d+) passed\b")
 _DJANGO_OK_RE = re.compile(r"^OK(?: \(|$)", re.M)
 _DJANGO_FAILED_RE = re.compile(r"^FAILED \((?:failures|errors)=", re.M)
+# automake test-suite summary / per-test lines, CTest summary.
+_AUTOMAKE_FAIL_RE = re.compile(r"^# (?:FAIL|ERROR|XPASS):\s+[1-9]", re.M)
+_AUTOMAKE_PASS_RE = re.compile(r"^# PASS:\s+[1-9]", re.M)
+_CTEST_FAIL_RE = re.compile(r"\d+% tests passed, [1-9]\d* tests? failed")
+_CTEST_PASS_RE = re.compile(r"100% tests passed")
+_NATIVE_ERROR_RE = re.compile(
+    r"No test files found|\S+\.\w+:\d+:\d+: (?:fatal )?error:|make(?:\[\d+\])?: \*\*\* "
+)
 _ERROR_RE = re.compile(
     r"Traceback \(most recent call last\)|ModuleNotFoundError|ImportError:|SyntaxError:|"
     r"no tests ran|ERROR: (?:not found|usage)|INTERNALERROR"
@@ -400,7 +436,32 @@ def test_outcome(output: str) -> str:
         return "pass"
     if _ERROR_RE.search(tail):
         return "error"
+    # Non-Python runners, checked only after every Verified rule so the
+    # Verified classification is unchanged.
+    if _AUTOMAKE_FAIL_RE.search(tail) or _CTEST_FAIL_RE.search(tail):
+        return "fail"
+    if _AUTOMAKE_PASS_RE.search(tail) or _CTEST_PASS_RE.search(tail):
+        return "pass"
+    if _NATIVE_ERROR_RE.search(tail):
+        return "error"
     return "unknown"
+
+
+def native_test_outcome_from_rc(command: str, returncode: int) -> str | None:
+    """pass/fail from the exit code of an unpiped non-Python suite runner.
+
+    httrack's ``NN_name.test`` scripts print nothing and report through the
+    exit code. Only for a native runner (never a Python one, so Verified is
+    untouched), only when the command has no pipe (``make check | tail`` exits
+    with tail's code), and never for a harness kill (rc < 0, e.g. the 60 s
+    per-command timeout, which C13 records).
+    """
+    head = command_head(normalize_command(command))
+    if returncode < 0 or "|" in head or _TEST_RE.search(head):
+        return None
+    if not _NATIVE_TEST_RE.search(head):
+        return None
+    return "pass" if returncode == 0 else "fail"
 
 
 # --------------------------------------------------------------------------- #
@@ -489,6 +550,8 @@ def parse_steps(native: dict[str, Any]) -> list[Step]:
         outcome = (
             test_outcome(output) if action in (ActionClass.TEST, ActionClass.RUN) and tool else None
         )
+        if outcome == "unknown" and returncode is not None:
+            outcome = native_test_outcome_from_rc(command, returncode) or outcome
         steps.append(
             Step(
                 index=index,

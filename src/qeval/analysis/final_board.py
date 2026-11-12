@@ -22,6 +22,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict
+
 from qeval.analysis.ladder import LadderCell, select_cells
 from qeval.analysis.paper_pack import LadderSpec
 
@@ -55,6 +57,41 @@ FINAL_VERIFIED_SPEC = LadderSpec(
 )
 
 
+class BoardSpec(BaseModel):
+    """One final board: a benchmark × subset run by every rung × seed under BOARD_PROFILE.
+
+    Verified shard_00 is the registered board; the post-release SWE-bench-Live
+    MultiLang C cell is a second board analysed with the same pipeline. Boards
+    are never pooled.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str
+    benchmark: str
+    subset: str
+    label: str
+    rungs: tuple[str, ...] = FINAL_RUNGS
+    seeds: tuple[int, ...] = FINAL_SEEDS
+    has_raised_wall_cell: bool = False
+
+
+VERIFIED_BOARD = BoardSpec(
+    name="final_verified",
+    benchmark=FINAL_BENCHMARK,
+    subset=FINAL_SUBSET,
+    label="SWE-bench Verified shard_00",
+    has_raised_wall_cell=True,
+)
+LIVE_C_BOARD = BoardSpec(
+    name="final_live_c",
+    benchmark="swe-bench-live-multilang",
+    subset="post_release_c50_goldstable",
+    label="SWE-bench-Live MultiLang C, post-release gold-stable 47",
+)
+BOARDS: dict[str, BoardSpec] = {"verified": VERIFIED_BOARD, "live-c": LIVE_C_BOARD}
+
+
 class BoardError(RuntimeError):
     """A (rung, seed, profile) condition matched zero or several runs."""
 
@@ -69,12 +106,15 @@ def board_cells(
     rung: str,
     seed: int,
     profile: str = BOARD_PROFILE,
+    board: BoardSpec = VERIFIED_BOARD,
 ) -> list[LadderCell]:
-    """Every completed cell of one (rung, seed, profile) condition."""
-    subset = FINAL_SUBSET if profile == BOARD_PROFILE else wallcut_subset_stem(rung, seed)
+    """Every completed cell of one (rung, seed, profile) condition of a board."""
+    if profile != BOARD_PROFILE and not board.has_raised_wall_cell:
+        return []
+    subset = board.subset if profile == BOARD_PROFILE else wallcut_subset_stem(rung, seed)
     return select_cells(
         run_dirs,
-        benchmark=FINAL_BENCHMARK,
+        benchmark=board.benchmark,
         seed=seed,
         reasoning_budget=None,
         subset_contains=subset,
@@ -161,7 +201,11 @@ def relax_wall(
 
 
 __all__ = [
+    "BOARDS",
     "BOARD_PROFILE",
+    "LIVE_C_BOARD",
+    "VERIFIED_BOARD",
+    "BoardSpec",
     "FINAL_BENCHMARK",
     "FINAL_RUNGS",
     "FINAL_SEEDS",

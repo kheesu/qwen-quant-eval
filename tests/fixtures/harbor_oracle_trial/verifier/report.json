@@ -1,0 +1,26 @@
+{
+  "log_parser": "parse_log_pytest",
+  "parsed_counts": {
+    "PASSED": 10,
+    "FAILED": 0,
+    "SKIPPED": 1,
+    "ERROR": 0
+  },
+  "fail_to_pass": {
+    "tests/test_issue3019_cron_project_sessions.py::test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[full-scan]": "PASSED",
+    "tests/test_issue3019_cron_project_sessions.py::test_all_sessions_returns_project_cron_rows_but_not_default_background_rows[index-backed]": "PASSED"
+  },
+  "pass_to_pass": {
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_backend_compact_counts_pending_first_turn_as_visible": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_backend_index_filter_keeps_pending_first_turn_sessions": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_chat_start_failure_clears_optimistic_streaming_state": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_comments_document_why_each_optimistic_upsert_stays_separate": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_send_optimistically_upserts_active_sidebar_row": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_messages_send_renders_pending_assistant_placeholder_before_chat_start": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_session_refresh_preserves_optimistic_first_turn_rows_when_server_lags": "PASSED",
+    "tests/test_sidebar_first_turn_visibility.py::TestSidebarFirstTurnVisibility::test_sessions_js_has_local_turn_upsert_helper": "PASSED"
+  },
+  "fail_to_pass_ok": true,
+  "pass_to_pass_ok": true,
+  "resolved": true
+}

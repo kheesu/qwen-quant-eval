@@ -1,0 +1,28 @@
+{
+  "benchmark_id": "swe-rebench-07-2026",
+  "name": "lang_python",
+  "size": 20,
+  "method": "tasks whose language is python",
+  "ids": [
+    "HKUDS__nanobot-4048",
+    "HKUDS__nanobot-4129",
+    "HKUDS__nanobot-4274",
+    "Soju06__codex-lb-744",
+    "agno-agi__agno-8148",
+    "harbor-framework__harbor-1764",
+    "langchain-ai__deepagents-3866",
+    "livekit__agents-5944",
+    "marimo-team__marimo-9626",
+    "marimo-team__marimo-9754",
+    "marimo-team__marimo-9766",
+    "microsoft__apm-1553",
+    "mozilla-ai__any-llm-1121",
+    "nesquena__hermes-webui-3069",
+    "open-jarvis__OpenJarvis-465",
+    "pydantic__pydantic-ai-5580",
+    "pydantic__pydantic-ai-5842",
+    "raullenchai__Rapid-MLX-426",
+    "teng-lin__notebooklm-py-826",
+    "verl-project__verl-6506"
+  ]
+}

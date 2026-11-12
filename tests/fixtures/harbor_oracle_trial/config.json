@@ -1,0 +1,8 @@
+{
+    "task": {
+        "path": "/work/heesu/qwen-quant-eval/datasets/raw/harbor/swe-rebench-07-2026/nesquena__hermes-webui-3069"
+    },
+    "trial_name": "nesquena__hermes-webui-3069__WkeDpTC",
+    "trials_dir": "/work/heesu/qwen-quant-eval/runs/harbor-validation/oracle-hermes-webui-3069",
+    "job_id": "e7374f7f-2079-4616-a3bf-f7e2015c0a9a"
+}

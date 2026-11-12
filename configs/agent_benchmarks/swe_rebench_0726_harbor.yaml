@@ -1,0 +1,36 @@
+# SWE-rebench-07-2026 as a Harbor cell (prepared 2026-10-18, NOT RUN).
+# 111 SWE-rebench V2 leaderboard tasks, July 2026 snapshot, five languages
+# (Go 21 / Java 21 / Python 20 / Rust 25 / TypeScript 24), issue-style
+# instruction + pinned repo container + repo-specific verifier. Every task's
+# PR was created 2026-05-15..2026-07-01 — strictly after Qwen3.6-27B's release
+# (2026-04-21), which is the contamination criterion for this board
+# (prepare_manifest.json: tasks_violating_released_after = []).
+#
+# Distinct benchmark id `swe-rebench-07-2026` (the prepared directory), so it
+# pools with neither the HF `swe-rebench-python` cell nor SWE-bench Verified.
+id: swe-rebench-07-2026
+status: prepared   # task definitions downloaded + tasks.jsonl built; images NOT pulled; no run
+blocker: >
+  Operational, nothing in code: (1) the 111 base images (docker.io/swerebenchv2/*,
+  ~0.4-3 GB compressed each) must be pulled explicitly
+  (scripts/prepare_harbor_dataset.py pull-images); (2) the engine must listen on
+  0.0.0.0 (or the docker bridge IP) because the agent runs inside the task
+  container — 127.0.0.1 is refused by the adapter; (3) the first real task is the
+  validation of the model path (only the oracle path has run, journal 10-18).
+required_harness: harbor-mini-swe-agent
+harness_config: configs/harnesses/harbor_mini_swe_agent.yaml
+experiment_config: configs/experiments/final_bf16_llama_cpp.yaml   # rungs: final_{q8,q4km,iq2m}_llama_cpp.yaml
+dataset:
+  harbor_dataset: ibragim-badertdinov/swe-rebench-07-2026@2026-07
+  harbor_version: 0.24.0
+  raw_dir: datasets/raw/harbor/swe-rebench-07-2026
+  prepared_dir: datasets/prepared/harbor/swe-rebench-07-2026
+  subsets: [all, lang_go, lang_java, lang_python, lang_rust, lang_typescript]
+  upstream: https://huggingface.co/datasets/nebius/SWE-rebench-leaderboard   # CC BY 4.0
+validated_weight_quants_planned: [bf16, q8_0, q4_k_m, iq2_m]
+seeds: [42, 43, 44]   # independent boards, --set generation.seed=N per run; never pooled
+notes: >
+  Task timeouts in task.toml: agent 3000 s / verifier 3000 s; the harness
+  budget (wall 3600 s, 75 calls) overrides the agent side via Harbor's
+  override_timeout_sec. Agent network mode is `public` on 110/111 tasks (one
+  task leaves it unset = public). Launch via scripts/evaluations/run_harbor_cell.sh.

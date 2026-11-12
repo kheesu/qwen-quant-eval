@@ -1,0 +1,9 @@
+{
+  "benchmark_id": "swe-rebench-07-2026",
+  "name": "smoke_1",
+  "size": 1,
+  "method": "the one task whose base image is the smallest on Docker Hub (389 MB compressed); used for the 2026-10-18 oracle validation. For plumbing checks only, never a result.",
+  "ids": [
+    "nesquena__hermes-webui-3069"
+  ]
+}

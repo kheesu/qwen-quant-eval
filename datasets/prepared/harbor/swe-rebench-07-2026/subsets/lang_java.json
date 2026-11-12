@@ -1,0 +1,29 @@
+{
+  "benchmark_id": "swe-rebench-07-2026",
+  "name": "lang_java",
+  "size": 21,
+  "method": "tasks whose language is java",
+  "ids": [
+    "ArcadeData__arcadedb-4281",
+    "ArcadeData__arcadedb-4411",
+    "ArcadeData__arcadedb-4455",
+    "apache__hugegraph-3037",
+    "apache__pulsar-25793",
+    "apache__pulsar-25865",
+    "apache__pulsar-25953",
+    "floci-io__floci-1021",
+    "floci-io__floci-1032",
+    "floci-io__floci-1142",
+    "floci-io__floci-1209",
+    "floci-io__floci-1235",
+    "floci-io__floci-1325",
+    "helidon-io__helidon-11979",
+    "kestra-io__kestra-16067",
+    "kestra-io__kestra-16119",
+    "kestra-io__kestra-16450",
+    "langchain4j__langchain4j-5315",
+    "langchain4j__langchain4j-5328",
+    "langchain4j__langchain4j-5367",
+    "openrewrite__rewrite-7784"
+  ]
+}

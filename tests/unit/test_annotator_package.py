@@ -166,6 +166,28 @@ def test_builder_assembles_package_and_refuses_leaks(tmp_path: Path) -> None:
     problems, filled, missing = checker.check_sheet(out / "annotation_sheet.hs.csv", out / "items")
     assert (problems, filled, missing) == ([], 0, 0)
 
+    # --pack-ids keeps only the named items and refuses unknown ids.
+    builder.build(
+        judge_dir=judge,
+        guide=guide,
+        checker=SCRIPTS / "check_annotation_sheet.py",
+        output=tmp_path / "sub",
+        annotators=[],
+        force=False,
+        pack_ids=["bbbb"],
+    )
+    assert [p.name for p in (tmp_path / "sub" / "items").glob("*.md")] == ["bbbb.md"]
+    with pytest.raises(SystemExit, match="not in"):
+        builder.build(
+            judge_dir=judge,
+            guide=guide,
+            checker=SCRIPTS / "check_annotation_sheet.py",
+            output=tmp_path / "sub2",
+            annotators=[],
+            force=False,
+            pack_ids=["zzzz"],
+        )
+
     # A filled sheet blocks a rebuild unless forced.
     with (out / "annotation_sheet.hs.csv").open("a") as handle:
         handle.write("aaaa,hs,2026-10-19,2,wrong_fix,na,y,high,failed,x,,,5\n")

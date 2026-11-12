@@ -29,10 +29,14 @@ from qeval.analysis.final_board import (
     relax_wall,
     wallcut_subset_stem,
 )
+from qeval.analysis.step_pipeline import validation_log_dir
 from qeval.analysis.step_stats import (
+    WALL_CUT_STAGES,
     fisher_exact_2x2,
     paired_feature_deltas,
     per_seed_outcome_mcnemar,
+    relax_board,
+    rows_of_profile,
     stage_distribution,
 )
 from qeval.analysis.trajectory_features import Instance, extract_features, patch_files
@@ -754,3 +758,195 @@ def test_per_seed_stats_never_pool_seeds() -> None:
 def test_fisher_exact_matches_known_value() -> None:
     # Classic tea-tasting table: p = 0.4857
     assert fisher_exact_2x2(3, 1, 1, 3) == pytest.approx(0.4857, abs=1e-3)
+
+
+def _staged(row, stage, *, resolved=None, profile=BOARD_PROFILE, wall=1.0):  # noqa: ANN001, ANN202
+    update = {"failure_stage": stage, "profile": profile, "wall_time_s": wall}
+    if resolved is not None:
+        update["resolved"] = resolved
+    return row.model_copy(update=update)  # type: ignore[attr-defined]
+
+
+def test_relax_board_substitutes_per_cell_and_reports_pending() -> None:
+    from qeval.analysis.step_tables import wall_relaxed_table
+
+    rows = []
+    for rung in ("BF16", "IQ2_M"):
+        rows.append(_row(rung, 42, "ok", resolved=True))
+        rows.append(_row(rung, 42, "step", resolved=False))
+        base = _row(rung, 42, "wall_a", resolved=False)
+        rows.append(_staged(base, FailureStage.WALL_CUT_RUNAWAY))
+        base = _row(rung, 42, "wall_b", resolved=False)
+        rows.append(_staged(base, FailureStage.WALL_CUT_PACE))
+    # BF16: both wall cuts re-run, one passes after > 1 h; IQ2_M: one re-run, one pending.
+    rows.append(
+        _staged(
+            _row("BF16", 42, "wall_a", resolved=True),
+            FailureStage.RESOLVED,
+            profile=RAISED_WALL_PROFILE,
+            wall=5000.0,
+        )
+    )
+    rows.append(
+        _staged(
+            _row("BF16", 42, "wall_b", resolved=False),
+            FailureStage.WALL_CUT_RUNAWAY,
+            profile=RAISED_WALL_PROFILE,
+            wall=21600.0,
+        )
+    )
+    rows.append(
+        _staged(
+            _row("IQ2_M", 42, "wall_a", resolved=False),
+            FailureStage.STEP_CUT,
+            profile=RAISED_WALL_PROFILE,
+        )
+    )
+    relaxed = relax_board(rows)
+    cells = {(c.rung, c.seed): c for c in relaxed.cells}
+    bf = cells[("BF16", 42)]
+    assert (bf.wall_cut, bf.substituted, bf.pending) == (2, 2, [])
+    assert (bf.board_resolved, bf.relaxed_resolved) == (1, 2)
+    assert (bf.rerun_resolved_over_hour, bf.rerun_wall_cut_again) == (1, 1)
+    iq = cells[("IQ2_M", 42)]
+    assert (iq.substituted, iq.pending, iq.rerun_step_cut) == (1, ["wall_b"], 1)
+    # One row per board instance; the board's own rows are untouched.
+    assert len(relaxed.rows) == 8
+    assert len(rows_of_profile(rows)) == 8
+    assert sum(r.profile == RAISED_WALL_PROFILE for r in relaxed.rows) == 3
+    table = wall_relaxed_table(rows)
+    assert "| BF16 | 42 | 1 → 2 | 2/2 | 1 | 1 | 1 | 0 | 0 |" in table
+    assert "| IQ2_M | 42 | 1 → 1 | 1/2 | 0 | 0 | 0 | 1 | 1 |" in table
+
+
+def test_relax_board_rejects_reruns_of_tasks_that_were_not_wall_cut() -> None:
+    rows = [
+        _row("BF16", 42, "step", resolved=False),
+        _staged(
+            _row("BF16", 42, "step", resolved=True),
+            FailureStage.RESOLVED,
+            profile=RAISED_WALL_PROFILE,
+        ),
+    ]
+    with pytest.raises(ValueError, match="non-wall-cut"):
+        relax_board(rows)
+    assert FailureStage.STEP_CUT not in WALL_CUT_STAGES
+
+
+def test_validation_logs_of_other_profiles_never_share_the_board_root(tmp_path: Path) -> None:
+    board = validation_log_dir(tmp_path, BOARD_PROFILE)
+    cell = validation_log_dir(tmp_path, RAISED_WALL_PROFILE)
+    assert board == tmp_path / "validation_logs"
+    assert cell != board and board not in cell.parents
+
+
+# --------------------------------------------------------------------------- #
+# Second board: SWE-bench-Live MultiLang C
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("cd /testbed/build && make check VERBOSE=1 2>&1 | tail -30", ActionClass.TEST),
+        ("cd build && ctest --output-on-failure -R dns", ActionClass.TEST),
+        ("npm test -- --run 2>&1 | tail -50", ActionClass.TEST),
+        ("npx vitest run __tests__/x.test.ts", ActionClass.TEST),
+        ('PATH="/testbed/build/src:$PATH" bash 73_local-warc.test 2>&1', ActionClass.TEST),
+        ("make -f Makefile.cbm test 2>&1 | tail", ActionClass.TEST),
+        # a grep for a runner is not a test run; a scratch binary is a run
+        ('grep -rn "ctest" CMakeLists.txt', ActionClass.SEARCH),
+        ("make test_entity", ActionClass.RUN),
+        ("gcc -I. -Isrc test_entity.c -o /tmp/t", ActionClass.RUN),
+        ("sudo -u postgres psql -d postgres -f /tmp/q.sql", ActionClass.RUN),
+        ("./src/httrack --version", ActionClass.RUN),
+    ],
+)
+def test_native_runners_are_classified(command: str, expected: ActionClass) -> None:
+    assert classify_action(command) == expected
+
+
+def test_native_test_outcomes() -> None:
+    from qeval.analysis.trajectory_steps import native_test_outcome_from_rc, test_outcome
+
+    assert test_outcome("# TOTAL: 5\n# PASS:  4\n# FAIL:  1\n") == "fail"
+    assert test_outcome("# TOTAL: 5\n# PASS:  5\n# FAIL:  0\n") == "pass"
+    assert test_outcome("90% tests passed, 1 tests failed out of 10") == "fail"
+    assert test_outcome("100% tests passed, 0 tests failed out of 3") == "pass"
+    assert test_outcome("src/a.c:12:3: error: expected ';'") == "error"
+    assert test_outcome("No test files found, exiting with code 1") == "error"
+    # unittest-style per-test lines stay with the Verified rules, not automake's
+    assert test_outcome("FAIL: test_x (pkg.tests.T)\n") == "unknown"
+    assert native_test_outcome_from_rc("bash 01_engine-entities.test", 0) == "pass"
+    assert native_test_outcome_from_rc("bash 01_engine-entities.test", 1) == "fail"
+    assert native_test_outcome_from_rc("make check | tail -5", 0) is None  # tail's rc
+    assert native_test_outcome_from_rc("ctest", -1) is None  # harness timeout
+    assert native_test_outcome_from_rc("pytest tests/x.py", 0) is None  # Verified rule
+
+
+def test_live_report_is_normalised_to_the_swebench_shape(tmp_path: Path) -> None:
+    from qeval.analysis.failure_stage import classify_failure_stage, load_report
+
+    def write(task: str, results: dict, report: dict | None) -> None:  # type: ignore[type-arg]
+        logs = tmp_path / f"harness_artifacts_{task}" / "swebench_live_eval" / "logs"
+        logs.mkdir(parents=True)
+        (logs / "results.json").write_text(json.dumps(results))
+        if report is not None:
+            (logs / task).mkdir()
+            (logs / task / "report.json").write_text(json.dumps(report))
+
+    split = {"success": ["a"], "failure": ["b"]}
+    write(
+        "r__x-1",
+        {"success_ids": [], "failure_ids": ["r__x-1"], "error_ids": []},
+        {"instance_id": "r__x-1", "resolved": False, "FAIL_TO_PASS": split, "PASS_TO_PASS": split},
+    )
+    write("r__x-2", {"success_ids": [], "failure_ids": [], "error_ids": ["r__x-2"]}, None)
+    scored = load_report(tmp_path, "r__x-1")
+    assert scored is not None and scored["patch_successfully_applied"] is True
+    assert scored["tests_status"]["FAIL_TO_PASS"] == split
+    errored = load_report(tmp_path, "r__x-2")
+    assert errored is not None and errored["patch_successfully_applied"] is False
+    assert load_report(tmp_path, "r__x-3") is None
+    stage = classify_failure_stage(
+        exit_status="Submitted",
+        termination_reason="success",
+        model_calls=10,
+        patch_text="diff --git a/x b/x\n",
+        report=errored,
+        runaway_tokens=None,
+        runaway_matched=False,
+    )
+    assert stage == FailureStage.PATCH_APPLY_FAILED
+
+
+def test_load_instances_splits_on_newline_only(tmp_path: Path) -> None:
+    from qeval.analysis.trajectory_features import load_instances
+
+    path = tmp_path / "prepared" / "swe-bench-live-multilang" / "instances.jsonl"
+    path.parent.mkdir(parents=True)
+    rows = [
+        {
+            "instance_id": "a__b-1",
+            "problem_statement": "line sep\u001cfs",
+            "patch": "",
+            "FAIL_TO_PASS": ["t1"],
+            "PASS_TO_PASS": [],
+        },
+        {"instance_id": "a__b-2", "problem_statement": "ok", "patch": "", "FAIL_TO_PASS": "[]"},
+    ]
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    loaded = load_instances(tmp_path, "swe-bench-live-multilang")
+    assert set(loaded) == {"a__b-1", "a__b-2"}
+    assert loaded["a__b-1"].fail_to_pass == ("t1",)
+
+
+def test_board_spec_selects_by_benchmark_and_subset(tmp_path: Path) -> None:
+    from qeval.analysis.final_board import LIVE_C_BOARD, VERIFIED_BOARD
+
+    assert LIVE_C_BOARD.benchmark != VERIFIED_BOARD.benchmark
+    assert not LIVE_C_BOARD.has_raised_wall_cell
+    # A board without a raised-wall cell never selects one.
+    assert (
+        board_cells([], rung="BF16", seed=42, profile=RAISED_WALL_PROFILE, board=LIVE_C_BOARD) == []
+    )
