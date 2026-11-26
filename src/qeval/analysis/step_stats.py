@@ -267,15 +267,22 @@ class PairedDelta(BaseModel):
     delta: ConfidenceInterval | None  # mean of per-instance (rung - reference)
 
 
-def paired_feature_deltas(
+def paired_metric_deltas(
     rows: Rows,
     metric: str,
+    fn: Metric,
     *,
     reference: str = REFERENCE_RUNG,
     only_resolved_both: bool = False,
     bootstrap_seed: int = 0,
 ) -> list[PairedDelta]:
-    fn = FEATURE_METRICS[metric]
+    """Per-seed, instance-paired deltas of any metric callable against `reference`.
+
+    Pairs where either side is None are dropped -- the registered complete-case
+    convention. For a metric whose None means "the event never happened" rather
+    than "not measured", dropping those pairs deletes the informative tail; see
+    `qeval.analysis.trajectory_segments` for the censoring-aware alternative.
+    """
     cells = by_cell(rows)
     out: list[PairedDelta] = []
     for seed in seeds_of(rows):
@@ -307,6 +314,25 @@ def paired_feature_deltas(
                 )
             )
     return out
+
+
+def paired_feature_deltas(
+    rows: Rows,
+    metric: str,
+    *,
+    reference: str = REFERENCE_RUNG,
+    only_resolved_both: bool = False,
+    bootstrap_seed: int = 0,
+) -> list[PairedDelta]:
+    """`paired_metric_deltas` for one of the registered FEATURE_METRICS."""
+    return paired_metric_deltas(
+        rows,
+        metric,
+        FEATURE_METRICS[metric],
+        reference=reference,
+        only_resolved_both=only_resolved_both,
+        bootstrap_seed=bootstrap_seed,
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -396,6 +422,7 @@ __all__ = [
     "by_cell",
     "fisher_exact_2x2",
     "paired_feature_deltas",
+    "paired_metric_deltas",
     "per_seed_outcome_mcnemar",
     "permutation_median_diff",
     "relax_board",

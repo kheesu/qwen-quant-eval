@@ -25,6 +25,14 @@ from qeval.analysis.step_stats import (
     violation_rates,
 )
 from qeval.analysis.trajectory_features import TrajectoryFeatures
+from qeval.analysis.trajectory_segments import (
+    SEGMENT_TAU,
+    never_edited_gold,
+    paired_segment_deltas,
+    rmst_deltas,
+    segment_rmst,
+    segments_of,
+)
 
 Rows = Sequence[TrajectoryFeatures]
 
@@ -299,11 +307,107 @@ def wall_relaxed_table(rows: Rows) -> str:
     return "\n".join(lines) + "\n"
 
 
+def segments_table(rows: Rows) -> str:
+    """explore / delay / post, with the censoring-aware delay as the headline."""
+    seeds = seeds_of(rows)
+    cells = by_cell(rows)
+    tail = never_edited_gold(rows)
+    rmst = {(e.rung, e.seed): e for e in segment_rmst(rows)}
+    lines = [
+        "# Segment decomposition of the gold-localisation clock (per seed)",
+        "",
+        "explore = `first_gold_view_step`; delay = `first_gold_edit_step` − view; "
+        "post = `n_steps` − `first_gold_edit_step`. Runs that never view a gold file "
+        "have no clock and are excluded; runs that view but never edit one are "
+        "**censored**, not missing.",
+        "",
+        f"`delay RMST` is the Kaplan-Meier restricted mean delay at tau={SEGMENT_TAU:.0f} "
+        "steps and is the **primary** reading: it uses the censored tail as data. "
+        "`complete` drops those runs (the registered convention, biased toward zero "
+        "because the runs that never commit are the worst ones). `censored` treats the "
+        "run's end as the edit, inventing an event and so inflating. `complete` is "
+        "always the lowest of the three here; the order of the other two depends on "
+        "how heavy the censoring is, so read them together rather than as a bracket.",
+        "",
+        *_header(
+            [
+                "rung",
+                "seed",
+                "n with a clock",
+                "censored (never edited gold)",
+                "explore (median)",
+                f"delay RMST (tau={SEGMENT_TAU:.0f})",
+                "delay complete (median)",
+                "delay censored (median)",
+                "post (median)",
+            ]
+        ),
+    ]
+    for rung in rungs_of(rows):
+        for seed in seeds:
+            cell = list(cells.get((rung, seed), {}).values())
+            if not cell:
+                continue
+            segs = [s for s in (segments_of(r) for r in cell) if s is not None]
+            if not segs:
+                continue
+            complete = [s.delay_complete for s in segs if s.delay_complete is not None]
+            post = [s.post for s in segs if s.post is not None]
+            entry = rmst.get((rung, seed))
+            censored, _ = tail.get((rung, seed), (0, 0))
+            lines.append(
+                f"| {rung} | {seed} | {len(segs)} | {censored} | "
+                f"{_fmt(median([s.explore for s in segs]))} | "
+                f"{_fmt(entry.rmst if entry else None, 2)} | "
+                f"{_fmt(median(complete) if complete else None)} | "
+                f"{_fmt(median([s.delay_censored_at_end for s in segs]))} | "
+                f"{_fmt(median(post) if post else None)} |"
+            )
+
+    lines += [
+        "",
+        f"## Delay against {REFERENCE_RUNG}, all three readings",
+        "",
+        "RMST is unpaired by construction (a per-instance difference is undefined "
+        "under censoring); the other two are instance-paired within seed.",
+        "",
+        *_header(["rung", "reading", *(f"seed {s}" for s in seeds), "mean"]),
+    ]
+    readings: list[tuple[str, dict[str, dict[int, float]]]] = []
+    for label, segment in (
+        ("complete (paired)", "delay_complete"),
+        ("censored (paired)", "delay_censored_at_end"),
+    ):
+        got: dict[str, dict[int, float]] = {}
+        for paired in paired_segment_deltas(rows, segment):
+            if paired.delta is not None:
+                got.setdefault(paired.rung, {})[paired.seed] = paired.delta.point
+        readings.append((label, got))
+    rmst_got: dict[str, dict[int, float]] = {}
+    for rmst_row in rmst_deltas(rows):
+        rmst_got.setdefault(rmst_row.rung, {})[rmst_row.seed] = rmst_row.delta
+    readings.insert(0, (f"RMST (tau={SEGMENT_TAU:.0f})", rmst_got))
+
+    for rung in rungs_of(rows):
+        if rung == REFERENCE_RUNG:
+            continue
+        for label, got in readings:
+            per_seed = got.get(rung, {})
+            if not per_seed:
+                continue
+            vals = [per_seed[s] for s in seeds if s in per_seed]
+            cells_txt = " | ".join(f"{per_seed[s]:+.2f}" if s in per_seed else "—" for s in seeds)
+            mean_txt = f"{sum(vals) / len(vals):+.2f}" if vals else "—"
+            lines.append(f"| {rung} | {label} | {cells_txt} | {mean_txt} |")
+    return "\n".join(lines) + "\n"
+
+
 TABLES = {
     "board_outcomes.md": board_outcomes_table,
     "failure_stages.md": failure_stages_table,
     "trajectory_features.md": trajectory_features_table,
     "localization.md": localization_table,
+    "segments.md": segments_table,
     "violations.md": violations_table,
 }
 
