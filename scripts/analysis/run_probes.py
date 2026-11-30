@@ -157,6 +157,13 @@ async def main_async(args: argparse.Namespace) -> None:
     probes = [json.loads(line) for line in args.probes.open()]
     if args.state_rungs:
         probes = [p for p in probes if p["state_rung"] in args.state_rungs]
+    if args.min_distance_to_edit:
+        probes = [
+            p
+            for p in probes
+            if p.get("gold_edit_step") is not None
+            and p["gold_edit_step"] - p["probe_step"] >= args.min_distance_to_edit
+        ]
     if args.max_distance_to_edit:
         # Only probes the outcome can fire from: gold edits happen almost only
         # within 1-2 steps of where the original trajectory committed.
@@ -238,6 +245,17 @@ def main() -> None:
         ),
     )
     ap.add_argument("--max-distance-to-edit", type=int, default=0)
+    ap.add_argument(
+        "--min-distance-to-edit",
+        type=int,
+        default=0,
+        help=(
+            "Keep only probes at least this many steps before the trajectory's real "
+            "gold edit -- i.e. where committing now is PREMATURE. Used to falsify an "
+            "intervention: a nudge that genuinely improves calibration should do "
+            "nothing here, while a blunt always-edit bias will raise the edit rate."
+        ),
+    )
     args = ap.parse_args()
     asyncio.run(main_async(args))
 
