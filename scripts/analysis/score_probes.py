@@ -65,7 +65,9 @@ def wilson(k: int, n: int) -> tuple[float, float, float]:
     return p, max(0.0, c - h), min(1.0, c + h)
 
 
-def cluster_ci(rs: list[dict], field: str, iters: int = 4000, seed: int = 0) -> tuple[float, float, float]:
+def cluster_ci(
+    rs: list[dict], field: str, iters: int = 4000, seed: int = 0
+) -> tuple[float, float, float]:
     """Rate and a 95% interval that resamples PROBES, not samples.
 
     The N samples drawn from one probe share a prefix and are far from
@@ -106,13 +108,15 @@ def main() -> None:
     args = ap.parse_args()
 
     instances = load_instances(args.datasets)
-    probes = {json.loads(l)["probe_id"]: json.loads(l) for l in args.probes.open()}
+    probes = {json.loads(line)["probe_id"]: json.loads(line) for line in args.probes.open()}
 
     # cell -> list of per-probe commit rates, plus flat sample tallies
     cells: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for spec in args.responders:
         rung, _, path = spec.partition("=")
-        for line in Path(path).open():
+        with Path(path).open() as fh:
+            lines = fh.readlines()
+        for line in lines:
             row = json.loads(line)
             p = probes.get(row["probe_id"])
             if p is None or row.get("error"):
@@ -156,7 +160,10 @@ def main() -> None:
         "bootstrap; a per-sample Wilson interval (shown for reference) is invalid here "
         "because events cluster inside a few probes.\n"
     )
-    w("| state | responder | probes | samples | gold edits | probes w/ event | rate | 95% CI (cluster) | Wilson (invalid) |")
+    w(
+        "| state | responder | probes | samples | gold edits | probes w/ event | "
+        "rate | 95% CI (cluster) | Wilson (invalid) |"
+    )
     w("|---|---|---|---|---|---|---|---|---|")
     for (state, resp), rs in sorted(cells.items()):
         k = sum(r["gold_edit"] for r in rs)
@@ -196,7 +203,10 @@ def main() -> None:
     w("|---|---|---|---|---|")
     for (state, resp), rs in sorted(cells.items()):
         v = [x for r in rs for x in r["pre_action"]]
-        w(f"| {state} | {resp} | {st.median(v):.0f} | {st.mean(v):.0f} | {sorted(v)[int(0.9 * len(v))]:.0f} |")
+        w(
+            f"| {state} | {resp} | {st.median(v):.0f} | {st.mean(v):.0f} | "
+            f"{sorted(v)[int(0.9 * len(v))]:.0f} |"
+        )
 
     w("\n## By probe offset from the gold view (primary outcome)\n")
     offs = sorted({r["offset"] for rs in cells.values() for r in rs})
@@ -246,7 +256,7 @@ def main() -> None:
         "causal comparison the design was built for; everything else is floor.\n"
     )
     by_probe: dict[str, dict[str, dict]] = defaultdict(dict)
-    for (state, resp), rs in cells.items():
+    for (_state, resp), rs in cells.items():
         for r in rs:
             by_probe[r["probe_id"]][resp] = r
     resps = sorted({r_ for _, r_ in cells})

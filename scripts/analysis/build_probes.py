@@ -36,7 +36,7 @@ FORMAT_ERROR_MARKERS = (
     "at least one tool call",
     "No tool calls found",
     "Error parsing tool call",
-    "Missing \'command\' argument",
+    "Missing 'command' argument",
     "Unknown tool",
 )
 
@@ -107,9 +107,11 @@ def main() -> None:
     )
     ap.add_argument("--offsets", type=int, nargs="+", default=None)
     args = ap.parse_args()
-    offsets = tuple(args.offsets) if args.offsets else ((1, 2, 3) if args.anchor == "edit" else OFFSETS)
+    offsets = (
+        tuple(args.offsets) if args.offsets else ((1, 2, 3) if args.anchor == "edit" else OFFSETS)
+    )
 
-    rows = [json.loads(l) for l in args.features.open()]
+    rows = [json.loads(line) for line in args.features.open()]
     rows = [r for r in rows if r["profile"] == args.profile and r["rung"] in args.rungs]
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -199,7 +201,7 @@ def main() -> None:
         counts = [per_cell.get((rung, o), 0) for o in offsets]
         print(
             f"  {rung:8} "
-            + "  ".join(f"{sign}{o}:{c:4d}" for o, c in zip(offsets, counts))
+            + "  ".join(f"{sign}{o}:{c:4d}" for o, c in zip(offsets, counts, strict=True))
             + f"   total {sum(counts)}"
         )
     print(f"\nskipped: {skipped}")

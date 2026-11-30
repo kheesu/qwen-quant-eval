@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import time
 from pathlib import Path
@@ -52,6 +53,24 @@ PRESET = {
 EXTRA_BODY = {"top_k": 20, "min_p": 0.0, "repetition_penalty": 1.0}
 
 
+def with_nudge(messages: list[dict], nudge: str | None) -> list[dict]:
+    """Append an intervention line to the final observation.
+
+    Every probe prefix ends on a `tool` message holding the last command's
+    output, so appending there leaves the message count and every role
+    identical to the baseline: the ONLY difference between the intervened and
+    unintervened arms is this text. A separate trailing message would instead
+    change the conversation shape, and the paired contrast would no longer
+    isolate the intervention.
+    """
+    if not nudge:
+        return messages
+    out = [dict(m) for m in messages]
+    tail = out[-1]
+    tail["content"] = f"{tail.get('content') or ''}\n\n{nudge}"
+    return out
+
+
 async def one(
     client: httpx.AsyncClient,
     probe: dict,
@@ -61,10 +80,11 @@ async def one(
     n: int,
     max_tokens: int,
     sem: asyncio.Semaphore,
+    nudge: str | None = None,
 ) -> dict:
     payload = {
         "model": model,
-        "messages": probe["prefix_messages"],
+        "messages": with_nudge(probe["prefix_messages"], nudge),
         "tools": [BASH_TOOL],
         "n": n,
         "max_tokens": max_tokens,
@@ -113,6 +133,7 @@ async def one(
     usage = (body or {}).get("usage") or {}
     return {
         "probe_id": probe["probe_id"],
+        "nudge": nudge,
         "state_rung": probe["state_rung"],
         "seed": probe["seed"],
         "instance_id": probe["instance_id"],
@@ -129,17 +150,28 @@ async def one(
 
 
 async def main_async(args: argparse.Namespace) -> None:
-    probes = [json.loads(l) for l in args.probes.open()]
+    nudge = args.nudge_file.read_text().strip() if args.nudge_file else None
+    if nudge:
+        print(f"INTERVENTION ARM, nudge ({len(nudge)} chars):\n  {nudge}\n")
+
+    probes = [json.loads(line) for line in args.probes.open()]
     if args.state_rungs:
         probes = [p for p in probes if p["state_rung"] in args.state_rungs]
+    if args.max_distance_to_edit:
+        # Only probes the outcome can fire from: gold edits happen almost only
+        # within 1-2 steps of where the original trajectory committed.
+        probes = [
+            p
+            for p in probes
+            if p.get("gold_edit_step") is not None
+            and p["gold_edit_step"] - p["probe_step"] <= args.max_distance_to_edit
+        ]
 
     done: set[str] = set()
     if args.out.is_file():
         for line in args.out.open():
-            try:
+            with contextlib.suppress(Exception):
                 done.add(json.loads(line)["probe_id"])
-            except Exception:
-                pass
     todo = [p for p in probes if p["probe_id"] not in done]
     if args.limit:
         todo = todo[: args.limit]
@@ -163,6 +195,7 @@ async def main_async(args: argparse.Namespace) -> None:
                     n=args.n,
                     max_tokens=args.max_tokens,
                     sem=sem,
+                    nudge=nudge,
                 )
                 for p in todo
             ]
@@ -194,6 +227,17 @@ def main() -> None:
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--state-rungs", nargs="*", default=[])
+    ap.add_argument(
+        "--nudge-file",
+        type=Path,
+        default=None,
+        help=(
+            "File holding an intervention line appended to each probe's final "
+            "observation. Omit for the unintervened arm. The text is recorded in "
+            "every output row so an arm can never be confused with the baseline."
+        ),
+    )
+    ap.add_argument("--max-distance-to-edit", type=int, default=0)
     args = ap.parse_args()
     asyncio.run(main_async(args))
 

@@ -25,7 +25,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ROWS = [json.loads(l) for l in (ROOT / "reports/final_verified/features.jsonl").open()]
+ROWS = [json.loads(line) for line in (ROOT / "reports/final_verified/features.jsonl").open()]
 BOARD = [r for r in ROWS if r["profile"] == "calls75-wall3600s-tools300"]
 
 RUNGS = ["BF16", "Q8_0", "Q4_K_M", "IQ2_M"]
@@ -77,7 +77,10 @@ def km_rmst(pairs, tau):
 
 
 print("=== paired deltas vs BF16, per seed (mean; n = usable pairs) ===")
-print(f"{'rung':8} {'seed':>5} {'explore':>16} {'delay complete':>18} {'delay censored':>18} {'post':>16}")
+print(
+    f"{'rung':8} {'seed':>5} {'explore':>16} {'delay complete':>18} "
+    f"{'delay censored':>18} {'post':>16}"
+)
 for rung in RUNGS[1:]:
     for seed in SEEDS:
         ref = {r["instance_id"]: segments(r) for r in cells[("BF16", seed)]}
@@ -111,5 +114,7 @@ for rung in RUNGS[1:]:
 print("\n=== never edited a gold file (the censored tail) ===")
 print(f"{'rung':8} " + " ".join(f"{('seed ' + str(s)):>9}" for s in SEEDS) + f"{'total':>8}")
 for rung in RUNGS:
-    cnt = [sum(1 for r in cells[(rung, seed)] if r["first_gold_edit_step"] is None) for seed in SEEDS]
+    cnt = [
+        sum(1 for r in cells[(rung, seed)] if r["first_gold_edit_step"] is None) for seed in SEEDS
+    ]
     print(f"{rung:8} " + " ".join(f"{c:9d}" for c in cnt) + f"{sum(cnt):8d}")
