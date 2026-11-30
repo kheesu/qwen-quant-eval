@@ -1,0 +1,49 @@
+# The commit-nudge intervention arm of the SWE-bench Verified board.
+#
+# Identical to mini_swe_agent_swebench.yaml in every budget — step limit, wall
+# clock, tool calls — so the arm and the IQ2_M board cell differ in exactly one
+# thing: the reminder appended to what the agent is shown after every command.
+# Keeping the budgets identical is the point; it is also why the condition
+# needs `prompt_variant.id`, which the recorded harness_profile carries
+# (`calls75-wall3600s-tools300-promptcommit-nudge-v1`) so this arm can never be
+# selected as a board cell by final_board.py.
+#
+# The text is the one Experiment 1 tested on single steps
+# (reports/exp1_state_swap/nudge_commit.txt, journal 2026-12-01): on
+# near-commit states it raised P(next action edits a gold file) from 0.0701 to
+# 0.1183 (+0.0483 [+0.0331, +0.0634]), and on states >= 6 steps before the
+# trajectory's own first gold edit it did essentially nothing (any source edit
+# 0.0016 -> 0.0044, interval touching zero). This arm asks whether that
+# per-step effect survives 75 steps of compounding in a real agent loop.
+schema_version: 1
+harness_id: mini-swe-agent
+adapter: "qeval.agents.mini_swe:MiniSWEAgentHarness"
+budget:
+  kind: normalized
+  wall_time_seconds: 3600
+  max_model_calls: 75
+  max_generated_tokens: 400000
+  max_tool_calls: 300
+  max_subagents: 0
+  network_access: true
+prompt_variant:
+  id: commit-nudge-v1
+  # Appended to mini's own swebench observation_template, which is read from
+  # the pinned vendored checkout rather than copied here — the adapter
+  # concatenates, so the base template cannot silently go stale.
+  observation_suffix: >-
+    Reminder: the task is to fix the issue, not to finish investigating it. If
+    you have already seen the code responsible for the behaviour described,
+    make the edit now; keep investigating only if you still cannot tell what to
+    change.
+  notes: >
+    Conditional by construction: it tells the agent to edit only if it can
+    already name the change. The falsifier arm (481 far-from-commit probes)
+    is what rules out reading it as a blunt "always edit" instruction.
+validated: false
+notes: >
+  NOT a board condition. Analysed against the IQ2_M board cell as its control,
+  with the delay clock (first_gold_edit_step, KM RMST at tau=50 steps) as the
+  primary endpoint and resolve rate as an explicitly underpowered secondary:
+  the board's IQ2_M-vs-BF16 resolve gap is 5.4pp at n=150, which is p~0.18, so
+  an arm of the same size cannot settle resolve either way.

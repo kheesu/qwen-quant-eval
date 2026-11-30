@@ -982,10 +982,19 @@ def agent_run(
             # The limits are part of the condition: a step_limit=3 probe and a
             # step_limit=100 ladder cell must never pool. Readable rather than
             # hashed so a run listing shows the limits at a glance.
+            # A prompt variant is part of the condition too: the intervention
+            # arm shares the control's budgets exactly, so without the suffix
+            # it would carry the board profile and be selectable as a board
+            # cell -- the same contamination shape this string was added for.
             "harness_profile": (
                 f"calls{harness_config.budget.max_model_calls}"
                 f"-wall{harness_config.budget.wall_time_seconds:g}s"
                 f"-tools{harness_config.budget.max_tool_calls}"
+                + (
+                    f"-prompt{harness_config.prompt_variant.id}"
+                    if harness_config.prompt_variant is not None
+                    else ""
+                )
             ),
         }
     )

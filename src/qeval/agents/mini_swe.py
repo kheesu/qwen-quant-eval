@@ -35,6 +35,7 @@ from qeval.agents.base import (
     ValidationResult,
 )
 from qeval.agents.budgets import AgentBudget
+from qeval.agents.config import PromptVariant
 from qeval.agents.sandbox import Sandbox
 from qeval.agents.trajectory import AgentTrajectory, TerminationReason, TrajectoryStep
 from qeval.external.base import ExternalToolUnavailable, load_external_source_manifest
@@ -44,6 +45,9 @@ from qeval.schemas import EngineSection, GenerationSection
 MANIFEST_SOURCE_ID = "mini-swe-agent"
 VENDOR_DIR = Path(".vendor/mini-swe-agent")
 INFRA_DIR = Path("infra/mini_swe_agent")
+# Renders two newlines. See _variant_observation_template for why this is an
+# expression and not a literal blank line.
+_VARIANT_SEPARATOR = '{{ "\\n\\n" }}'
 
 # Extra time the task's container is allowed to live beyond the agent's own
 # wall-clock limit, so the environment never dies under a still-running agent.
@@ -185,9 +189,50 @@ class MiniSWEAgentHarness:
     harness_id = "mini-swe-agent"
     manifest_source_id = MANIFEST_SOURCE_ID
 
-    def __init__(self, vendor_dir: Path = VENDOR_DIR, infra_dir: Path = INFRA_DIR) -> None:
+    def __init__(
+        self,
+        vendor_dir: Path = VENDOR_DIR,
+        infra_dir: Path = INFRA_DIR,
+        prompt_variant: PromptVariant | None = None,
+    ) -> None:
         self._vendor_dir = vendor_dir
         self._infra_dir = infra_dir
+        self._prompt_variant = prompt_variant
+
+    # -- prompt variants ---------------------------------------------------- #
+    def _base_observation_template(self, task: AgentTask | None) -> str:
+        """mini's own observation template for the base config this task uses.
+
+        Read from the vendored checkout rather than copied into our config: the
+        commit is pinned in ``manifests/harness_sources.yaml``, and a config
+        override REPLACES the template wholesale, so a stale copy here would
+        silently change what the agent is shown after every command. The final
+        template is archived per instance in ``qeval_overrides.yaml``.
+        """
+        name = "benchmarks/swebench.yaml" if _docker_image(task) else "mini.yaml"
+        path = self._vendor_dir / "src/minisweagent/config" / name
+        if not path.exists():
+            raise ExternalToolUnavailable(
+                f"prompt_variant needs mini's own template, but {path} is missing. "
+                "Run `qeval agent prepare` first (the vendored checkout is pinned)."
+            )
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        template = ((doc.get("model") or {}).get("observation_template")) or ""
+        if not template:
+            raise ExternalToolUnavailable(f"no model.observation_template in {path}")
+        return str(template)
+
+    def _variant_observation_template(self, task: AgentTask | None) -> str:
+        """The base template with the variant's suffix appended.
+
+        The separator is a Jinja expression, not literal whitespace: mini's
+        template ends in ``{%- endif -%}``, whose trailing ``-`` strips the
+        whitespace that follows it in the source, which would paste the suffix
+        straight onto the last character of the command output.
+        """
+        base = self._base_observation_template(task)
+        assert self._prompt_variant is not None
+        return base.rstrip() + _VARIANT_SEPARATOR + self._prompt_variant.observation_suffix
 
     # -- preparation state -------------------------------------------------- #
     def _pinned_commit(self) -> str | None:
@@ -263,6 +308,14 @@ class MiniSWEAgentHarness:
         if generation is not None:
             overrides.setdefault("model", {})["model_kwargs"] = sampler_model_kwargs(
                 generation, model_endpoint
+            )
+        if self._prompt_variant is not None:
+            # The intervention arm's whole difference from its control. It is
+            # recorded here, in the archived overrides, rather than applied by
+            # editing the vendored config -- the control must stay runnable
+            # from the same tree.
+            overrides.setdefault("model", {})["observation_template"] = (
+                self._variant_observation_template(task)
             )
         return overrides
 
