@@ -160,10 +160,9 @@ async def probe_boundary(
         "logprobs": 20,
         "echo": False,
     }
-    async with sem:
-        r = await client.post(f"{base}/v1/completions", json=payload, timeout=600)
-        r.raise_for_status()
-        body = r.json()
+    r = await client.post(f"{base}/v1/completions", json=payload, timeout=600)
+    r.raise_for_status()
+    body = r.json()
     tops = (body["choices"][0].get("logprobs") or {}).get("top_logprobs") or []
     top0 = tops[0] if tops else None
     return summarize_top_logprobs(top0, edit_cmd, read_cmd)
@@ -264,6 +263,10 @@ async def main_async(args: argparse.Namespace) -> None:
     t0 = time.monotonic()
 
     async def process_one(client: httpx.AsyncClient, item: dict[str, Any]) -> dict[str, Any]:
+        async with sem:
+            return await _process_one_inner(client, item)
+
+    async def _process_one_inner(client: httpx.AsyncClient, item: dict[str, Any]) -> dict[str, Any]:
         t_ed_body, t_ed_pre = split_thought(item["t_edit"])
         res_out: dict[str, Any] = {
             "probe_id": item["probe_id"],
