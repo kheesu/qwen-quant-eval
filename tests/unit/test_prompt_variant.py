@@ -184,3 +184,48 @@ def test_variant_is_rejected_on_an_unknown_key() -> None:
     bad: dict[str, Any] = {"id": "x", "observation_suffix": "y", "suffix": "typo"}
     with pytest.raises(ValidationError):
         PromptVariant.model_validate(bad)
+
+
+# --------------------------------------------------------------------------- #
+# host container limits
+# --------------------------------------------------------------------------- #
+def test_container_limits_are_appended_not_substituted(tmp_path: Path) -> None:
+    """mini's DockerEnvironment.run_args defaults to ["--rm"]; dropping it
+    would leave a container per task behind on the host."""
+    harness = MiniSWEAgentHarness(vendor_dir=_vendor(tmp_path))
+    overrides = harness.build_overrides(
+        BUDGET, None, _task(), container_limits=["--memory=32g", "--pids-limit=4096"]
+    )
+    assert overrides["environment"]["run_args"] == ["--rm", "--memory=32g", "--pids-limit=4096"]
+
+
+def test_no_limits_means_no_run_args_at_all(tmp_path: Path) -> None:
+    """The board ran without them, so their absence must be byte-identical."""
+    harness = MiniSWEAgentHarness(vendor_dir=_vendor(tmp_path))
+    assert "run_args" not in harness.build_overrides(BUDGET, None, _task())["environment"]
+
+
+def test_limits_are_read_from_the_environment_not_the_condition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The right caps belong to the host, not the experiment, so they must not
+    live in a harness config -- every one of those has to stay identical to
+    what the board ran."""
+    from qeval.agents.mini_swe import CONTAINER_LIMITS_ENV, _container_limits_from_env
+
+    monkeypatch.setenv(CONTAINER_LIMITS_ENV, "--memory=32g  --cpu-shares=50")
+    assert _container_limits_from_env() == ("--memory=32g", "--cpu-shares=50")
+    monkeypatch.setenv(CONTAINER_LIMITS_ENV, "   ")
+    assert _container_limits_from_env() == ()
+    monkeypatch.delenv(CONTAINER_LIMITS_ENV)
+    assert _container_limits_from_env() == ()
+    assert load_harness_config(ARM_HARNESS).model_dump().get("container_limits") is None
+
+
+def test_a_fixture_task_gets_no_container_section(tmp_path: Path) -> None:
+    """Limits are docker-only; a local fixture task has no container to cap."""
+    harness = MiniSWEAgentHarness(vendor_dir=_vendor(tmp_path))
+    overrides = harness.build_overrides(
+        BUDGET, None, AgentTask(id="t", prompt="p"), container_limits=["--memory=32g"]
+    )
+    assert "environment" not in overrides

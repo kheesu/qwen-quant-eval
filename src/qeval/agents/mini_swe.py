@@ -18,10 +18,12 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import shlex
 import shutil
 import signal
 import subprocess
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +43,21 @@ from qeval.agents.trajectory import AgentTrajectory, TerminationReason, Trajecto
 from qeval.external.base import ExternalToolUnavailable, load_external_source_manifest
 from qeval.run import utc_now_iso
 from qeval.schemas import EngineSection, GenerationSection
+
+CONTAINER_LIMITS_ENV = "QEVAL_AGENT_CONTAINER_LIMITS"
+
+
+def _container_limits_from_env() -> tuple[str, ...]:
+    """Extra `docker run` flags for task containers, from the environment.
+
+    Deliberately not a config field: the right caps are a property of the HOST
+    a campaign runs on, not of the condition, and reading them here keeps every
+    harness config byte-identical to the one the board ran. The flags that were
+    applied are still recorded, in each instance's archived qeval_overrides.yaml.
+    """
+    raw = os.environ.get(CONTAINER_LIMITS_ENV, "").strip()
+    return tuple(shlex.split(raw)) if raw else ()
+
 
 MANIFEST_SOURCE_ID = "mini-swe-agent"
 VENDOR_DIR = Path(".vendor/mini-swe-agent")
@@ -260,6 +277,7 @@ class MiniSWEAgentHarness:
         generation: GenerationSection | None,
         task: AgentTask | None = None,
         model_endpoint: EngineSection | None = None,
+        container_limits: Sequence[str] = (),
     ) -> dict[str, Any]:
         """mini-SWE-agent config overrides carrying our budgets into its own
         limits, so budget exhaustion is enforced by the agent (which then writes
@@ -294,6 +312,15 @@ class MiniSWEAgentHarness:
                     f"{int(budget.wall_time_seconds) + _CONTAINER_LIFETIME_GRACE_SECONDS}s"
                 ),
             }
+            if container_limits:
+                # Host protection, not a condition: IQ2_M campaigns wedged this
+                # class of host twice (2026-10-18, 2026-11-05) and the admin
+                # reported overload. A cap only changes what the agent sees if
+                # it BINDS, which docker reports as OOMKilled -- so the claim
+                # "this did not alter the run" is checkable rather than assumed.
+                # mini's DockerEnvironment.run_args defaults to ["--rm"]; these
+                # are appended, never replacing it.
+                overrides["environment"]["run_args"] = ["--rm", *container_limits]
             if model_endpoint is not None:
                 # mini's builtin swebench.yaml pins model_name to an Anthropic
                 # model, and a config model_name outranks the MSWEA_MODEL_NAME
@@ -326,11 +353,15 @@ class MiniSWEAgentHarness:
         generation: GenerationSection | None,
         task: AgentTask | None = None,
         model_endpoint: EngineSection | None = None,
+        container_limits: Sequence[str] = (),
     ) -> Path:
         path = config_dir / "qeval_overrides.yaml"
         path.write_text(
             yaml.safe_dump(
-                self.build_overrides(budget, generation, task, model_endpoint), sort_keys=True
+                self.build_overrides(
+                    budget, generation, task, model_endpoint, container_limits=container_limits
+                ),
+                sort_keys=True,
             )
         )
         return path
@@ -531,7 +562,14 @@ class MiniSWEAgentHarness:
         artifacts_dir.mkdir(parents=True, exist_ok=True)
         config_dir = sandbox_root / "mswea-config"
         config_dir.mkdir(parents=True, exist_ok=True)
-        overrides_path = self.write_overrides(config_dir, budget, generation, task, model_endpoint)
+        overrides_path = self.write_overrides(
+            config_dir,
+            budget,
+            generation,
+            task,
+            model_endpoint,
+            container_limits=_container_limits_from_env(),
+        )
         # Archive the overrides: they carry eval-affecting settings (step limit,
         # wall clock, reasoning budget, container image), so they belong in the
         # run directory rather than only in a temp dir that is about to be
