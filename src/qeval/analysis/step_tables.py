@@ -29,6 +29,7 @@ from qeval.analysis.trajectory_segments import (
     SEGMENT_TAU,
     never_edited_gold,
     paired_segment_deltas,
+    pooled_rmst_deltas,
     rmst_deltas,
     segment_rmst,
     segments_of,
@@ -399,6 +400,23 @@ def segments_table(rows: Rows) -> str:
             cells_txt = " | ".join(f"{per_seed[s]:+.2f}" if s in per_seed else "—" for s in seeds)
             mean_txt = f"{sum(vals) / len(vals):+.2f}" if vals else "—"
             lines.append(f"| {rung} | {label} | {cells_txt} | {mean_txt} |")
+    pooled = pooled_rmst_deltas(rows)
+    if pooled:
+        lines += [
+            "",
+            f"## Pooled RMST delay against {REFERENCE_RUNG} (instance-cluster bootstrap)",
+            "",
+            f"Pools seeds while resampling instances ({pooled[0].n_instances} clusters) "
+            f"with replacement (tau={SEGMENT_TAU:.0f} steps).",
+            "",
+            *_header(["rung", f"{REFERENCE_RUNG} RMST", "rung RMST", "delta [95% CI]", "p"]),
+        ]
+        for pe in pooled:
+            lines.append(
+                f"| {pe.rung} | {pe.reference_rmst:.2f} | {pe.comparison_rmst:.2f} | "
+                f"{pe.delta:+.2f} [{pe.ci_low:+.2f}, {pe.ci_high:+.2f}] | "
+                f"{pe.p_value:.4f} |"
+            )
     return "\n".join(lines) + "\n"
 
 

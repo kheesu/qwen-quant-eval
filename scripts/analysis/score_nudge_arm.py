@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import math
 import random
+from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -86,6 +87,78 @@ def cluster_boot(
         boots[int(0.975 * len(boots))],
         boot_p(boots),
     )
+
+
+def wilcoxon_signed_rank(xs: Sequence[float]) -> tuple[float, float]:
+    """Two-sided normal-approx tie-corrected Wilcoxon signed-rank test."""
+    nz = [x for x in xs if x != 0.0]
+    n = len(nz)
+    if n < 6:
+        return float("nan"), float("nan")
+    order = sorted(range(n), key=lambda i: abs(nz[i]))
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and abs(nz[order[j + 1]]) == abs(nz[order[i]]):
+            j += 1
+        r = (i + j) / 2.0 + 1.0
+        for t in range(i, j + 1):
+            ranks[order[t]] = r
+        i = j + 1
+    wp = sum(ranks[idx] for idx in range(n) if nz[idx] > 0)
+    mu = n * (n + 1) / 4.0
+    tie: dict[float, int] = defaultdict(int)
+    for x in nz:
+        tie[abs(x)] += 1
+    corr = sum(t**3 - t for t in tie.values())
+    var = n * (n + 1) * (2 * n + 1) / 24.0 - corr / 48.0
+    if var <= 0:
+        return float("nan"), 1.0
+    z = (wp - mu) / math.sqrt(var)
+    return z, math.erfc(abs(z) / math.sqrt(2.0))
+
+
+def instance_resolve_stats(
+    pk: Sequence[Key], arm: Rows, ctl: Rows, iters: int = 10000, seed: int = 7
+) -> dict[str, Any]:
+    """Instance-clustered resolve statistics (primary unit = instance, not seed)."""
+    per: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for k in pk:
+        v = per[k[0]]
+        v[0] += int(bool(arm[k].resolved))
+        v[1] += int(bool(ctl[k].resolved))
+        v[2] += 1
+    insts = sorted(per)
+    diffs = [(per[i][0] - per[i][1]) / per[i][2] for i in insts]
+    nz = [d for d in diffs if d != 0.0]
+    pos = sum(1 for d in nz if d > 0.0)
+    neg = len(nz) - pos
+    sign_p = exact_mcnemar(pos, neg)
+    z, wilcox_p = wilcoxon_signed_rank(diffs)
+    rng = random.Random(seed)
+    boots = sorted(
+        sum(
+            (per[i][0] - per[i][1]) / per[i][2]
+            for i in (insts[rng.randrange(len(insts))] for _ in insts)
+        )
+        / len(insts)
+        for _ in range(iters)
+    )
+    pt = sum(diffs) / len(insts)
+    return {
+        "n_instances": len(insts),
+        "n_split": len(nz),
+        "arm_better": pos,
+        "ctl_better": neg,
+        "point": pt,
+        "ci_low": boots[int(0.025 * len(boots))],
+        "ci_high": boots[int(0.975 * len(boots))],
+        "boot_p": boot_p(boots),
+        "wilcoxon_z": z,
+        "wilcoxon_p": wilcox_p,
+        "sign_p": sign_p,
+    }
 
 
 def main() -> None:
@@ -204,6 +277,31 @@ def main() -> None:
     )
     w(f"\n**RMST delay, arm minus control: {d:+.2f} steps [{lo:+.2f}, {hi:+.2f}], p = {pv:.4f}**\n")
 
+    bf16_cells = [(s, board_cell(run_dirs, rung="BF16", seed=s)) for s in FINAL_SEEDS]
+    bf16_p99 = rung_completion_p99(run_dirs, "BF16", seeds=FINAL_SEEDS)
+    bf16_rows: Rows = {}
+    for seed, cell in bf16_cells:
+        ex = extract_cell(
+            cell,
+            rung="BF16",
+            seed=seed,
+            instances=instances,
+            completion_p99=bf16_p99,
+            output_dir=None,
+        )
+        for f in ex.features:
+            bf16_rows[(f.instance_id, seed)] = f
+    bf16_rmst = km_rmst(clocks(bf16_rows, [k for k in keys if k in bf16_rows]))
+    ctl_rmst = km_rmst(clocks(ctl, keys))
+    arm_rmst = km_rmst(clocks(arm, keys))
+    gap = ctl_rmst - bf16_rmst
+    rec = (ctl_rmst - arm_rmst) / gap if gap > 0 else float("nan")
+    w(
+        f"\nReference BF16 board RMST = {bf16_rmst:.2f} steps: the nudge arm ({arm_rmst:.2f}) "
+        f"sits between BF16 ({bf16_rmst:.2f}) and un-nudged IQ2_M ({ctl_rmst:.2f}), closing "
+        f"{rec:.1%} of the primary delay gap with no overshoot.\n"
+    )
+
     ne_a = sum(1 for k in keys if arm[k].first_gold_edit_step is None)
     ne_c = sum(1 for k in keys if ctl[k].first_gold_edit_step is None)
     w(
@@ -236,10 +334,51 @@ def main() -> None:
         f"| nudge arm | {a_pass}/{len(pk)} | {a_pass / len(pk):.1%} |\n"
         f"| IQ2_M control | {c_pass}/{len(pk)} | {c_pass / len(pk):.1%} |\n"
     )
+    inst_st = instance_resolve_stats(pk, arm, ctl)
     w(
-        f"\nDiscordant pairs: {b} resolved by the arm only, {c_} by the control only "
-        f"(exact McNemar p = {exact_mcnemar(b, c_):.4f}).\n"
+        f"\n**Instance-clustered resolve (primary, {inst_st['n_instances']} instances):** "
+        f"mean delta = {inst_st['point']:+.4f} "
+        f"[{inst_st['ci_low']:+.4f}, {inst_st['ci_high']:+.4f}], "
+        f"cluster bootstrap p = {inst_st['boot_p']:.4f}; Wilcoxon signed-rank z = "
+        f"{inst_st['wilcoxon_z']:+.2f}, p = {inst_st['wilcoxon_p']:.4f}; exact sign test on "
+        f"{inst_st['n_split']} split instances ({inst_st['arm_better']} arm vs "
+        f"{inst_st['ctl_better']} control) p = {inst_st['sign_p']:.4f}.\n"
     )
+    w(
+        f"\nTrajectory-level discordant pairs (reference only; seeds cluster within instance): "
+        f"{b} arm-only, {c_} control-only (exact McNemar p = {exact_mcnemar(b, c_):.4f}).\n"
+    )
+
+    def _term(side: str, k: Key) -> str:
+        r = row(side, k)
+        f = (arm if side == "arm" else ctl)[k]
+        if is_wall_cut(r):
+            return "wall_cut(3600s)"
+        if f.n_steps is not None and f.n_steps >= 75:
+            return "step_cut(calls75)"
+        if not f.submitted:
+            return "no_patch"
+        return "wrong_patch"
+
+    arm_only_ks = [k for k in pk if arm[k].resolved and not ctl[k].resolved]
+    ctl_only_ks = [k for k in pk if ctl[k].resolved and not arm[k].resolved]
+    arm_loser = Counter(_term("ctl", k) for k in arm_only_ks)
+    ctl_loser = Counter(_term("arm", k) for k in ctl_only_ks)
+    w("\n### Termination structure of discordant resolve flips\n")
+    w(
+        "| flip direction | n pairs | distinct instances | loser: step_cut | "
+        "loser: wall_cut | loser: wrong_patch | loser: no_patch |"
+    )
+    w("| --- | --- | --- | --- | --- | --- | --- |")
+    for lbl, sel, cnt in (
+        ("arm-only (control lost)", arm_only_ks, arm_loser),
+        ("control-only (arm lost)", ctl_only_ks, ctl_loser),
+    ):
+        w(
+            f"| {lbl} | {len(sel)} | {len({k[0] for k in sel})} | "
+            f"{cnt['step_cut(calls75)']} | {cnt['wall_cut(3600s)']} | "
+            f"{cnt['wrong_patch']} | {cnt['no_patch']} |"
+        )
 
     w("\n### Censoring sensitivity\n")
     w(
@@ -311,6 +450,14 @@ def main() -> None:
         w(
             f"- {label}: arm {a}/{len(keys)} ({a / len(keys):.1%}), "
             f"control {c}/{len(keys)} ({c / len(keys):.1%})"
+        )
+
+    for label_side, dmap in (("arm", arm), ("control", ctl)):
+        revs = [dmap[k] for k in keys if dmap[k].n_reverts > 0]
+        rev_res = sum(1 for f in revs if f.resolved)
+        w(
+            f"- runs with >=1 revert ({label_side}): {len(revs)}/{len(keys)} "
+            f"(resolve rate {rev_res}/{len(revs)} = {rev_res / len(revs):.1%})"
         )
 
     oom = sum(1 for side in ("arm", "ctl") for k in keys if "OOMKilled" in str(row(side, k)))

@@ -77,6 +77,36 @@ def paired_delta(
     return point, boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots))], p
 
 
+def paired_delta_instance(
+    pairs: list[tuple[dict, dict]], field: str, iters: int = 4000, seed: int = 0
+) -> tuple[float, float, float, float]:
+    """Nudged-minus-base rate difference, resampling INSTANCES (cluster bootstrap)."""
+    if not pairs:
+        return (float("nan"),) * 4
+    by_inst: dict[str, list[tuple[dict, dict]]] = defaultdict(list)
+    for pair in pairs:
+        by_inst[pair[0]["instance_id"]].append(pair)
+    insts = sorted(by_inst)
+
+    def rate_diff(sel_insts: list[str]) -> float:
+        ps = [p for i in sel_insts for p in by_inst[i]]
+        n0 = sum(p[0]["n"] for p in ps)
+        n1 = sum(p[1]["n"] for p in ps)
+        return (sum(p[0][field] for p in ps) / n0 if n0 else float("nan")) - (
+            sum(p[1][field] for p in ps) / n1 if n1 else float("nan")
+        )
+
+    point = rate_diff(insts)
+    rng = random.Random(seed)
+    boots = sorted(
+        rate_diff([insts[rng.randrange(len(insts))] for _ in insts]) for _ in range(iters)
+    )
+    lo_tail = sum(1 for b in boots if b <= 0) / len(boots)
+    hi_tail = sum(1 for b in boots if b >= 0) / len(boots)
+    p = min(1.0, 2 * min(lo_tail, hi_tail))
+    return point, boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots))], p
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--datasets", type=Path, default=ROOT / "datasets")
@@ -98,6 +128,7 @@ def main() -> None:
             ge = row["gold_edit_step"]
             t["dist"] = None if ge is None else ge - row["probe_step"]
             t["state_rung"] = row["state_rung"]
+            t["instance_id"] = row["instance_id"]
             out[pid] = t
         return out
 
@@ -127,8 +158,11 @@ def main() -> None:
 
     for field, label in (("gold_edit", "gold-file edit"), ("any_edit", "any source edit")):
         L.append(f"\n## P(next action = {label})\n")
-        L.append("| band | probes | base | nudged | delta [95% CI] | p |")
-        L.append("| --- | --- | --- | --- | --- | --- |")
+        L.append(
+            "| band | probes | base | nudged | delta [95% CI probe] | "
+            "p (probe) | [95% CI inst] | p (inst) |"
+        )
+        L.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
         for b in [f"{lo}-{hi}" if hi < 10**9 else f"{lo}+" for lo, hi in BANDS] + ["all >=6"]:
             ps = allp if b == "all >=6" else by_band.get(b, [])
             if not ps:
@@ -136,9 +170,11 @@ def main() -> None:
             bp, _, _ = cluster_ci([p[1] for p in ps], field)
             np_, _, _ = cluster_ci([p[0] for p in ps], field)
             d, lo_, hi_, pv = paired_delta(ps, field)
+            _, ilo, ihi, ipv = paired_delta_instance(ps, field)
             L.append(
                 f"| {b} | {len(ps)} | {bp:.4f} | {np_:.4f} | "
-                f"{d:+.4f} [{lo_:+.4f}, {hi_:+.4f}] | {pv:.4f} |"
+                f"{d:+.4f} [{lo_:+.4f}, {hi_:+.4f}] | {pv:.4f} | "
+                f"[{ilo:+.4f}, {ihi:+.4f}] | {ipv:.4f} |"
             )
 
     L.append("\n## By state rung, all probes at distance >= 6\n")

@@ -15,6 +15,7 @@ from qeval.analysis.trajectory_segments import (
     km_rmst,
     never_edited_gold,
     paired_segment_deltas,
+    pooled_rmst_deltas,
     rmst_deltas,
     segment_rmst,
     segments_of,
@@ -195,3 +196,16 @@ def test_segment_rmst_reports_the_tail_and_never_pools_seeds() -> None:
     tail = never_edited_gold(rows)
     assert tail[("IQ2_M", 42)] == (4, 8)
     assert tail[("BF16", 42)] == (0, 8)
+
+
+def test_pooled_rmst_deltas_cluster_bootstrap() -> None:
+    rows = _board()
+    pooled = pooled_rmst_deltas(rows, iters=500, bootstrap_seed=0)
+    assert len(pooled) == 1
+    entry = pooled[0]
+    assert entry.rung == "IQ2_M"
+    assert entry.n_instances == 8
+    assert entry.delta == pytest.approx(27.0)
+    assert entry.ci_low > 0.0
+    assert entry.ci_low <= entry.delta <= entry.ci_high
+    assert entry.p_value < 0.05

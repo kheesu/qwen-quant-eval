@@ -36,6 +36,7 @@ tests/unit/test_trajectory_segments.py.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
@@ -257,17 +258,110 @@ def never_edited_gold(rows: Rows) -> dict[tuple[str, int], tuple[int, int]]:
     }
 
 
+class PooledRmstDelta(BaseModel):
+    """Cross-seed pooled RMST difference with instance-level cluster bootstrap CI."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rung: str
+    reference: str
+    tau: float
+    n_instances: int
+    reference_rmst: float
+    comparison_rmst: float
+    delta: float
+    ci_low: float
+    ci_high: float
+    p_value: float
+
+
+def pooled_rmst_deltas(
+    rows: Rows,
+    *,
+    tau: float = SEGMENT_TAU,
+    reference: str = REFERENCE_RUNG,
+    iters: int = 4000,
+    bootstrap_seed: int = 0,
+) -> list[PooledRmstDelta]:
+    """Pooled-across-seeds RMST delta against ``reference``, clustered by instance.
+
+    One instance's multiple seeds share a problem and are not independent draws,
+    so resampling draws instances with replacement and carries all their seeds.
+    """
+    by_rung_inst: dict[str, dict[str, list[tuple[float, bool]]]] = {}
+    all_insts: set[str] = set()
+    for row in rows:
+        all_insts.add(row.instance_id)
+        seg = segments_of(row)
+        if seg is not None:
+            by_rung_inst.setdefault(row.rung, {}).setdefault(row.instance_id, []).append(
+                (seg.duration, seg.event)
+            )
+    insts = sorted(all_insts)
+    if not insts or reference not in by_rung_inst:
+        return []
+
+    ref_map = by_rung_inst[reference]
+    out: list[PooledRmstDelta] = []
+    for rung in rungs_of(rows):
+        if rung == reference or rung not in by_rung_inst:
+            continue
+        cmp_map = by_rung_inst[rung]
+        ref_pairs = [p for i in insts for p in ref_map.get(i, ())]
+        cmp_pairs = [p for i in insts for p in cmp_map.get(i, ())]
+        ref_rmst = km_rmst(ref_pairs, tau)
+        cmp_rmst = km_rmst(cmp_pairs, tau)
+        delta = cmp_rmst - ref_rmst
+
+        rng = random.Random(bootstrap_seed)
+        boots: list[float] = []
+        for _ in range(iters):
+            pick = [insts[rng.randrange(len(insts))] for _ in insts]
+            rp = [p for i in pick for p in ref_map.get(i, ())]
+            cp = [p for i in pick for p in cmp_map.get(i, ())]
+            val = km_rmst(cp, tau) - km_rmst(rp, tau)
+            if val == val:
+                boots.append(val)
+        boots.sort()
+        if boots:
+            ci_low = boots[int(0.025 * len(boots))]
+            ci_high = boots[int(0.975 * len(boots))]
+            lo_tail = sum(1 for b in boots if b <= 0.0) / len(boots)
+            hi_tail = sum(1 for b in boots if b >= 0.0) / len(boots)
+            p_val = min(1.0, 2.0 * min(lo_tail, hi_tail))
+        else:
+            ci_low = ci_high = p_val = float("nan")
+
+        out.append(
+            PooledRmstDelta(
+                rung=rung,
+                reference=reference,
+                tau=tau,
+                n_instances=len(insts),
+                reference_rmst=ref_rmst,
+                comparison_rmst=cmp_rmst,
+                delta=delta,
+                ci_low=ci_low,
+                ci_high=ci_high,
+                p_value=p_val,
+            )
+        )
+    return out
+
+
 __all__ = [
     "DELAY_READINGS",
     "PRIMARY_DELAY_READING",
     "SEGMENT_METRICS",
     "SEGMENT_TAU",
     "SegmentRmst",
+    "PooledRmstDelta",
     "SegmentRmstDelta",
     "Segments",
     "km_rmst",
     "never_edited_gold",
     "paired_segment_deltas",
+    "pooled_rmst_deltas",
     "rmst_deltas",
     "segment_rmst",
     "segments_of",
