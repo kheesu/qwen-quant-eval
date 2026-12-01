@@ -231,7 +231,7 @@ def main() -> None:
         if (d / f"decision_logits_{slug}.jsonl").exists()
     }
     if logit_files:
-        w("\n## 4. Decision-Boundary Logit Margins & Entropy (nats)\n")
+        w("\n## 4. Decision-Boundary Logit Masses & Entropy (top-20, echo=False)\n")
         loaded = {
             name: {
                 json.loads(ln)["probe_id"]: json.loads(ln)
@@ -241,62 +241,51 @@ def main() -> None:
             for name, p in logit_files.items()
         }
         common = sorted(set.intersection(*(set(m) for m in loaded.values())))
-        n_inst_l = len({next(iter(loaded.values()))[p]["instance_id"] for p in common})
+        n_inst_l = (
+            len({next(iter(loaded.values()))[p]["instance_id"] for p in common}) if common else 0
+        )
         w(f"Matched edit-vs-read pairs: **{len(common)}** across {n_inst_l} instances.\n")
         w(
-            "| model | cond | H_think | think margin (k=16) | "
-            "H_cmd_neu | cmd_neu margin (k=8) | H_cmd_cond | cmd_cond margin (k=8) |"
+            "| model | cond | H_think | H_cmd_neu | neu P(edit) | neu P(read) | "
+            "neu log(E/R) | H_cmd_cond | cond P(edit) | cond P(read) | cond log(E/R) |"
         )
-        w("| --- | --- | --- | --- | --- | --- | --- | --- |")
+        w("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 
-        def _vals(m: dict[str, Any], cond: str, key: str) -> list[float]:
+        def _vals(m: dict[str, Any], cond: str, boundary: str, metric: str) -> list[float]:
             out = []
             for pid in common:
                 c = m[pid]["conditions"].get(cond)
                 if not c:
                     continue
-                if key == "h_think":
-                    v = c["think_edit"]["first_h"]
-                elif key == "think_margin":
-                    a, b = c["think_edit"]["k_mean_lp"], c["think_read"]["k_mean_lp"]
-                    v = None if (a is None or b is None) else a - b
-                elif key == "h_cmd_neu":
-                    v = c["cmd_neutral_edit"]["first_h"]
-                elif key == "cmd_neu_margin":
-                    a, b = c["cmd_neutral_edit"]["k_mean_lp"], c["cmd_neutral_read"]["k_mean_lp"]
-                    v = None if (a is None or b is None) else a - b
-                elif key == "h_cmd_cond":
-                    v = c["cmd_cond_edit"]["first_h"]
-                elif key == "cmd_cond_margin":
-                    a, b = c["cmd_cond_edit"]["k_mean_lp"], c["cmd_cond_read"]["k_mean_lp"]
-                    v = None if (a is None or b is None) else a - b
-                else:
-                    v = None
+                v = (c.get(boundary) or {}).get(metric)
                 if v is not None and not math.isnan(v):
-                    out.append(v)
+                    out.append(float(v))
             return out
 
+        cols = (
+            ("think", "entropy"),
+            ("cmd_neutral", "entropy"),
+            ("cmd_neutral", "mass_edit"),
+            ("cmd_neutral", "mass_read"),
+            ("cmd_neutral", "log_ratio_edit_read"),
+            ("cmd_cond", "entropy"),
+            ("cmd_cond", "mass_edit"),
+            ("cmd_cond", "mass_read"),
+            ("cmd_cond", "log_ratio_edit_read"),
+        )
         for name in ("BF16", "Q4_K_M", "IQ2_M"):
             if name not in loaded:
                 continue
             for cond in ("base", "nudge"):
-                row_vals = [
-                    st.mean(_vals(loaded[name], cond, k))
-                    if _vals(loaded[name], cond, k)
+                vs = [
+                    st.mean(_vals(loaded[name], cond, b, k))
+                    if _vals(loaded[name], cond, b, k)
                     else float("nan")
-                    for k in (
-                        "h_think",
-                        "think_margin",
-                        "h_cmd_neu",
-                        "cmd_neu_margin",
-                        "h_cmd_cond",
-                        "cmd_cond_margin",
-                    )
+                    for b, k in cols
                 ]
                 w(
-                    f"| {name} | {cond} | {row_vals[0]:.3f} | {row_vals[1]:+.3f} | "
-                    f"{row_vals[2]:.3f} | {row_vals[3]:+.3f} | "
-                    f"{row_vals[4]:.3f} | {row_vals[5]:+.3f} |"
+                    f"| {name} | {cond} | {vs[0]:.3f} | {vs[1]:.3f} | {vs[2]:.4f} | {vs[3]:.4f} | "
+                    f"{vs[4]:+.3f} | {vs[5]:.3f} | {vs[6]:.4f} | {vs[7]:.4f} | {vs[8]:+.3f} |"
                 )
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
