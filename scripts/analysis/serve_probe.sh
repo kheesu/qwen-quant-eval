@@ -87,7 +87,18 @@ case "$RUNG" in
       --model-loader-extra-config "{\"mm_proj\": \"$SHARED/models/qwen36-27b-gguf-bartowski-projector/mmproj-Qwen_Qwen3.6-27B-bf16.gguf\"}"
     )
     ;;
-  *) echo "unknown rung: $RUNG (want bf16 or iq2m)" >&2; exit 2 ;;
+  q4km)
+    BIN="$SHARED/tools/vllm-0.25.1-gguf-e2b8ad5-env/bin/vllm"
+    MODEL="$SHARED/models/qwen36-27b-gguf-q4-k-m/Qwen_Qwen3.6-27B-Q4_K_M.gguf"
+    ARGS=("${COMMON[@]}"
+      --tokenizer "$SHARED/models/qwen36-27b-bf16"
+      --hf-config-path "$SHARED/models/qwen36-27b-bf16"
+      --chat-template "$SHARED/models/qwen36-27b-bf16/chat_template.jinja"
+      --quantization gguf --load-format gguf
+      --model-loader-extra-config "{\"mm_proj\": \"$SHARED/models/qwen36-27b-gguf-bartowski-projector/mmproj-Qwen_Qwen3.6-27B-bf16.gguf\"}"
+    )
+    ;;
+  *) echo "unknown rung: $RUNG (want bf16, q4km, or iq2m)" >&2; exit 2 ;;
 esac
 
 LOG="$LOGDIR/server_${RUNG}.log"
