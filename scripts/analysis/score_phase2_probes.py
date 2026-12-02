@@ -205,6 +205,25 @@ def main() -> None:
                     f"{dl:+.4f} [{lo:+.4f}, {hi:+.4f}] | {pv:.4f} |"
                 )
 
+    if lc_iq and not lc_bf:
+        sv = sorted(set(lc_iq) & set(iq_base) & set(bf_base))
+        w(
+            f"\n## 3. llama.cpp Engine Parity "
+            f"(GGUF IQ2_M on llama.cpp vs vLLM, n={len(sv)} stratified probes)\n"
+        )
+        w("| contrast | inst | probes | A | B | delta [95% CI inst] | p (inst) |")
+        w("| --- | --- | --- | --- | --- | --- | --- |")
+        for lbl, ma, mb in (
+            ("llama.cpp IQ2_M - vLLM IQ2_M (engine parity)", lc_iq, iq_base),
+            ("vLLM BF16 - llama.cpp IQ2_M (deficit)", bf_base, lc_iq),
+            ("vLLM BF16 - vLLM IQ2_M (same subset)", bf_base, iq_base),
+        ):
+            ra, rb, dl, lo, hi, pv, ni = paired_inst_boot(ma, mb, sv)
+            w(
+                f"| {lbl} | {ni} | {len(sv)} | {ra:.4f} | {rb:.4f} | "
+                f"{dl:+.4f} [{lo:+.4f}, {hi:+.4f}] | {pv:.4f} |"
+            )
+
     if lc_bf and lc_iq:
         sl = sorted(set(lc_bf) & set(lc_iq))
         w(
